@@ -110,13 +110,24 @@ export interface SectionCrRow {
   semester_id: string;
   user_id: string;
   full_name: string | null;
+  /** The phone from the CR's application; only filled for the section's members (AC-3 Contact). */
+  phone?: string | null;
   deleted_at?: string | null;
 }
 
-/** Current CRs of a section this semester (AC-3). */
-export function crsOf(rows: readonly SectionCrRow[], sectionId: string, semesterId: string) {
+/**
+ * Current CRs of a section (AC-3): this semester's, or every unrevoked one when
+ * `cr.policy.expire_with_semester` is off (`anySemester`).
+ */
+export function crsOf<T extends SectionCrRow>(
+  rows: readonly T[],
+  sectionId: string,
+  semesterId: string,
+  anySemester = false,
+): T[] {
   return rows.filter(
-    (r) => !r.deleted_at && r.section_id === sectionId && r.semester_id === semesterId,
+    (r) =>
+      !r.deleted_at && r.section_id === sectionId && (anySemester || r.semester_id === semesterId),
   );
 }
 
@@ -136,6 +147,8 @@ export function postTargets(input: {
   userId: string | null;
   facultyId: string | null;
   semesterId: string;
+  /** `cr.policy.expire_with_semester` off: CR roles of past semesters still count. */
+  anySemester?: boolean;
   sectionCrs: readonly SectionCrRow[];
   versions: readonly VersionRowLite[];
   slots: readonly ClassSlotRow[];
@@ -143,7 +156,11 @@ export function postTargets(input: {
   if (!input.userId) return [];
   const out = new Map<string, PostTarget["role"]>();
   for (const r of input.sectionCrs) {
-    if (!r.deleted_at && r.user_id === input.userId && r.semester_id === input.semesterId) {
+    if (
+      !r.deleted_at &&
+      r.user_id === input.userId &&
+      (input.anySemester || r.semester_id === input.semesterId)
+    ) {
       out.set(r.section_id, "cr");
     }
   }

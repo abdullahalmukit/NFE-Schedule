@@ -31,3 +31,4 @@ export * from "./routine/home";
 export * from "./routine/student";
 export * from "./faculty/directory";
 export * from "./academics/feed";
+export * from "./cr/requests";
