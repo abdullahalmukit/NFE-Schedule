@@ -1654,7 +1654,9 @@ export type Database = {
           created_at: string
           created_by: string | null
           data: Json
+          dispatch_attempts: number
           dispatch_log: Json | null
+          dispatch_started_at: string | null
           dispatched_at: string | null
           id: string
           kind: string
@@ -1666,7 +1668,9 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           data?: Json
+          dispatch_attempts?: number
           dispatch_log?: Json | null
+          dispatch_started_at?: string | null
           dispatched_at?: string | null
           id?: string
           kind: string
@@ -1678,7 +1682,9 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           data?: Json
+          dispatch_attempts?: number
           dispatch_log?: Json | null
+          dispatch_started_at?: string | null
           dispatched_at?: string | null
           id?: string
           kind?: string
@@ -2369,6 +2375,7 @@ export type Database = {
       is_any_admin: { Args: never; Returns: boolean }
       is_cr_of: { Args: { p_section: string }; Returns: boolean }
       is_main_admin: { Args: never; Returns: boolean }
+      mark_notifications_read: { Args: { p_ids: string[] }; Returns: undefined }
       my_faculty_id: { Args: never; Returns: string }
       my_notifications: {
         Args: { p_limit?: number }
@@ -2391,6 +2398,15 @@ export type Database = {
           p_notify: boolean
           p_summary?: string
           p_version: string
+        }
+        Returns: undefined
+      }
+      register_push_token: {
+        Args: {
+          p_app_version?: string
+          p_kind: string
+          p_platform?: string
+          p_token: string
         }
         Returns: undefined
       }
@@ -2418,6 +2434,7 @@ export type Database = {
       sync_pull: { Args: { p_since?: number }; Returns: Json }
       teaches_section: { Args: { p_section: string }; Returns: boolean }
       transfer_main_admin: { Args: { p_user: string }; Returns: undefined }
+      unregister_push_token: { Args: { p_token: string }; Returns: undefined }
       version_in_effect: {
         Args: { p_date?: string; p_semester: string }
         Returns: string
