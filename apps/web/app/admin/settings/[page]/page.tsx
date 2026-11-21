@@ -36,7 +36,8 @@ export default async function SettingsPage({ params }: { params: Promise<{ page:
 
   // Labels are translated here so the client form receives plain strings.
   const resolve = (f: SettingField): ClientField => {
-    const label = tr(f.label);
+    const label =
+      "suffix" in f && f.suffix ? `${tr(f.label)} · ${tr(f.suffix)}` : tr(f.label);
     switch (f.kind) {
       case "select":
       case "order":
@@ -53,8 +54,10 @@ export default async function SettingsPage({ params }: { params: Promise<{ page:
         };
       case "fixedList":
         return { ...f, label, itemLabels: f.itemLabels.map((l: MessageKey) => tr(l)) };
-      default:
-        return { ...f, label };
+      default: {
+        const { suffix: _suffix, ...rest } = f as typeof f & { suffix?: MessageKey };
+        return { ...rest, label } as ClientField;
+      }
     }
   };
 

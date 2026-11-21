@@ -9,15 +9,24 @@ import { z } from "zod";
 import tokens from "../../../../design/tokens.json";
 import type { MessageKey } from "../i18n/en";
 import { AUTH_SIGNUP_DEFAULTS, authSignupSchema } from "./auth-signup";
+import {
+  DEFAULT_NOTIFICATION_TEMPLATES,
+  NOTIFICATION_TEMPLATE_KEYS,
+  type NotificationTemplates,
+} from "../notifications/texts";
 
 const hexColor = z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Use a colour written as #RRGGBB");
 const email = z.string().trim().toLowerCase().email();
 const day = z.number().int().min(0).max(6);
 const unique = <T>(list: T[]) => new Set(list).size === list.length;
+const localText = z.object({ en: z.string().trim(), bn: z.string().trim() });
+const notificationTemplate = z.object({
+  title: z.object({ en: z.string().trim().min(1), bn: z.string().trim().min(1) }),
+  body: localText,
+});
 
 export const NAV_TABS = ["home", "routine", "academics", "rooms", "menu"] as const;
 export const HOME_CARDS = ["next_class", "today", "exams", "deadlines", "version_banner"] as const;
-export const NOTIFICATION_TEMPLATES = ["routine_published"] as const;
 
 /** One editable field of a setting, addressed by a path inside the JSON value. */
 export type SettingField =
@@ -25,6 +34,8 @@ export type SettingField =
       path: string[];
       kind: "text" | "textarea" | "email" | "color";
       label: MessageKey;
+      /** Shown after the label ("New routine · Title (English)"). */
+      suffix?: MessageKey;
       nullable?: boolean;
     }
   | { path: string[]; kind: "bool"; label: MessageKey }
@@ -306,23 +317,31 @@ export const SETTINGS = {
   }),
   "notifications.templates": define({
     key: "notifications.templates",
-    schema: z.record(
-      z.enum(NOTIFICATION_TEMPLATES),
-      z.object({ en: z.string().trim().min(1), bn: z.string().trim().min(1) }),
-    ),
-    default: {
-      routine_published: {
-        en: "Your class routine has changed. Tap to see what changed.",
-        bn: "আপনার ক্লাস রুটিন পরিবর্তন হয়েছে। কী বদলেছে দেখতে ট্যাপ করুন।",
-      },
-    },
+    schema: z.object(
+      Object.fromEntries(NOTIFICATION_TEMPLATE_KEYS.map((k) => [k, notificationTemplate])) as Record<
+        (typeof NOTIFICATION_TEMPLATE_KEYS)[number],
+        typeof notificationTemplate
+      >,
+    ) as z.ZodType<NotificationTemplates>,
+    default: DEFAULT_NOTIFICATION_TEMPLATES,
     isPublic: true,
     title: "set.templates.title",
     help: "set.templates.help",
-    fields: [
-      { path: ["routine_published", "en"], kind: "textarea", label: "set.templates.routineEn" },
-      { path: ["routine_published", "bn"], kind: "textarea", label: "set.templates.routineBn" },
-    ],
+    fields: NOTIFICATION_TEMPLATE_KEYS.flatMap((k): SettingField[] =>
+      (
+        [
+          ["title", "en", "set.templates.titleEn"],
+          ["title", "bn", "set.templates.titleBn"],
+          ["body", "en", "set.templates.bodyEn"],
+          ["body", "bn", "set.templates.bodyBn"],
+        ] as const
+      ).map(([part, locale, suffix]) => ({
+        path: [k, part, locale],
+        kind: part === "body" ? "textarea" : "text",
+        label: `set.templates.${k}` as MessageKey,
+        suffix,
+      })),
+    ),
   }),
   reminders: define({
     key: "reminders",
