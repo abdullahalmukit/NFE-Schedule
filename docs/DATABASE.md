@@ -89,6 +89,7 @@ Archived versions of the active semester and their classes stay readable by acti
 | `16-admin-exceptions.sql` | A routine admin posts class exceptions for any section (no CR role) and withdraws them; the section, or only the lab group for a lab-group makeup, is notified; admins of other areas cannot post |
 | `17-archived-versions.sql` | Active members read archived versions of the active semester and their classes, also through `sync_pull` (for "What changed", RT-8); drafts, older semesters, pending accounts and guests do not; guests still read the published version |
 | `18-cr-posts.sql` | A CR posts a course notice and an exam date to their own section (the section is notified); not to another section, not department-wide, not in another user's name; a plain student cannot post; students read the posts |
+| `19-admin-notices.sql` | A notices-area admin posts department and batch notices (department reaches everyone), pins and deletes a CR's notice; an admin of another area cannot post or unpin; students no longer see the deleted notice and read the batch notice |
 | `08-account-roles.sql` | Main admin by email only while none exists (AUTH-3); faculty email → linked faculty account, students cannot link themselves, users-area admin links / unlinks (AUTH-6); admin-invite and CR-email accounts active at once with auto registration off, others pending (AUTH-8) |
 
 Still to check: importing the Fall 2026 fixture creates 55 sections, 578 `class_slots`, 138 with a lab group — runs once the import exists (`routine-import`, Gate 2).
