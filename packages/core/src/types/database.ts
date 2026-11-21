@@ -2326,6 +2326,7 @@ export type Database = {
         Args: { p_email?: string; p_section: string; p_user?: string }
         Returns: string
       }
+      call_push_dispatch: { Args: { p_body: Json }; Returns: undefined }
       can_post_to_section: { Args: { p_section: string }; Returns: boolean }
       cancel_admin_invite: { Args: { p_email: string }; Returns: undefined }
       check_admin_areas: { Args: { p_areas: string[] }; Returns: undefined }
@@ -2334,6 +2335,29 @@ export type Database = {
         Returns: undefined
       }
       claim_main_admin: { Args: never; Returns: boolean }
+      claim_notification_events: {
+        Args: { p_event?: string; p_limit?: number }
+        Returns: {
+          body: string
+          created_at: string
+          created_by: string | null
+          data: Json
+          dispatch_attempts: number
+          dispatch_log: Json | null
+          dispatch_started_at: string | null
+          dispatched_at: string | null
+          id: string
+          kind: string
+          target: Json
+          title: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "notification_events"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       copy_version_to_draft: {
         Args: {
           p_from: string
@@ -2363,6 +2387,14 @@ export type Database = {
       ensure_section: {
         Args: { p_batch: string; p_section: string }
         Returns: string
+      }
+      event_push_targets: {
+        Args: { p_event: string }
+        Returns: {
+          kind: string
+          locale: string
+          token: string
+        }[]
       }
       event_recipients: { Args: { p_event: string }; Returns: string[] }
       has_admin_area: { Args: { area: string }; Returns: boolean }
@@ -2414,6 +2446,7 @@ export type Database = {
         Args: { p_id: string; p_kind: string; p_name: string }
         Returns: undefined
       }
+      retry_push_dispatch: { Args: never; Returns: undefined }
       review_cr_request: {
         Args: { p_approve: boolean; p_note?: string; p_request: string }
         Returns: undefined
