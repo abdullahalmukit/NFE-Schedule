@@ -14,6 +14,7 @@ import {
   type VersionRowLite,
 } from "./compute";
 import { toMinutes } from "../format/time";
+import { eventForStudent } from "../academics/feed";
 
 /** `event_kind` values listed under Exams; the rest are Deadlines (Academics uses the same split). */
 export const EXAM_KINDS = ["quiz", "lab_exam", "mid", "final", "presentation"] as const;
@@ -78,17 +79,6 @@ export interface HomeOptions {
 
 const held = (e: RoutineEntry) => e.status !== "cancelled";
 
-function forStudent(e: AcademicEventRow, s: Student): boolean {
-  const own = e.section_id === s.sectionId && (!e.lab_group_id || e.lab_group_id === s.labGroupId);
-  if (own) return true;
-  return (s.extra ?? []).some(
-    (x) =>
-      x.section_id === e.section_id &&
-      (!e.course_id || x.course_id === e.course_id) &&
-      (!e.lab_group_id || !x.lab_group_id || x.lab_group_id === e.lab_group_id),
-  );
-}
-
 export function homeView(
   data: RoutineData,
   student: Student,
@@ -125,7 +115,9 @@ export function homeView(
 
   const until = addDays(today, lookaheadDays);
   const upcoming = events
-    .filter((e) => !e.deleted_at && e.date >= today && e.date <= until && forStudent(e, student))
+    .filter(
+      (e) => !e.deleted_at && e.date >= today && e.date <= until && eventForStudent(e, student),
+    )
     .sort(
       (a, b) =>
         a.date.localeCompare(b.date) || (a.start_time ?? "").localeCompare(b.start_time ?? ""),

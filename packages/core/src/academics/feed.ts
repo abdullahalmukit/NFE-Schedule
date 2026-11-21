@@ -1,0 +1,252 @@
+/**
+ * Academics tab and posting (AC-1…3, NT-1, CR-5): which notices and
+ * academic events a student sees, who the section's CRs are, and which
+ * sections the signed-in user may post to. RLS decides who can post; the
+ * phone only offers what the server will accept. Notices are readable by
+ * every active member, so "is it mine" is decided here.
+ */
+import { z } from "zod";
+import type { ClassSlotRow, Student, VersionRowLite } from "../routine/compute";
+import type { AcademicEventRow, EventKind } from "../routine/home";
+
+export const NOTICE_SCOPES = ["department", "batch", "section", "lab_group", "course"] as const;
+export type NoticeScope = (typeof NOTICE_SCOPES)[number];
+
+export interface NoticeRow {
+  id: string;
+  title: string;
+  body: string;
+  scope: NoticeScope;
+  batch_id: string | null;
+  section_id: string | null;
+  lab_group_id: string | null;
+  course_id: string | null;
+  pinned: boolean;
+  author_role: "admin" | "cr" | "faculty";
+  published_at: string;
+  expires_at: string | null;
+  deleted_at?: string | null;
+}
+
+/** NT-1: department and own-batch notices, own section / lab group / course, and those of extra courses. Pinned first, newest first. */
+export function noticesFor<T extends NoticeRow>(
+  notices: readonly T[],
+  student: Student,
+  nowIso: string,
+): T[] {
+  const extra = student.extra ?? [];
+  const mine = (n: T) => {
+    switch (n.scope) {
+      case "department":
+        return true;
+      case "batch":
+        return n.batch_id !== null && n.batch_id === student.batchId;
+      case "section":
+        return (
+          n.section_id === student.sectionId || extra.some((x) => x.section_id === n.section_id)
+        );
+      case "lab_group":
+        return (
+          (n.section_id === student.sectionId && n.lab_group_id === student.labGroupId) ||
+          extra.some((x) => x.section_id === n.section_id && x.lab_group_id === n.lab_group_id)
+        );
+      case "course":
+        return (
+          n.section_id === student.sectionId ||
+          extra.some((x) => x.section_id === n.section_id && x.course_id === n.course_id)
+        );
+    }
+  };
+  return notices
+    .filter((n) => !n.deleted_at && (!n.expires_at || n.expires_at > nowIso) && mine(n))
+    .sort(
+      (a, b) => Number(b.pinned) - Number(a.pinned) || b.published_at.localeCompare(a.published_at),
+    );
+}
+
+/** Exams tab split (AC-1). Same kinds Home counts as exams; the rest are deadlines. */
+export const QUIZ_LAB_KINDS: readonly EventKind[] = ["quiz", "lab_exam", "presentation"];
+export const MID_FINAL_KINDS: readonly EventKind[] = ["mid", "final"];
+
+export function eventForStudent(e: AcademicEventRow, s: Student): boolean {
+  if (e.section_id === s.sectionId) return !e.lab_group_id || e.lab_group_id === s.labGroupId;
+  return (s.extra ?? []).some(
+    (x) =>
+      x.section_id === e.section_id &&
+      (!e.course_id || x.course_id === e.course_id) &&
+      (!e.lab_group_id || !x.lab_group_id || x.lab_group_id === e.lab_group_id),
+  );
+}
+
+export interface AcademicLists<T> {
+  quizzesLabs: T[];
+  midFinal: T[];
+  deadlines: T[];
+}
+
+/** Upcoming events of the student (from `today`), by date then time, split for the tabs. */
+export function academicLists<T extends AcademicEventRow>(
+  events: readonly T[],
+  student: Student,
+  today: string,
+): AcademicLists<T> {
+  const list = events
+    .filter((e) => !e.deleted_at && e.date >= today && eventForStudent(e, student))
+    .sort(
+      (a, b) =>
+        a.date.localeCompare(b.date) || (a.start_time ?? "").localeCompare(b.start_time ?? ""),
+    );
+  return {
+    quizzesLabs: list.filter((e) => QUIZ_LAB_KINDS.includes(e.kind)),
+    midFinal: list.filter((e) => MID_FINAL_KINDS.includes(e.kind)),
+    deadlines: list.filter(
+      (e) => !QUIZ_LAB_KINDS.includes(e.kind) && !MID_FINAL_KINDS.includes(e.kind),
+    ),
+  };
+}
+
+export interface SectionCrRow {
+  section_id: string;
+  semester_id: string;
+  user_id: string;
+  full_name: string | null;
+  deleted_at?: string | null;
+}
+
+/** Current CRs of a section this semester (AC-3). */
+export function crsOf(rows: readonly SectionCrRow[], sectionId: string, semesterId: string) {
+  return rows.filter(
+    (r) => !r.deleted_at && r.section_id === sectionId && r.semester_id === semesterId,
+  );
+}
+
+export interface PostTarget {
+  sectionId: string;
+  /** `notices.author_role`: a CR posts as CR even if they also teach there. */
+  role: "cr" | "faculty";
+}
+
+/**
+ * Sections the user may post to from the phone (CR-5, FAC-3): CR of the
+ * section this semester, or teacher of a class in a published version of
+ * the semester. Same rule as SQL `can_post_to_section` minus admin areas
+ * (admins post from the web).
+ */
+export function postTargets(input: {
+  userId: string | null;
+  facultyId: string | null;
+  semesterId: string;
+  sectionCrs: readonly SectionCrRow[];
+  versions: readonly VersionRowLite[];
+  slots: readonly ClassSlotRow[];
+}): PostTarget[] {
+  if (!input.userId) return [];
+  const out = new Map<string, PostTarget["role"]>();
+  for (const r of input.sectionCrs) {
+    if (!r.deleted_at && r.user_id === input.userId && r.semester_id === input.semesterId) {
+      out.set(r.section_id, "cr");
+    }
+  }
+  if (input.facultyId) {
+    const published = new Set(
+      input.versions
+        .filter(
+          (v) => !v.deleted_at && v.status === "published" && v.semester_id === input.semesterId,
+        )
+        .map((v) => v.id),
+    );
+    for (const s of input.slots) {
+      if (!s.deleted_at && published.has(s.version_id) && s.faculty_id === input.facultyId) {
+        if (!out.has(s.section_id)) out.set(s.section_id, "faculty");
+      }
+    }
+  }
+  return [...out.entries()].map(([sectionId, role]) => ({ sectionId, role }));
+}
+
+// ---------------------------------------------------------------- forms (N-6)
+
+const uuid = z.string().uuid();
+const optionalId = z
+  .string()
+  .trim()
+  .refine((v) => v === "" || uuid.safeParse(v).success, "id")
+  .transform((v) => v || null);
+const optionalTime = z
+  .string()
+  .trim()
+  .refine((v) => v === "" || /^([01]\d|2[0-3]):[0-5]\d$/.test(v), "time")
+  .transform((v) => v || null);
+const text = (max: number, code: string) => z.string().trim().min(1, code).max(max, code);
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, "long")
+    .transform((v) => v || null);
+
+/** Section, lab group or course notice from a CR or teacher (NT-1). Error messages are codes. */
+export const noticeForm = z
+  .object({
+    section_id: uuid,
+    target: z.enum(["section", "lab_group", "course"]),
+    lab_group_id: optionalId,
+    course_id: optionalId,
+    title: text(120, "title"),
+    body: text(2000, "body"),
+  })
+  .superRefine((v, ctx) => {
+    if (v.target === "lab_group" && !v.lab_group_id)
+      ctx.addIssue({ code: "custom", path: ["lab_group_id"], message: "labGroup" });
+    if (v.target === "course" && !v.course_id)
+      ctx.addIssue({ code: "custom", path: ["course_id"], message: "course" });
+  })
+  .transform((v) => ({
+    scope: v.target as NoticeScope,
+    section_id: v.section_id,
+    lab_group_id: v.target === "lab_group" ? v.lab_group_id : null,
+    course_id: v.target === "course" ? v.course_id : null,
+    title: v.title,
+    body: v.body,
+  }));
+export type NoticeInput = z.infer<typeof noticeForm>;
+
+export const EVENT_KINDS = [
+  "quiz",
+  "lab_exam",
+  "mid",
+  "final",
+  "assignment",
+  "presentation",
+  "other",
+] as const satisfies readonly EventKind[];
+
+/** Exam or deadline (AC-2): date, "in class time" or a time, room, syllabus, optional lab group. */
+export const academicEventForm = z
+  .object({
+    section_id: uuid,
+    kind: z.enum(EVENT_KINDS),
+    title: text(120, "title"),
+    course_id: optionalId,
+    lab_group_id: optionalId,
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "date"),
+    in_class_time: z.boolean(),
+    start_time: optionalTime,
+    end_time: optionalTime,
+    room_id: optionalId,
+    syllabus: optionalText(300),
+    note: optionalText(300),
+  })
+  .superRefine((v, ctx) => {
+    if (v.in_class_time) return;
+    if (v.end_time && !v.start_time)
+      ctx.addIssue({ code: "custom", path: ["start_time"], message: "time" });
+    if (v.start_time && v.end_time && v.end_time <= v.start_time)
+      ctx.addIssue({ code: "custom", path: ["end_time"], message: "time" });
+  })
+  .transform((v) => ({
+    ...v,
+    start_time: v.in_class_time ? null : v.start_time,
+    end_time: v.in_class_time ? null : v.end_time,
+  }));
+export type AcademicEventInput = z.infer<typeof academicEventForm>;
