@@ -202,7 +202,7 @@ export default function RoutineTab() {
           sectionId={viewing.sectionId}
           courseOfSlot={(id) => local.data?.slots.find((s) => s.id === id)?.course_id ?? null}
           onOpen={(entry) => setOpen({ entry, date })}
-          onTeacher={(id) => router.push(`/week/teacher/${id}`)}
+          onTeacher={(id) => router.push(`/teacher/${id}`)}
           onRoom={(id) => router.push(`/week/room/${id}`)}
         />
       </View>

@@ -9,8 +9,8 @@ import { useRoutineData } from "../src/routine/use-routine-data";
 
 /**
  * N-4 search (RT-5): one field, results grouped Teachers, Courses, Rooms,
- * Sections, from local data. A section opens its routine; the others open
- * their week list.
+ * Sections, from local data. A section opens its routine, a teacher or
+ * course its screen, a room its week list (until empty-rooms).
  */
 export default function SearchScreen() {
   const auth = useAuth();
@@ -25,8 +25,12 @@ export default function SearchScreen() {
   const open = (it: SearchItem) => {
     if (it.kind === "section") {
       router.navigate({ pathname: "/routine", params: { section: it.id, lab: "" } });
+    } else if (it.kind === "teacher") {
+      router.push(`/teacher/${it.id}`);
+    } else if (it.kind === "course") {
+      router.push(`/course/${it.id}`);
     } else {
-      router.push(`/week/${it.kind}/${it.id}`);
+      router.push(`/week/room/${it.id}`);
     }
   };
 

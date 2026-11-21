@@ -9,8 +9,9 @@ import {
   type MessageKey,
   type RoutineEntry,
 } from "@nfe/core";
-import { Button, Card, Text, useTheme } from "@nfe/ui/native";
-import { EventRow } from "../home/event-row";
+import { Button, Text, useTheme } from "@nfe/ui/native";
+import { CoursePosts } from "./course-posts";
+import { DetailRows, type DetailRow } from "./detail-rows";
 import { str, type RoutineLocal } from "./use-routine-data";
 
 export interface ClassSheetProps {
@@ -22,8 +23,8 @@ export interface ClassSheetProps {
 }
 
 /**
- * N-3 class sheet: course details, teacher and room (tap → their week),
- * section (tap → that section's routine) and what was posted for the course.
+ * N-3 class sheet: course details, teacher (tap → Teacher), room (tap → its
+ * week), section (tap → that section's routine) and what was posted for the course.
  * "Mark attended / missed" comes with attendance-notes and "Report wrong
  * information" with issue-reports.
  */
@@ -45,24 +46,13 @@ export function ClassSheet({ entry, date, local, locale, onClose }: ClassSheetPr
     const type = str(course?.type);
     const credit = course?.credit;
     const section = n.section(entry.sectionId);
-    const posts = local.events
-      .filter(
-        (e) =>
-          e.course_id === entry.courseId &&
-          e.section_id === entry.sectionId &&
-          (!e.lab_group_id || e.lab_group_id === entry.labGroupId) &&
-          e.date >= date,
-      )
-      .sort((a, b) => a.date.localeCompare(b.date));
-    const notices = local.notices.filter(
-      (x) =>
-        x.course_id === entry.courseId &&
-        (!x.section_id || x.section_id === entry.sectionId) &&
-        (!x.expires_at || str(x.expires_at) >= new Date().toISOString()),
-    );
 
-    const rows: { label: string; value: string; onPress?: () => void }[] = [
-      { label: tr("cs.code"), value: n.courseCode(entry.courseId) },
+    const rows: DetailRow[] = [
+      {
+        label: tr("cs.code"),
+        value: n.courseCode(entry.courseId),
+        onPress: () => go(`/course/${entry.courseId}`),
+      },
       ...(credit != null && credit !== ""
         ? [{ label: tr("cs.credit"), value: localDigits(String(credit), locale) }]
         : []),
@@ -76,7 +66,7 @@ export function ClassSheet({ entry, date, local, locale, onClose }: ClassSheetPr
             {
               label: tr("cs.teacher"),
               value: [str(teacher?.initial), str(teacher?.full_name)].filter(Boolean).join(" · "),
-              onPress: () => go(`/week/teacher/${entry.facultyId}`),
+              onPress: () => go(`/teacher/${entry.facultyId}`),
             },
           ]
         : []),
@@ -103,73 +93,20 @@ export function ClassSheet({ entry, date, local, locale, onClose }: ClassSheetPr
     return (
       <>
         <Text variant="title">{n.courseTitle(entry.courseId)}</Text>
-        <Card padding="md">
-          {rows.map((r, i) => (
-            <Pressable
-              key={r.label}
-              accessibilityRole={r.onPress ? "link" : undefined}
-              onPress={r.onPress}
-              disabled={!r.onPress}
-              style={{
-                flexDirection: "row",
-                justifyContent: "space-between",
-                gap: 16,
-                paddingVertical: 12,
-                borderTopWidth: i ? 1 : 0,
-                borderTopColor: theme.color.border,
-              }}
-            >
-              <Text color="textMuted">{r.label}</Text>
-              <Text
-                variant="bodyStrong"
-                color={r.onPress ? "accent" : undefined}
-                style={{ flexShrink: 1, textAlign: "right" }}
-              >
-                {r.value}
-              </Text>
-            </Pressable>
-          ))}
-        </Card>
-
-        <View style={{ gap: 8 }}>
-          <Text variant="heading">{tr("cs.posts")}</Text>
-          {posts.length || notices.length ? (
-            <Card padding="md">
-              {posts.map((e) => {
-                const [, m, d] = e.date.split("-").map(Number);
-                return (
-                  <EventRow
-                    key={e.id}
-                    month={tr(`monthShort.${m}` as MessageKey).toUpperCase()}
-                    day={localDigits(String(d).padStart(2, "0"), locale)}
-                    title={e.title}
-                    meta=""
-                    pills={
-                      e.in_class_time ? [{ label: tr("home.inClassTime"), tone: "warning" }] : []
-                    }
-                  />
-                );
-              })}
-              {notices.map((x) => (
-                <View key={str(x.id)} style={{ paddingVertical: 12, gap: 4 }}>
-                  <Text variant="bodyStrong">{str(x.title)}</Text>
-                  <Text variant="small" color="textMuted" numberOfLines={3}>
-                    {str(x.body)}
-                  </Text>
-                </View>
-              ))}
-            </Card>
-          ) : (
-            <Text variant="small" color="textMuted">
-              {tr("cs.noPosts")}
-            </Text>
-          )}
-        </View>
+        <DetailRows rows={rows} />
+        <CoursePosts
+          local={local}
+          locale={locale}
+          courseId={entry.courseId}
+          sectionId={entry.sectionId}
+          labGroupId={entry.labGroupId}
+          from={date}
+        />
 
         <Button
           label={tr("cs.allClasses")}
           variant="secondary"
-          onPress={() => go(`/week/course/${entry.courseId}`)}
+          onPress={() => go(`/course/${entry.courseId}`)}
         />
       </>
     );

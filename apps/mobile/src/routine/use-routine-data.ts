@@ -18,6 +18,7 @@ import type {
   VersionRowLite,
 } from "@nfe/core";
 import { useAuth } from "../auth/auth-provider";
+import { supabase } from "../lib/supabase";
 import { useSettings } from "../settings/use-settings";
 import { useTables } from "../sync/use-tables";
 
@@ -38,6 +39,7 @@ const TABLES = [
   "batches",
   "sections",
   "lab_groups",
+  "departments",
 ] as const;
 
 export type Row = Record<string, unknown>;
@@ -59,6 +61,18 @@ export interface Names {
   /** "A1" */
   labGroup: (id: string | null | undefined) => string;
   batchOfSection: (id: string | null | undefined) => string | null;
+  /** "263-A" for a section-wide class, "263-A1" for a lab group's session (mockup 4). */
+  slotGroup: (slot: { section_id: string; lab_group_id: string | null }) => string;
+  /** Full department name from its code; the home department in the user's language. */
+  department: (code: string | null | undefined) => string;
+}
+
+/** Public photo URL of a teacher (bucket `faculty-photos`), refreshed when the row changes. */
+export function facultyPhotoUrl(row: Row | undefined): string | undefined {
+  const path = str(row?.photo_path);
+  if (!path) return undefined;
+  const url = supabase.storage.from("faculty-photos").getPublicUrl(path).data.publicUrl;
+  return `${url}?v=${encodeURIComponent(str(row?.updated_at))}`;
 }
 
 export interface RoutineLocal {
@@ -73,6 +87,8 @@ export interface RoutineLocal {
   /** The signed-in student's own class, or null (guest, no section yet). */
   own: Student | null;
   names: Names;
+  /** `faculty_directory` rows (contacts already filtered by visibility). */
+  faculty: Row[];
   searchItems: SearchItem[];
 }
 
@@ -83,6 +99,9 @@ export function useRoutineData(): RoutineLocal {
   const locale: Locale = auth.locale;
   // readSetting parses on every call; a string keeps the memo stable.
   const workingKey = setting("week").working_days.join(",");
+  const home = setting("department");
+  const homeCode = home.code;
+  const homeName = locale === "bn" ? home.name_bn : home.name_en;
   const profile = auth.stage === "ready" ? auth.profile : null;
 
   return useMemo(() => {
@@ -93,6 +112,9 @@ export function useRoutineData(): RoutineLocal {
     const batches = byId(local?.batches);
     const sections = byId(local?.sections);
     const labs = byId(local?.lab_groups);
+    const departments = new Map(
+      live(local?.departments).map((d) => [str(d.code).toUpperCase(), d]),
+    );
 
     const names: Names = {
       course: (id) => (id ? courses.get(id) : undefined),
@@ -113,6 +135,17 @@ export function useRoutineData(): RoutineLocal {
       },
       labGroup: (id) => str(id ? labs.get(id)?.name : ""),
       batchOfSection: (id) => (id ? str(sections.get(id)?.batch_id) || null : null),
+      slotGroup: (slot) => {
+        if (!slot.lab_group_id) return names.section(slot.section_id);
+        const batch = str(batches.get(str(sections.get(slot.section_id)?.batch_id))?.code);
+        return `${batch}-${names.labGroup(slot.lab_group_id)}`;
+      },
+      department: (code) => {
+        const c = str(code).toUpperCase();
+        if (!c) return "";
+        if (c === homeCode.toUpperCase()) return homeName;
+        return str(departments.get(c)?.name) || c;
+      },
     };
 
     const semester = live(local?.semesters).find((s) => s.is_active === true);
@@ -183,7 +216,8 @@ export function useRoutineData(): RoutineLocal {
       extra,
       own,
       names,
+      faculty: [...faculty.values()],
       searchItems,
     };
-  }, [local, locale, workingKey, profile]);
+  }, [local, locale, workingKey, profile, homeCode, homeName]);
 }

@@ -22,8 +22,8 @@ const KINDS: readonly SearchKind[] = ["teacher", "course", "room", "section"];
 /**
  * The weekly classes of a teacher, course, room or section (RT-11 taps and
  * search results), drawn like "This week" on mockup 4; the student's own
- * classes are highlighted. The full Teacher (4), Course (N-5) and Room (N-9)
- * screens replace this in faculty-directory and empty-rooms.
+ * classes are highlighted. Teachers and courses have their own screens now
+ * (`/teacher/[id]`, `/course/[id]`); rooms move to N-9 in empty-rooms.
  */
 export default function WeekOfScreen() {
   const auth = useAuth();
@@ -71,12 +71,8 @@ export default function WeekOfScreen() {
             .join(" · ")
         : "";
 
-  const labelOf = (slot: (typeof week)[number]["items"][number]["slot"]) => {
-    if (kind === "section") return n.courseCode(slot.course_id);
-    if (!slot.lab_group_id) return n.section(slot.section_id);
-    const batch = n.section(slot.section_id).split("-")[0];
-    return `${batch}-${n.labGroup(slot.lab_group_id)}`;
-  };
+  const labelOf = (slot: (typeof week)[number]["items"][number]["slot"]) =>
+    kind === "section" ? n.courseCode(slot.course_id) : n.slotGroup(slot);
 
   return (
     <ScrollView
