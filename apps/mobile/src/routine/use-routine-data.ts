@@ -6,6 +6,7 @@
 import { useMemo } from "react";
 import type {
   AcademicEventRow,
+  FeatureFlagRow,
   SectionCrRow,
   CalendarDayRow,
   ClassSlotRow,
@@ -42,6 +43,7 @@ const TABLES = [
   "lab_groups",
   "departments",
   "section_crs",
+  "feature_flags",
 ] as const;
 
 export type Row = Record<string, unknown>;
@@ -93,8 +95,10 @@ export interface RoutineLocal {
   names: Names;
   /** `faculty_directory` rows (contacts already filtered by visibility). */
   faculty: Row[];
-  /** CR names per section (`section_crs` view). */
+  /** CR names per section (`section_crs` view); phone only for the user's own section. */
   sectionCrs: SectionCrRow[];
+  /** `feature_flags` rows (see `featureOn`). */
+  flags: FeatureFlagRow[];
   /** Active lab groups of a section, A–Z. */
   labGroupsOf: (sectionId: string | null | undefined) => { id: string; name: string }[];
   /** Every room as "AB-1: 304", A–Z. */
@@ -229,6 +233,7 @@ export function useRoutineData(): RoutineLocal {
       names,
       faculty: [...faculty.values()],
       sectionCrs: live(local?.section_crs) as unknown as SectionCrRow[],
+      flags: (local?.feature_flags ?? []) as unknown as FeatureFlagRow[],
       labGroupsOf: (sectionId) =>
         [...labs.values()]
           .filter((g) => sectionId && g.section_id === sectionId && g.status === "active")

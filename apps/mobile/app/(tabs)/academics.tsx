@@ -4,7 +4,9 @@ import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   academicLists,
+  crApplyRules,
   crsOf,
+  featureOn,
   fill,
   formatTime,
   localDigits,
@@ -28,8 +30,10 @@ import {
 } from "@nfe/ui/native";
 import { useAuth } from "../../src/auth/auth-provider";
 import { EventRow } from "../../src/home/event-row";
+import { CrContactSheet } from "../../src/academics/cr-contact-sheet";
 import { shortDate } from "../../src/routine/dates";
 import { str, useRoutineData } from "../../src/routine/use-routine-data";
+import { useSettings } from "../../src/settings/use-settings";
 import { useSync } from "../../src/sync/sync-provider";
 
 type Tab = "exams" | "deadlines" | "notices";
@@ -45,7 +49,12 @@ export default function AcademicsTab() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const sync = useSync();
+  const setting = useSettings();
   const local = useRoutineData();
+  const policy = setting("cr.policy");
+  const anySemester = !policy.expire_with_semester;
+  const canApply = crApplyRules(policy, featureOn(local.flags, "cr_apply")) !== null;
+  const [contactOpen, setContactOpen] = useState(false);
   const locale = auth.locale;
   const tr = (key: MessageKey) => t(locale, key);
   const n = local.names;
@@ -77,14 +86,16 @@ export default function AcademicsTab() {
             userId: auth.session?.user.id ?? null,
             facultyId: auth.profile?.faculty_id ?? null,
             semesterId: local.data.semesterId,
+            anySemester,
             sectionCrs: local.sectionCrs,
             versions: local.data.versions,
             slots: local.data.slots,
           })
         : [],
-    [auth.stage, auth.session, auth.profile, local.data, local.sectionCrs],
+    [auth.stage, auth.session, auth.profile, local.data, local.sectionCrs, anySemester],
   );
-  const crs = own && semesterId ? crsOf(local.sectionCrs, own.sectionId, semesterId) : [];
+  const crs =
+    own && semesterId ? crsOf(local.sectionCrs, own.sectionId, semesterId, anySemester) : [];
 
   const time = (v: string) => formatTime(v, "file", locale);
   const eventCard = (e: AcademicEventRow) => {
@@ -284,9 +295,38 @@ export default function AcademicsTab() {
                 {crs.length ? crs.map((c) => c.full_name || "—").join(" · ") : tr("ac.noCr")}
               </Text>
             </View>
+            {crs.some((c) => c.phone) ? (
+              <Pressable accessibilityRole="button" onPress={() => setContactOpen(true)}>
+                <Text variant="bodyStrong" color="accent">
+                  {tr("ac.contact")}
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
         </Card>
       ) : null}
+
+      {canApply && auth.stage === "ready" ? (
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => router.push("/apply-cr")}
+          style={{ alignSelf: "center" }}
+        >
+          <Text color="textMuted" style={{ textAlign: "center" }}>
+            {tr("ac.applyPrompt")}{" "}
+            <Text variant="bodyStrong" color="accent">
+              {tr("ac.applyLink")}
+            </Text>
+          </Text>
+        </Pressable>
+      ) : null}
+
+      <CrContactSheet
+        crs={crs}
+        visible={contactOpen}
+        locale={locale}
+        onClose={() => setContactOpen(false)}
+      />
     </ScrollView>
   );
 }
