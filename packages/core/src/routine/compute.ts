@@ -132,6 +132,8 @@ export interface DayRoutine {
   movedAway: MovedAway[];
   /** Sessions of the student's section for another lab group, not shown (RT-2 note). */
   hiddenLabSessions: number;
+  /** Which lab group and when, for the note ("Lab group A2's 09:50 session is hidden"). */
+  hiddenLab: { labGroupId: string; start: string }[];
 }
 
 const live = <T extends { deleted_at?: string | null }>(rows: readonly T[] | undefined) =>
@@ -185,6 +187,7 @@ export function routineFor(data: RoutineData, student: Student, date: string): D
     entries: [],
     movedAway: [],
     hiddenLabSessions: 0,
+    hiddenLab: [],
   };
   if (!(data.workingDays ?? [0, 1, 2, 3, 4, 5]).includes(day)) return empty;
   const cal = calendarDayFor(data.calendar, date, student.batchId);
@@ -255,12 +258,14 @@ export function routineFor(data: RoutineData, student: Student, date: string): D
     });
   };
 
-  let hiddenLabSessions = 0;
+  const hiddenLab: DayRoutine["hiddenLab"] = [];
   for (const s of versionSlots) {
     if (s.day !== day) continue;
     const source = sourceOf(s);
     if (!source) {
-      if (s.section_id === student.sectionId && s.lab_group_id) hiddenLabSessions += 1;
+      const at =
+        s.section_id === student.sectionId && s.lab_group_id ? timeOf(s.time_slot_id) : null;
+      if (at && s.lab_group_id) hiddenLab.push({ labGroupId: s.lab_group_id, start: at.start });
       continue;
     }
     const ex = exceptions.find((e) => e.class_slot_id === s.id && e.date === date);
@@ -325,7 +330,16 @@ export function routineFor(data: RoutineData, student: Student, date: string): D
   }
 
   entries.sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
-  return { date, versionId: version?.id ?? null, off: null, entries, movedAway, hiddenLabSessions };
+  hiddenLab.sort((a, b) => a.start.localeCompare(b.start));
+  return {
+    date,
+    versionId: version?.id ?? null,
+    off: null,
+    entries,
+    movedAway,
+    hiddenLabSessions: hiddenLab.length,
+    hiddenLab,
+  };
 }
 
 /** Seven days from `startDate` (RT-3 weekly view). */

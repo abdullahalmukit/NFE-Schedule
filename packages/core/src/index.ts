@@ -28,3 +28,4 @@ export * from "./routine/compute";
 export * from "./sync/engine";
 export * from "./routine/choices";
 export * from "./routine/home";
+export * from "./routine/student";

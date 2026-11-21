@@ -17,14 +17,16 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
  * Screen 1 "Choose your class" (ONB-1, ONB-2): batch → section → lab group
  * chips from the synced routine data; "Batch not listed yet?" finishes sign-up
  * and waits for the routine. Also opened later to change the section (ONB-3,
- * `?change=1`); the server logs every change in `section_changes`.
+ * `?change=1`); the server logs every change in `section_changes`. With
+ * `?view=1` it only picks a section to look at (RT-4): nothing is saved, so it
+ * works offline and for guests, and the Routine tab opens on that section.
  */
 export default function ChooseClassScreen() {
   const auth = useAuth();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const sync = useSync();
-  const { change } = useLocalSearchParams<{ change?: string }>();
+  const { change, view } = useLocalSearchParams<{ change?: string; view?: string }>();
   const data = useTables(["batches", "sections", "lab_groups", "semesters"]);
   const [batchId, setBatchId] = useState<string | null>(auth.profile?.batch_id ?? null);
   const [sectionId, setSectionId] = useState<string | null>(auth.profile?.section_id ?? null);
@@ -71,7 +73,7 @@ export default function ChooseClassScreen() {
   }, [choices.labGroups, labGroupId]);
 
   if (auth.stage === "sign-in") return <Redirect href="/sign-in" />;
-  if (auth.stage !== "ready") return <Redirect href="/" />;
+  if (auth.stage !== "ready" && !view) return <Redirect href="/" />;
 
   const semester = (data?.semesters ?? []).find((s: Row) => s.is_active === true);
   const batchCode = choices.batches.find((b) => b.id === batchId)?.code ?? "";
@@ -93,6 +95,14 @@ export default function ChooseClassScreen() {
     await auth.refreshProfile();
     void runSync("refresh");
     router.replace("/");
+  }
+
+  function showSection() {
+    if (!sectionId) return;
+    router.navigate({
+      pathname: "/routine",
+      params: { section: sectionId, lab: labGroupId ?? "" },
+    });
   }
 
   async function notListed() {
@@ -120,13 +130,13 @@ export default function ChooseClassScreen() {
       }}
     >
       <View style={{ gap: 8 }}>
-        {change ? null : (
+        {change || view ? null : (
           <Text variant="caption" color="textMuted">
             {tr("onb.step")}
           </Text>
         )}
         <Text variant="display" header>
-          {tr(change ? "onb.changeTitle" : "onb.title")}
+          {tr(view ? "rt.changeSection" : change ? "onb.changeTitle" : "onb.title")}
         </Text>
         <Text color="textMuted">
           {fill(tr("onb.help"), { semester: str(semester?.name) || tr("onb.thisSemester") })}
@@ -198,7 +208,7 @@ export default function ChooseClassScreen() {
         </View>
       ) : null}
 
-      {change ? null : (
+      {change || view ? null : (
         <InfoBanner
           icon="user"
           tone="warning"
@@ -215,12 +225,16 @@ export default function ChooseClassScreen() {
             {error}
           </Text>
         ) : null}
-        <Button
-          label={sync.online ? tr(change ? "onb.save" : "onb.show") : tr("sync.needsInternet")}
-          disabled={!choices.canSave || saving || !sync.online}
-          onPress={() => void save()}
-        />
-        {change ? (
+        {view ? (
+          <Button label={tr("rt.showRoutine")} disabled={!choices.canSave} onPress={showSection} />
+        ) : (
+          <Button
+            label={sync.online ? tr(change ? "onb.save" : "onb.show") : tr("sync.needsInternet")}
+            disabled={!choices.canSave || saving || !sync.online}
+            onPress={() => void save()}
+          />
+        )}
+        {change || view ? (
           <Button label={tr("md.cancel")} variant="secondary" onPress={() => router.back()} />
         ) : (
           <Text variant="caption" color="textMuted" style={{ textAlign: "center" }}>

@@ -37,8 +37,8 @@ Status legend: ☐ to do · ◐ in progress · ☑ done (update this file in the
 | ☑ `routine-core` | `packages/core` routine computation, version in effect, course colours, time formatting, Bangla digits — with tests from the fixture |
 | ☑ `offline-sync` | Mobile SQLite schema, sync engine, outbox, triggers, freshness label (SYNC-1…4) — phone test with a new dev client still to do |
 | ☑ `student-onboarding` | N-1, screen 1, section change (ONB-1…3) — "Change class" is on the Menu tab until the Menu screen exists; phone test still to do |
-| ☑ `student-home` | Screen 2 (HOME-1), bottom tabs from `nav.tabs` — bell dot waits for push-notifications, version banner opens N-16 after student-routine; phone test still to do |
-| ☐ `student-routine` | Screens 3, N-2, N-3, N-4, N-16 (RT-2…8, RT-10, RT-11) |
+| ☑ `student-home` | Screen 2 (HOME-1), bottom tabs from `nav.tabs` — bell dot waits for push-notifications; phone test still to do |
+| ☑ `student-routine` | Screens 3, N-2, N-3, N-4, N-16 (RT-2…8, RT-10, RT-11) — teacher / course / room taps open a week list until faculty-directory and empty-rooms; download button comes with share-export; N-16 needs the previous version already on the phone; phone test still to do |
 | ☐ `faculty-directory` | Screen 4, N-5, directory (FAC-1, FAC-2) |
 | ☐ `academics` | Screen 5, N-6 post form, notices (AC-1…3, NT-1, CR-5) |
 | ☐ `cr-management` | N-7 apply, A-10 requests / assign / revoke, CR policy (CR-1…6) |

@@ -14,14 +14,8 @@ import {
   t,
   versionBanner,
   type AcademicEventRow,
-  type ClassSlotRow,
-  type ExceptionRow,
-  type CalendarDayRow,
-  type Locale,
   type MessageKey,
   type RoutineEntry,
-  type TimeSlotRow,
-  type VersionRowLite,
 } from "@nfe/core";
 import {
   Avatar,
@@ -38,47 +32,15 @@ import {
 import { useAuth } from "../../src/auth/auth-provider";
 import { EventRow } from "../../src/home/event-row";
 import { useNow } from "../../src/lib/use-now";
+import { dateLine } from "../../src/routine/dates";
+import { str, useRoutineData } from "../../src/routine/use-routine-data";
 import { useSettings } from "../../src/settings/use-settings";
 import { kvGet, kvSet } from "../../src/sync/db";
 import { FreshnessLabel } from "../../src/sync/freshness-label";
 import { useSync } from "../../src/sync/sync-provider";
-import { useTables } from "../../src/sync/use-tables";
-
-const TABLES = [
-  "semesters",
-  "time_slots",
-  "routine_versions",
-  "class_slots",
-  "class_exceptions",
-  "calendar_days",
-  "extra_enrolments",
-  "academic_events",
-  "courses",
-  "faculty_directory",
-  "rooms",
-  "buildings",
-  "batches",
-  "sections",
-  "lab_groups",
-] as const;
 
 /** Closed version banner (RT-8), kept on the phone. */
 const BANNER_KV = "home.version_banner_closed";
-
-type Row = Record<string, unknown>;
-const str = (v: unknown) => (typeof v === "string" ? v : "");
-const live = (rows: Row[] | undefined) => (rows ?? []).filter((r) => !r.deleted_at);
-const byId = (rows: Row[] | undefined) => new Map(live(rows).map((r) => [str(r.id), r]));
-
-/** "Saturday, 7 November" with the admin's day names. */
-function dateLine(iso: string, locale: Locale, dayNames: readonly string[]): string {
-  const [, m, d] = iso.split("-").map(Number);
-  return fill(t(locale, "home.dateLine"), {
-    day: dayNames[dayIndexOfDate(iso)] ?? "",
-    date: localDigits(d!, locale),
-    month: t(locale, `month.${m}` as MessageKey),
-  });
-}
 
 /** Home (mockup 2, HOME-1): greeting, today, next class, day list, exams, deadlines, version banner. */
 export default function HomeScreen() {
@@ -87,10 +49,11 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const sync = useSync();
   const setting = useSettings();
-  const local = useTables(TABLES);
+  const local = useRoutineData();
   const now = useNow();
   const locale = auth.locale;
   const tr = (key: MessageKey) => t(locale, key);
+  const names = local.names;
 
   const [closedBanner, setClosedBanner] = useState<string | null>(null);
   useEffect(() => {
@@ -102,100 +65,53 @@ export default function HomeScreen() {
   const week = setting("week");
   const dayNames = locale === "bn" ? week.day_names_bn : week.day_names_en;
   const dept = setting("department").code;
+  const semester = local.semester;
+  const own = local.own;
 
-  const maps = useMemo(
-    () => ({
-      courses: byId(local?.courses),
-      faculty: byId(local?.faculty_directory),
-      rooms: byId(local?.rooms),
-      buildings: byId(local?.buildings),
-      batches: byId(local?.batches),
-      sections: byId(local?.sections),
-      labs: byId(local?.lab_groups),
-    }),
-    [local],
-  );
-  const semester = live(local?.semesters).find((s) => s.is_active === true);
-  const semesterId = str(semester?.id);
-
-  const sectionId = auth.stage === "ready" ? profile?.section_id : null;
-  const myClass = sectionId
+  const myClass = own
     ? [
-        `${str(maps.batches.get(profile?.batch_id ?? "")?.code)}-${str(maps.sections.get(sectionId)?.name)}`,
-        profile?.lab_group_id
-          ? fill(tr("onb.labShort"), { g: str(maps.labs.get(profile.lab_group_id)?.name) })
-          : null,
+        names.section(own.sectionId),
+        own.labGroupId ? fill(tr("onb.labShort"), { g: names.labGroup(own.labGroupId) }) : null,
       ]
         .filter(Boolean)
         .join(" · ")
     : null;
 
-  const view = useMemo(() => {
-    if (!local || !sectionId || !semesterId) return null;
-    const data = {
-      semesterId,
-      versions: live(local.routine_versions) as unknown as VersionRowLite[],
-      slots: live(local.class_slots) as unknown as ClassSlotRow[],
-      timeSlots: live(local.time_slots).filter(
-        (s) => s.semester_id === semesterId,
-      ) as unknown as TimeSlotRow[],
-      exceptions: live(local.class_exceptions) as unknown as ExceptionRow[],
-      calendar: live(local.calendar_days) as unknown as CalendarDayRow[],
-      workingDays: week.working_days,
-    };
-    const student = {
-      batchId: profile?.batch_id ?? null,
-      sectionId,
-      labGroupId: profile?.lab_group_id ?? null,
-      extra: live(local.extra_enrolments).map((e) => ({
-        course_id: str(e.course_id),
-        section_id: str(e.section_id),
-        lab_group_id: e.lab_group_id ? str(e.lab_group_id) : null,
-      })),
-    };
-    return homeView(
-      data,
-      student,
-      live(local.academic_events) as unknown as AcademicEventRow[],
-      today,
-      localTime(now),
-    );
-  }, [local, sectionId, semesterId, profile, today, now, week.working_days]);
+  const view = useMemo(
+    () =>
+      local.data && own ? homeView(local.data, own, local.events, today, localTime(now)) : null,
+    [local.data, local.events, own, today, now],
+  );
 
-  const banner =
-    local && semesterId
-      ? versionBanner(
-          live(local.routine_versions) as unknown as (VersionRowLite & { label: string })[],
-          semesterId,
-          today,
-          now.getTime(),
-          setting("changed_badge_days"),
-          closedBanner,
-        )
-      : null;
+  const banner = local.data
+    ? versionBanner(
+        local.versions,
+        local.data.semesterId,
+        today,
+        now.getTime(),
+        setting("changed_badge_days"),
+        closedBanner,
+      )
+    : null;
 
-  const courseTitle = (id: string | null) => {
-    const c = id ? maps.courses.get(id) : undefined;
-    return str(locale === "bn" && c?.title_bn ? c.title_bn : c?.title) || str(c?.code);
-  };
-  const roomLabel = (id: string | null) => {
-    const r = id ? maps.rooms.get(id) : undefined;
-    return r ? `${str(maps.buildings.get(str(r.building_id))?.code)}: ${str(r.number)}` : "";
-  };
+  const courseTitle = (id: string | null) => names.courseTitle(id);
+  const roomLabel = (id: string | null) => names.room(id);
   const time = (v: string) => formatTime(v, "file", locale);
   const entryMeta = (e: RoutineEntry) =>
     [
       e.status === "cancelled" ? tr("home.cancelled") : null,
-      str(maps.courses.get(e.courseId)?.code),
-      str(maps.faculty.get(e.facultyId ?? "")?.initial),
+      names.courseCode(e.courseId),
+      names.teacherInitial(e.facultyId),
       roomLabel(e.roomId),
     ]
       .filter(Boolean)
       .join(" · ");
 
-  const closeBanner = (id: string) => {
+  /** RT-8: the banner opens "What changed" and is not shown again for that version. */
+  const openChanges = (id: string) => {
     setClosedBanner(id);
     void kvSet(BANNER_KV, id);
+    router.push({ pathname: "/changes", params: { version: id } });
   };
 
   const cards: Record<string, () => ReactNode> = {
@@ -213,7 +129,7 @@ export default function HomeScreen() {
         n.when === "later"
           ? (dayNames[dayIndexOfDate(n.date)] ?? "")
           : tr(`home.when.${n.when}` as MessageKey);
-      const course = maps.courses.get(n.entry.courseId);
+      const course = names.course(n.entry.courseId);
       const type = str(course?.type);
       return (
         <NextClassCard
@@ -224,7 +140,7 @@ export default function HomeScreen() {
             .filter(Boolean)
             .join(" · ")}
           time={`${time(n.entry.start)} – ${time(n.entry.end)}`}
-          initial={str(maps.faculty.get(n.entry.facultyId ?? "")?.initial)}
+          initial={names.teacherInitial(n.entry.facultyId)}
           room={roomLabel(n.entry.roomId)}
         />
       );
@@ -237,7 +153,9 @@ export default function HomeScreen() {
           <SectionHeader
             title={dateLine(list.date, locale, dayNames)}
             actionLabel={tr("home.fullWeek")}
-            onAction={() => router.push("/routine")}
+            onAction={() =>
+              router.navigate({ pathname: "/routine", params: { view: "weekly", date: list.date } })
+            }
           />
           <Card padding="md">
             {list.entries.map((e, i) => (
@@ -251,7 +169,7 @@ export default function HomeScreen() {
                   time={time(e.start)}
                   title={courseTitle(e.courseId)}
                   meta={entryMeta(e)}
-                  colorIndex={courseColorIndex(str(maps.courses.get(e.courseId)?.code))}
+                  colorIndex={courseColorIndex(names.courseCode(e.courseId))}
                 />
               </View>
             ))}
@@ -273,8 +191,7 @@ export default function HomeScreen() {
             semester: str(semester?.name),
             section: myClass.split(" · ")[0]!,
           })}
-          // The "what changed" screen (N-16) comes with student-routine; until then a tap closes it.
-          onPress={() => closeBanner(banner.id)}
+          onPress={() => openChanges(banner.id)}
         />
       );
     },
@@ -288,7 +205,7 @@ export default function HomeScreen() {
         <Card padding="md">
           {rows.map((e, i) => {
             const [, m, d] = e.date.split("-").map(Number);
-            const code = e.course_id ? str(maps.courses.get(e.course_id)?.code) : "";
+            const code = names.courseCode(e.course_id);
             const pills: { label: string; tone?: "warning" | "neutral" }[] = [];
             if (e.in_class_time) pills.push({ label: tr("home.inClassTime"), tone: "warning" });
             else if (e.start_time) pills.push({ label: time(e.start_time) });

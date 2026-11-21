@@ -64,6 +64,8 @@ The same function runs on the web, the phone, the Home widget and the reminder s
 
 `version_in_effect(semester, date)` in SQL and `versionInEffect()` in `packages/core` must agree: the published version of the semester with the latest `effective_from ≤ date`. Publishing a version dated in the future leaves the current one live until that date; the daily job archives superseded versions.
 
+Archived versions of the active semester and their classes stay readable by active members, so the phone can show what changed against the previous version (N-16) and the "Changed" badge (RT-7). Guests and older semesters see only published versions.
+
 ## 4. Database checks (`supabase/tests/`)
 
 `pnpm db:test` runs every `NN-*.sql` file against the cloud project. Each file runs in its own transaction: `_setup.sql` creates test users (directly in `auth.users`, so the new-user trigger runs), a test semester, batch T263 with sections A and B, and `pg_temp` helpers to act as a guest or as a signed-in user; the check records results; the transaction always ends in `ROLLBACK`, so no test user or row is kept.
@@ -85,6 +87,7 @@ The same function runs on the web, the phone, the Home widget and the reminder s
 | `14-routine-publish.sql` | Publishing needs the routine area; affected-student count only for routine admins; publish today by the admin; chosen batches graduate and their students become alumni (others untouched); only the affected sections are notified; the profile guard still stops students changing their status; restore copies every class into a new draft; one draft per semester; a later effective date keeps the current version in effect; no date in the past |
 | `15-routine-editor.sql` | Routine admins add a batch, section and lab group and rename them without the batches area (others cannot); a draft's classes are moved, added and removed; a published version's classes cannot be changed or added to; an empty draft starts as a manual version; still one draft per semester |
 | `16-admin-exceptions.sql` | A routine admin posts class exceptions for any section (no CR role) and withdraws them; the section, or only the lab group for a lab-group makeup, is notified; admins of other areas cannot post |
+| `17-archived-versions.sql` | Active members read archived versions of the active semester and their classes, also through `sync_pull` (for "What changed", RT-8); drafts, older semesters, pending accounts and guests do not; guests still read the published version |
 | `08-account-roles.sql` | Main admin by email only while none exists (AUTH-3); faculty email → linked faculty account, students cannot link themselves, users-area admin links / unlinks (AUTH-6); admin-invite and CR-email accounts active at once with auto registration off, others pending (AUTH-8) |
 
 Still to check: importing the Fall 2026 fixture creates 55 sections, 578 `class_slots`, 138 with a lab group — runs once the import exists (`routine-import`, Gate 2).
