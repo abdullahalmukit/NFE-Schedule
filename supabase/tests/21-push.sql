@@ -110,4 +110,7 @@ begin
   end;
   perform pg_temp.ok('a student cannot list push devices', err like '%permission denied%', coalesce(err, 'allowed'));
   perform pg_temp.logout();
+  perform pg_temp.ok('the push trigger function is not callable by anon or signed-in users',
+    not has_function_privilege('anon', 'public.dispatch_notification_event()', 'execute')
+    and not has_function_privilege('authenticated', 'public.dispatch_notification_event()', 'execute'));
 end $$;
