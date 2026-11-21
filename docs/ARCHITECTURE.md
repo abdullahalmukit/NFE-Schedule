@@ -73,9 +73,11 @@ Manual edits (ADM-RT-5) skip steps 1–4: the editor creates a draft version cop
 ### 3.2 Notifications
 
 1. Inserts into `class_exceptions`, `notices`, `academic_events`, and the publish / CR functions create one `notification_events` row with a `target`.
-2. A trigger on `notification_events` (added in a migration once the project URL is known) calls the Edge Function `push-dispatch` through `pg_net`, with the URL and a shared secret read from Supabase Vault. A `pg_cron` job every 5 minutes re-sends events whose `dispatched_at` is still null.
-3. `push-dispatch` (service role) resolves recipients with `event_recipients(event_id)`, loads their `push_tokens`, sends Expo pushes in batches of 100 and Web Push to PWA subscriptions, removes dead tokens, sets `dispatched_at` and `dispatch_log`.
-4. Every push carries `data: {sync: true, kind, id}` so the phone syncs immediately on receipt.
+2. The trigger `dispatch_push` on `notification_events` calls the Edge Function `push-dispatch` through `pg_net` (`call_push_dispatch`), with the URL and a shared secret read from Supabase Vault (`push_dispatch_url`, `push_dispatch_secret`); until both exist nothing is called. The `pg_cron` job `push-dispatch-retry` (every 5 minutes) asks the function to retry events whose `dispatched_at` is still null (at most 5 attempts, within 2 days).
+3. `push-dispatch` (`supabase/functions/push-dispatch`, service role) takes events with `claim_notification_events` (an event taken in the last 5 minutes is skipped, so trigger and retry never send twice), gets the devices of `event_recipients(event_id)` with each reader's language from `event_push_targets` (the author is skipped; guest devices get department-wide events), builds the title and text in that language from `notifications.templates` (`packages/core/src/notifications/texts.ts`, imported directly by the function), sends Expo pushes in batches of 100 and Web Push to browser subscriptions, removes devices Expo or the browser no longer knows, then sets `dispatched_at` and `dispatch_log`. If Expo could not be reached at all, the event stays unsent for the retry job.
+4. Every push carries `data: {sync: true, kind, event_id, id}` so the phone syncs immediately on receipt and opens the related screen on tap (`notificationTarget`).
+5. Phone (`apps/mobile/src/notifications/`): after sign-in (or as a guest) the app asks for permission, gets the Expo token and calls `register_push_token`; sign-out calls `unregister_push_token` first. N-13 (`app/notifications.tsx`) shows `my_notifications` rendered with the same templates; the list is saved on the phone for offline use and reads made offline are sent (`mark_notifications_read`) on the next fetch. The Home bell shows a dot while anything is unread.
+6. Web Push: the function already sends to `push_tokens` of kind `webpush` (the subscription JSON); the browser subscribe button arrives with the `pwa` branch.
 
 ### 3.3 Sync — see `docs/SYNC_AND_OFFLINE.md`.
 
@@ -132,9 +134,9 @@ See `.env.example`.
 1. Supabase: create project → `supabase link --project-ref <ref>` → `supabase db push`.
 2. Supabase Auth: enable Google provider (client IDs from Google Cloud Console); keep "Allow new users to sign up" on (registration is controlled by the hook and `auth.signup`, not by this switch); enable the Email provider with OTP only if the admin will use email codes; add redirect URLs (Vercel domain, `nfeschedule://` app scheme); Hooks → Before User Created → `public.hook_before_user_created`.
 3. Set `app_settings.auth.main_admin_email` to the owner's email (SQL editor or first-run screen), then sign in.
-4. Edge Function: `supabase functions deploy push-dispatch`, set its secrets; store its URL and `PUSH_DISPATCH_SECRET` in Vault; push the trigger migration.
+4. Edge Function: push the migration, then `supabase functions deploy push-dispatch --no-verify-jwt --use-api`; `supabase secrets set PUSH_DISPATCH_SECRET=<random> VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=mailto:<department email>` (`EXPO_ACCESS_TOKEN` optional); in the SQL editor: `select vault.create_secret('https://<ref>.supabase.co/functions/v1/push-dispatch', 'push_dispatch_url'); select vault.create_secret('<same random>', 'push_dispatch_secret');`.
 5. Vercel: import the repo, root `apps/web`, set env vars, add cron `0 0 * * *` → `/api/cron/daily` in `vercel.json`.
-6. Expo: `eas init`, `eas build -p android --profile preview` for the pilot APK; FCM credentials uploaded with `eas credentials`.
+6. Expo: `eas init`, `eas build -p android --profile preview` for the pilot APK. Push on Android needs Firebase: add an Android app `com.diu.nfeschedule` in a Firebase project, download `google-services.json` and give it to EAS as the file variable `GOOGLE_SERVICES_JSON` (or put it in `apps/mobile/`, git-ignored); upload the FCM V1 service-account key with `eas credentials`.
 
 ## 7. Design decisions
 

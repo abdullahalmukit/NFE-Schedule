@@ -42,7 +42,7 @@ Each key has a zod schema, a default, a visibility and a list of form fields in 
 | `reminders` | `{options_minutes:[10,15,30], default_minutes:15}` | Reminder choices |
 | `changed_badge_days` | `7` | How long the "Changed" badge stays |
 | `room.floor_rule` | `{mode:"first_digit"}` or `{mode:"manual"}` | How a new room's floor is filled in |
-| `notifications.templates` | `{routine_published:{en,bn}, ...}` | Push texts |
+| `notifications.templates` | `{routine_published:{title:{en,bn},body:{en,bn}}, class_cancelled:…, …}` (12 kinds) | Push and in-app notification texts in the reader's language; placeholders `{course} {date} {new_date} {time} {room} {note} {event_kind} {title} {body}` |
 | `nav.tabs` | `["home","routine","academics","rooms","menu"]` | Bottom tabs: which and in what order (Home and Menu always kept) |
 | `home.cards` | `["next_class","today","exams","deadlines","version_banner"]` | Home cards and order |
 | `sync` | `{background_minutes:60, schema_version:1}` | Phone background refresh; bump schema_version to force a full re-download |
