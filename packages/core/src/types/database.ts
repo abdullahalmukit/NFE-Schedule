@@ -2270,6 +2270,7 @@ export type Database = {
         Row: {
           deleted_at: string | null
           full_name: string | null
+          phone: string | null
           section_id: string | null
           semester_id: string | null
           sync_version: number | null
@@ -2339,6 +2340,11 @@ export type Database = {
         Args: { p_lab_groups: string[]; p_sections: string[] }
         Returns: number
       }
+      cr_count: {
+        Args: { p_section: string; p_semester: string }
+        Returns: number
+      }
+      cr_terms_expire: { Args: never; Returns: boolean }
       create_empty_draft: {
         Args: { p_label: string; p_semester: string }
         Returns: string

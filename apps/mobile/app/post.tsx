@@ -32,6 +32,7 @@ export default function PostScreen() {
   const locale = auth.locale;
   const tr = (key: MessageKey) => t(locale, key);
   const week = setting("week");
+  const anySemester = !setting("cr.policy").expire_with_semester;
 
   const targets = useMemo(
     () =>
@@ -40,12 +41,13 @@ export default function PostScreen() {
             userId: auth.session?.user.id ?? null,
             facultyId: auth.profile?.faculty_id ?? null,
             semesterId: local.data.semesterId,
+            anySemester,
             sectionCrs: local.sectionCrs,
             versions: local.data.versions,
             slots: local.data.slots,
           })
         : [],
-    [auth.stage, auth.session, auth.profile, local.data, local.sectionCrs],
+    [auth.stage, auth.session, auth.profile, local.data, local.sectionCrs, anySemester],
   );
 
   const [mode, setMode] = useState<Mode>("notice");

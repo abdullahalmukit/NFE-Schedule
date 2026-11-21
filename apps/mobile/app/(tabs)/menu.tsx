@@ -1,9 +1,11 @@
 import { Link, router } from "expo-router";
 import { View } from "react-native";
-import { fill, t, type MessageKey } from "@nfe/core";
+import { crApplyRules, featureOn, fill, t, type MessageKey } from "@nfe/core";
 import { Button, MenuTile, Text } from "@nfe/ui/native";
 import { useAuth } from "../../src/auth/auth-provider";
 import { ComingSoon } from "../../src/components/coming-soon";
+import { useRoutineData } from "../../src/routine/use-routine-data";
+import { useSettings } from "../../src/settings/use-settings";
 
 /**
  * Until `student-menu` builds screen 7: the account actions that used to sit
@@ -14,6 +16,9 @@ export default function MenuTab() {
   const auth = useAuth();
   const tr = (key: MessageKey) => t(auth.locale, key);
   const student = auth.stage === "ready" && auth.profile?.account_type === "student";
+  const setting = useSettings();
+  const local = useRoutineData();
+  const canApply = crApplyRules(setting("cr.policy"), featureOn(local.flags, "cr_apply")) !== null;
 
   return (
     <ComingSoon title="tab.menu">
@@ -23,6 +28,14 @@ export default function MenuTab() {
         tone="warning"
         onPress={() => router.push("/faculty")}
       />
+      {student && canApply ? (
+        <MenuTile
+          icon="users"
+          label={tr("cra.title")}
+          tone="accent"
+          onPress={() => router.push("/apply-cr")}
+        />
+      ) : null}
       {student ? (
         <Link href="/choose-class?change=1">
           <Text variant="smallStrong" color="accent">
