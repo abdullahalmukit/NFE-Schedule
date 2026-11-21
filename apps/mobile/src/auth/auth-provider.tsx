@@ -36,6 +36,8 @@ interface Profile {
   batch_id: string | null;
   section_id: string | null;
   lab_group_id: string | null;
+  /** Linked teacher record for faculty accounts (posts to sections they teach). */
+  faculty_id: string | null;
   /** Signed up before their batch's routine was published (ONB-2). */
   awaiting_routine: boolean;
 }
@@ -78,7 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data } = await supabase
       .from("profiles")
       .select(
-        "email, full_name, status, locale, account_type, batch_id, section_id, lab_group_id, awaiting_routine",
+        "email, full_name, status, locale, account_type, batch_id, section_id, lab_group_id, faculty_id, awaiting_routine",
       )
       .eq("id", userId)
       .maybeSingle();

@@ -6,6 +6,7 @@
 import { useMemo } from "react";
 import type {
   AcademicEventRow,
+  SectionCrRow,
   CalendarDayRow,
   ClassSlotRow,
   ExceptionRow,
@@ -40,6 +41,7 @@ const TABLES = [
   "sections",
   "lab_groups",
   "departments",
+  "section_crs",
 ] as const;
 
 export type Row = Record<string, unknown>;
@@ -61,6 +63,8 @@ export interface Names {
   /** "A1" */
   labGroup: (id: string | null | undefined) => string;
   batchOfSection: (id: string | null | undefined) => string | null;
+  /** Batch code ("263"). */
+  batch: (id: string | null | undefined) => string;
   /** "263-A" for a section-wide class, "263-A1" for a lab group's session (mockup 4). */
   slotGroup: (slot: { section_id: string; lab_group_id: string | null }) => string;
   /** Full department name from its code; the home department in the user's language. */
@@ -89,6 +93,12 @@ export interface RoutineLocal {
   names: Names;
   /** `faculty_directory` rows (contacts already filtered by visibility). */
   faculty: Row[];
+  /** CR names per section (`section_crs` view). */
+  sectionCrs: SectionCrRow[];
+  /** Active lab groups of a section, A–Z. */
+  labGroupsOf: (sectionId: string | null | undefined) => { id: string; name: string }[];
+  /** Every room as "AB-1: 304", A–Z. */
+  roomList: { id: string; label: string }[];
   searchItems: SearchItem[];
 }
 
@@ -135,6 +145,7 @@ export function useRoutineData(): RoutineLocal {
       },
       labGroup: (id) => str(id ? labs.get(id)?.name : ""),
       batchOfSection: (id) => (id ? str(sections.get(id)?.batch_id) || null : null),
+      batch: (id) => str(id ? batches.get(id)?.code : ""),
       slotGroup: (slot) => {
         if (!slot.lab_group_id) return names.section(slot.section_id);
         const batch = str(batches.get(str(sections.get(slot.section_id)?.batch_id))?.code);
@@ -217,6 +228,16 @@ export function useRoutineData(): RoutineLocal {
       own,
       names,
       faculty: [...faculty.values()],
+      sectionCrs: live(local?.section_crs) as unknown as SectionCrRow[],
+      labGroupsOf: (sectionId) =>
+        [...labs.values()]
+          .filter((g) => sectionId && g.section_id === sectionId && g.status === "active")
+          .map((g) => ({ id: str(g.id), name: str(g.name) }))
+          .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })),
+      roomList: [...rooms.values()]
+        .filter((r) => r.is_active !== false)
+        .map((r) => ({ id: str(r.id), label: names.room(str(r.id)) }))
+        .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true })),
       searchItems,
     };
   }, [local, locale, workingKey, profile, homeCode, homeName]);
