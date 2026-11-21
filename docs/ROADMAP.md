@@ -40,7 +40,7 @@ Status legend: ☐ to do · ◐ in progress · ☑ done (update this file in the
 | ☑ `student-home` | Screen 2 (HOME-1), bottom tabs from `nav.tabs` — bell dot waits for push-notifications; phone test still to do |
 | ☑ `student-routine` | Screens 3, N-2, N-3, N-4, N-16 (RT-2…8, RT-10, RT-11) — room taps open a week list until empty-rooms; download button comes with share-export; N-16 needs the previous version already on the phone; phone test still to do |
 | ☑ `faculty-directory` | Screen 4, N-5, directory (FAC-1, FAC-2) — directory opens from the temporary Menu tab until student-menu; photos load online only (initials offline); phone test still to do |
-| ☑ `academics` | Screen 5, N-6 post form, notices (AC-1…3, NT-1, CR-5) — CR card shows names only (no Contact) and "Apply for CR access" waits for cr-management; admin Notices page A-11 (ADM-NT-1) added here; push arrives with push-notifications; phone test still to do |
+| ☑ `academics` | Screen 5, N-6 post form, notices (AC-1…3, NT-1, CR-5) — admin Notices page A-11 (ADM-NT-1) added here; push arrives with push-notifications; phone test still to do |
 | ☑ `cr-management` | N-7 apply, A-10 requests / assign / revoke, CR policy (CR-1…6) — CR phone from the application shown to that section (Contact: call, SMS, WhatsApp); manually assigned CRs have no phone; migration `20261122000001_cr_rules` must be pushed; phone test still to do |
 | ☐ `push-notifications` | push tokens, `push-dispatch` Edge Function, trigger + cron retry, in-app list N-13, Web Push (NT-2, NT-3) |
 | ☐ `empty-rooms` | Screen 6, N-9 (RM-1, RM-2) |
