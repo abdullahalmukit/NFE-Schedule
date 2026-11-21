@@ -250,3 +250,53 @@ export const academicEventForm = z
     end_time: v.in_class_time ? null : v.end_time,
   }));
 export type AcademicEventInput = z.infer<typeof academicEventForm>;
+
+const optionalDate = z
+  .string()
+  .trim()
+  .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "date")
+  .transform((v) => v || null);
+
+/**
+ * Admin notice (A-11, ADM-NT-1): any scope, pinned, optional last day.
+ * Values come from an HTML form as strings; only the ids the scope needs
+ * are kept. A lab-group notice gets its section from the lab group (server).
+ * The last day ends at 23:59 Dhaka time, like the rest of the admin panel.
+ */
+export const adminNoticeForm = z
+  .object({
+    scope: z.enum(NOTICE_SCOPES),
+    batch_id: optionalId,
+    section_id: optionalId,
+    lab_group_id: optionalId,
+    course_id: optionalId,
+    title: text(120, "title"),
+    body: text(2000, "body"),
+    pinned: z
+      .string()
+      .optional()
+      .transform((v) => v === "on"),
+    expires_on: optionalDate,
+  })
+  .superRefine((v, ctx) => {
+    const need = (ok: boolean, path: string) => {
+      if (!ok) ctx.addIssue({ code: "custom", path: [path], message: path });
+    };
+    if (v.scope === "batch") need(!!v.batch_id, "batch");
+    if (v.scope === "section" || v.scope === "course") need(!!v.section_id, "section");
+    if (v.scope === "lab_group") need(!!v.lab_group_id, "labGroup");
+    if (v.scope === "course") need(!!v.course_id, "course");
+  })
+  .transform((v) => ({
+    scope: v.scope,
+    batch_id: v.scope === "batch" ? v.batch_id : null,
+    section_id: v.scope === "section" || v.scope === "course" ? v.section_id : null,
+    lab_group_id: v.scope === "lab_group" ? v.lab_group_id : null,
+    course_id: v.scope === "course" ? v.course_id : null,
+    title: v.title,
+    body: v.body,
+    pinned: v.pinned,
+    expires_on: v.expires_on,
+    expires_at: v.expires_on ? `${v.expires_on}T23:59:59+06:00` : null,
+  }));
+export type AdminNoticeInput = z.infer<typeof adminNoticeForm>;

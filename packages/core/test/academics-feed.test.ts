@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   academicEventForm,
+  adminNoticeForm,
   academicLists,
   crsOf,
   noticeForm,
@@ -318,5 +319,57 @@ describe("class changes (CR-5)", () => {
       all,
     );
     expect(withChange).not.toContain(taken);
+  });
+});
+
+describe("admin notices (A-11)", () => {
+  const base = {
+    scope: "department",
+    batch_id: U,
+    section_id: U,
+    lab_group_id: U2,
+    course_id: U2,
+    title: " Eid holiday ",
+    body: "Classes resume on Sunday.",
+    pinned: "on",
+    expires_on: "2026-12-01",
+  };
+  it("keeps only the ids the scope needs", () => {
+    expect(adminNoticeForm.parse(base)).toMatchObject({
+      scope: "department",
+      batch_id: null,
+      section_id: null,
+      lab_group_id: null,
+      course_id: null,
+      title: "Eid holiday",
+      pinned: true,
+      expires_at: "2026-12-01T23:59:59+06:00",
+    });
+    expect(adminNoticeForm.parse({ ...base, scope: "batch" })).toMatchObject({
+      batch_id: U,
+      section_id: null,
+    });
+    expect(adminNoticeForm.parse({ ...base, scope: "lab_group" })).toMatchObject({
+      lab_group_id: U2,
+      section_id: null,
+    });
+    expect(adminNoticeForm.parse({ ...base, scope: "course" })).toMatchObject({
+      section_id: U,
+      course_id: U2,
+    });
+    expect(adminNoticeForm.parse({ ...base, pinned: undefined, expires_on: "" })).toMatchObject({
+      pinned: false,
+      expires_at: null,
+    });
+  });
+  it("asks for what the scope needs", () => {
+    const code = (over: object) =>
+      adminNoticeForm.safeParse({ ...base, ...over }).error?.issues[0]?.message;
+    expect(code({ scope: "batch", batch_id: "" })).toBe("batch");
+    expect(code({ scope: "section", section_id: "" })).toBe("section");
+    expect(code({ scope: "lab_group", lab_group_id: "" })).toBe("labGroup");
+    expect(code({ scope: "course", course_id: "" })).toBe("course");
+    expect(code({ body: "" })).toBe("body");
+    expect(code({ expires_on: "1 Dec" })).toBe("date");
   });
 });
