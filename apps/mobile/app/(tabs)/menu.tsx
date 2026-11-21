@@ -1,13 +1,14 @@
-import { Link } from "expo-router";
+import { Link, router } from "expo-router";
 import { View } from "react-native";
 import { fill, t, type MessageKey } from "@nfe/core";
-import { Button, Text } from "@nfe/ui/native";
+import { Button, MenuTile, Text } from "@nfe/ui/native";
 import { useAuth } from "../../src/auth/auth-provider";
 import { ComingSoon } from "../../src/components/coming-soon";
 
 /**
  * Until `student-menu` builds screen 7: the account actions that used to sit
- * on Home (change class, sign in / out, developer gallery).
+ * on Home (change class, sign in / out, developer gallery) and the faculty
+ * directory tile.
  */
 export default function MenuTab() {
   const auth = useAuth();
@@ -16,6 +17,12 @@ export default function MenuTab() {
 
   return (
     <ComingSoon title="tab.menu">
+      <MenuTile
+        icon="contact"
+        label={tr("dir.title")}
+        tone="warning"
+        onPress={() => router.push("/faculty")}
+      />
       {student ? (
         <Link href="/choose-class?change=1">
           <Text variant="smallStrong" color="accent">
