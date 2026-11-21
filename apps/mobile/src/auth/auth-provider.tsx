@@ -32,6 +32,12 @@ interface Profile {
   full_name: string | null;
   status: ProfileStatus;
   locale: string;
+  account_type: "student" | "faculty" | "staff";
+  batch_id: string | null;
+  section_id: string | null;
+  lab_group_id: string | null;
+  /** Signed up before their batch's routine was published (ONB-2). */
+  awaiting_routine: boolean;
 }
 
 interface AuthContextValue {
@@ -71,7 +77,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     const { data } = await supabase
       .from("profiles")
-      .select("email, full_name, status, locale")
+      .select(
+        "email, full_name, status, locale, account_type, batch_id, section_id, lab_group_id, awaiting_routine",
+      )
       .eq("id", userId)
       .maybeSingle();
     if (data) setProfile(data);
