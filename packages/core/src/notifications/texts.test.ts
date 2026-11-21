@@ -16,7 +16,14 @@ const exception = (type: string, extra: Record<string, unknown> = {}) => ({
   kind: "class_exception",
   title: "Class cancelled",
   body: "Sun 22 Nov",
-  data: { id: "x", table: "class_exceptions", type, course: "NFE-213", date: "2026-11-22", ...extra },
+  data: {
+    id: "x",
+    table: "class_exceptions",
+    type,
+    course: "NFE-213",
+    date: "2026-11-22",
+    ...extra,
+  },
 });
 
 describe("notification texts", () => {
@@ -44,9 +51,9 @@ describe("notification texts", () => {
     expect(templateKeyOf({ kind: "cr_status", title: "CR request not approved", body: "" })).toBe(
       "cr_rejected",
     );
-    expect(templateKeyOf({ kind: "signup_status", title: "Your account is approved", body: "" })).toBe(
-      "signup_approved",
-    );
+    expect(
+      templateKeyOf({ kind: "signup_status", title: "Your account is approved", body: "" }),
+    ).toBe("signup_approved");
     expect(templateKeyOf({ kind: "something_new", title: "T", body: "B" })).toBeNull();
   });
 
@@ -60,13 +67,19 @@ describe("notification texts", () => {
       "en",
     );
     expect(moved.body).toBe("NFE-213 · Sun 22 Nov → Mon 23 Nov 01:10");
-    const makeup = renderNotification(exception("makeup", { time: "09:50", room: "AB4: 304" }), "en");
+    const makeup = renderNotification(
+      exception("makeup", { time: "09:50", room: "AB4: 304" }),
+      "en",
+    );
     expect(makeup.body).toBe("NFE-213 · Sun 22 Nov 09:50 · AB4: 304");
   });
 
   it("keeps the author's text for notices and events", () => {
     const notice = { kind: "notice", title: "Lab closed", body: "No lab on Sunday", data: {} };
-    expect(renderNotification(notice, "bn")).toEqual({ title: "Lab closed", body: "No lab on Sunday" });
+    expect(renderNotification(notice, "bn")).toEqual({
+      title: "Lab closed",
+      body: "No lab on Sunday",
+    });
     const quiz = {
       kind: "academic_event",
       title: "Quiz: Chapter 3",
@@ -112,19 +125,25 @@ describe("notification texts", () => {
 
   it("merges admin templates over the defaults", () => {
     const custom = {
-      class_cancelled: { title: { en: "No class", bn: "ক্লাস নেই" }, body: { en: "{course}", bn: "{course}" } },
+      class_cancelled: {
+        title: { en: "No class", bn: "ক্লাস নেই" },
+        body: { en: "{course}", bn: "{course}" },
+      },
       notice: { title: "broken" },
     };
     const t = mergeTemplates(custom);
     expect(t.class_cancelled.title.en).toBe("No class");
     expect(t.notice).toEqual(DEFAULT_NOTIFICATION_TEMPLATES.notice);
-    expect(renderNotification(exception("cancelled"), "en", t)).toEqual({ title: "No class", body: "NFE-213" });
+    expect(renderNotification(exception("cancelled"), "en", t)).toEqual({
+      title: "No class",
+      body: "NFE-213",
+    });
   });
 
   it("reads the setting: old one-text shape falls back to the defaults", () => {
-    expect(readSetting("notifications.templates", { routine_published: { en: "x", bn: "y" } })).toEqual(
-      DEFAULT_NOTIFICATION_TEMPLATES,
-    );
+    expect(
+      readSetting("notifications.templates", { routine_published: { en: "x", bn: "y" } }),
+    ).toEqual(DEFAULT_NOTIFICATION_TEMPLATES);
     expect(SETTINGS["notifications.templates"].fields).toHaveLength(12 * 4);
   });
 

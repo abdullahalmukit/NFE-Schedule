@@ -140,7 +140,10 @@ export function templateKeyOf(event: NotificationEventLike): NotificationTemplat
       return event.kind;
     case "class_exception": {
       const type = str(data.type);
-      return type === "cancelled" || type === "rescheduled" || type === "room_change" || type === "makeup"
+      return type === "cancelled" ||
+        type === "rescheduled" ||
+        type === "room_change" ||
+        type === "makeup"
         ? (`class_${type}` as NotificationTemplateKey)
         : null;
     }
@@ -175,7 +178,10 @@ export function renderNotification(
   const template = templates[key] ?? DEFAULT_NOTIFICATION_TEMPLATES[key];
   // A routine summary typed by the admin replaces the template body.
   if (key === "routine_published" && event.body.trim() !== ROUTINE_DEFAULT_BODY) {
-    return { title: fillTemplate(template.title[locale], vars(event, locale)), body: event.body.trim() };
+    return {
+      title: fillTemplate(template.title[locale], vars(event, locale)),
+      body: event.body.trim(),
+    };
   }
   const v = vars(event, locale);
   const title = fillTemplate(template.title[locale], v);
@@ -197,7 +203,9 @@ function vars(event: NotificationEventLike, locale: NotificationLocale): Record<
     new_date: formatDay(str(d.new_date) || date, locale),
     time: formatClock(str(d.time), locale),
     room: str(d.room),
-    note: str(d.note) || (event.kind === "cr_status" || event.kind === "signup_status" ? event.body : ""),
+    note:
+      str(d.note) ||
+      (event.kind === "cr_status" || event.kind === "signup_status" ? event.body : ""),
     event_kind: kind ? kind[locale] : "",
   };
 }
@@ -259,7 +267,12 @@ function isText(v: unknown): v is LocalText {
 }
 
 function isTemplate(v: unknown): v is NotificationTemplate {
-  return !!v && typeof v === "object" && isText((v as NotificationTemplate).title) && isText((v as NotificationTemplate).body);
+  return (
+    !!v &&
+    typeof v === "object" &&
+    isText((v as NotificationTemplate).title) &&
+    isText((v as NotificationTemplate).body)
+  );
 }
 
 /** Which screen a tapped notification opens (N-13; the apps map it to a route). */
