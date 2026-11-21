@@ -32,3 +32,5 @@ export * from "./routine/student";
 export * from "./faculty/directory";
 export * from "./academics/feed";
 export * from "./cr/requests";
+export * from "./notifications/texts";
+export * from "./notifications/push";

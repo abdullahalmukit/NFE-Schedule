@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import type { ExpoConfig } from "expo/config";
 // Plain JSON import: the Expo config loader does not compile workspace TypeScript.
 import tokens from "../../design/tokens.json";
@@ -14,6 +15,11 @@ const config: ExpoConfig = {
   // Final application ID (UPD-3); must never change — see docs/APP_UPDATES.md §3.
   android: {
     package: "com.diu.nfeschedule",
+    // Firebase file for push (FCM). EAS builds get it from the file variable
+    // GOOGLE_SERVICES_JSON; a local copy in apps/mobile is used if present.
+    googleServicesFile:
+      process.env.GOOGLE_SERVICES_JSON ??
+      (existsSync("./google-services.json") ? "./google-services.json" : undefined),
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
       backgroundColor: tokens.brand.ink,
@@ -30,6 +36,8 @@ const config: ExpoConfig = {
     "expo-sqlite",
     "expo-task-manager",
     "expo-background-task",
+    // Push notifications (push-notifications, NT-2).
+    "expo-notifications",
     [
       "expo-splash-screen",
       {

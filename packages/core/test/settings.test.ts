@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { bn } from "../src/i18n/bn";
 import { en } from "../src/i18n/en";
+import { DEFAULT_NOTIFICATION_TEMPLATES } from "../src/notifications/texts";
 import {
   getAt,
   isSettingKey,
@@ -51,10 +52,23 @@ describe("settings registry", () => {
     expect(seeded.size).toBeGreaterThan(10);
     for (const [k, v] of seeded) {
       if (!isSettingKey(k) || k === "auth.main_admin_email") continue;
+      if (k === "notifications.templates") continue; // reshaped by …_push_dispatch.sql (test below)
       const read = readSetting(k, v);
       expect(validateSetting(k, read).ok, k).toBe(true);
       if (k !== "sync") expect(read, k).toEqual(v); // sync gains schema_version from the default
     }
+  });
+
+  it("the push migration writes the default notification templates", () => {
+    const sql = readFileSync(
+      fileURLToPath(
+        new URL("../../../supabase/migrations/20261123000001_push_dispatch.sql", import.meta.url),
+      ),
+      "utf8",
+    );
+    const m = /set value = jsonb_set\(\s*'((?:[^']|'')*)'::jsonb/.exec(sql);
+    expect(m).not.toBeNull();
+    expect(JSON.parse(m![1]!.replace(/''/g, "'"))).toEqual(DEFAULT_NOTIFICATION_TEMPLATES);
   });
 
   it("every key is on exactly one settings page", () => {

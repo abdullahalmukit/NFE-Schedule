@@ -30,11 +30,11 @@ First run downloads everything (a few hundred KB). A full re-sync (reset `server
 
 **Push** (`pushOutbox()`): runs before every pull while online. Items are sent in creation order with `upsert` on the row's client-generated UUID, so retries are safe. On success the item is removed; on a permission or validation error it is dropped and the user sees a toast; on network error it stays and is retried with backoff.
 
-Offline-capable writes: attendance marks, notes, extra courses, notification read state, language / theme. Online-only actions (button disabled with "Needs internet"): posting notices, academic events, class exceptions, CR application, section change (needs server validation), anything in admin.
+Offline-capable writes: attendance marks, notes, extra courses, notification read state (kept on the phone and sent with `mark_notifications_read` on the next fetch, not through the outbox), language / theme. Online-only actions (button disabled with "Needs internet"): posting notices, academic events, class exceptions, CR application, section change (needs server validation), anything in admin.
 
 Conflicts: personal rows have one writer (the owner), so last write wins by `updated_at`. Shared rows are never written offline.
 
-**Triggers** (SYNC-2): app start; app returns to foreground (AppState) if the last sync was over 2 minutes ago; network regained (NetInfo); push received (`data.sync = true`, also in background via `expo-notifications` background handler); pull-to-refresh on Home and Routine; `expo-background-task` every `app_settings.sync.background_minutes` (Android best effort).
+**Triggers** (SYNC-2): app start; app returns to foreground (AppState) if the last sync was over 2 minutes ago; network regained (NetInfo); push received (`data.sync = true`; while the app is open or when the push is tapped — a background sync on receipt is not set up yet); pull-to-refresh on Home and Routine; `expo-background-task` every `app_settings.sync.background_minutes` (Android best effort).
 
 **Freshness** (SYNC-4): Home and Routine show "Updated 5 min ago" from `sync_state.last_success_at`; "Offline · showing data from 9:12 AM" when the last attempt failed.
 

@@ -1654,7 +1654,9 @@ export type Database = {
           created_at: string
           created_by: string | null
           data: Json
+          dispatch_attempts: number
           dispatch_log: Json | null
+          dispatch_started_at: string | null
           dispatched_at: string | null
           id: string
           kind: string
@@ -1666,7 +1668,9 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           data?: Json
+          dispatch_attempts?: number
           dispatch_log?: Json | null
+          dispatch_started_at?: string | null
           dispatched_at?: string | null
           id?: string
           kind: string
@@ -1678,7 +1682,9 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           data?: Json
+          dispatch_attempts?: number
           dispatch_log?: Json | null
+          dispatch_started_at?: string | null
           dispatched_at?: string | null
           id?: string
           kind?: string
@@ -2320,6 +2326,7 @@ export type Database = {
         Args: { p_email?: string; p_section: string; p_user?: string }
         Returns: string
       }
+      call_push_dispatch: { Args: { p_body: Json }; Returns: undefined }
       can_post_to_section: { Args: { p_section: string }; Returns: boolean }
       cancel_admin_invite: { Args: { p_email: string }; Returns: undefined }
       check_admin_areas: { Args: { p_areas: string[] }; Returns: undefined }
@@ -2328,6 +2335,29 @@ export type Database = {
         Returns: undefined
       }
       claim_main_admin: { Args: never; Returns: boolean }
+      claim_notification_events: {
+        Args: { p_event?: string; p_limit?: number }
+        Returns: {
+          body: string
+          created_at: string
+          created_by: string | null
+          data: Json
+          dispatch_attempts: number
+          dispatch_log: Json | null
+          dispatch_started_at: string | null
+          dispatched_at: string | null
+          id: string
+          kind: string
+          target: Json
+          title: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "notification_events"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       copy_version_to_draft: {
         Args: {
           p_from: string
@@ -2358,6 +2388,14 @@ export type Database = {
         Args: { p_batch: string; p_section: string }
         Returns: string
       }
+      event_push_targets: {
+        Args: { p_event: string }
+        Returns: {
+          kind: string
+          locale: string
+          token: string
+        }[]
+      }
       event_recipients: { Args: { p_event: string }; Returns: string[] }
       has_admin_area: { Args: { area: string }; Returns: boolean }
       hook_before_user_created: { Args: { event: Json }; Returns: Json }
@@ -2369,6 +2407,7 @@ export type Database = {
       is_any_admin: { Args: never; Returns: boolean }
       is_cr_of: { Args: { p_section: string }; Returns: boolean }
       is_main_admin: { Args: never; Returns: boolean }
+      mark_notifications_read: { Args: { p_ids: string[] }; Returns: undefined }
       my_faculty_id: { Args: never; Returns: string }
       my_notifications: {
         Args: { p_limit?: number }
@@ -2394,10 +2433,20 @@ export type Database = {
         }
         Returns: undefined
       }
+      register_push_token: {
+        Args: {
+          p_app_version?: string
+          p_kind: string
+          p_platform?: string
+          p_token: string
+        }
+        Returns: undefined
+      }
       rename_section_or_group: {
         Args: { p_id: string; p_kind: string; p_name: string }
         Returns: undefined
       }
+      retry_push_dispatch: { Args: never; Returns: undefined }
       review_cr_request: {
         Args: { p_approve: boolean; p_note?: string; p_request: string }
         Returns: undefined
@@ -2418,6 +2467,7 @@ export type Database = {
       sync_pull: { Args: { p_since?: number }; Returns: Json }
       teaches_section: { Args: { p_section: string }; Returns: boolean }
       transfer_main_admin: { Args: { p_user: string }; Returns: undefined }
+      unregister_push_token: { Args: { p_token: string }; Returns: undefined }
       version_in_effect: {
         Args: { p_date?: string; p_semester: string }
         Returns: string

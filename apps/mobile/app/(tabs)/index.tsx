@@ -32,6 +32,7 @@ import {
 import { useAuth } from "../../src/auth/auth-provider";
 import { EventRow } from "../../src/home/event-row";
 import { useNow } from "../../src/lib/use-now";
+import { useNotifications } from "../../src/notifications/notifications-provider";
 import { dateLine } from "../../src/routine/dates";
 import { str, useRoutineData } from "../../src/routine/use-routine-data";
 import { useSettings } from "../../src/settings/use-settings";
@@ -45,6 +46,7 @@ const BANNER_KV = "home.version_banner_closed";
 /** Home (mockup 2, HOME-1): greeting, today, next class, day list, exams, deadlines, version banner. */
 export default function HomeScreen() {
   const auth = useAuth();
+  const notifications = useNotifications();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const sync = useSync();
@@ -271,8 +273,12 @@ export default function HomeScreen() {
             </Text>
           ) : null}
         </View>
-        {/* Unread dot and the notifications list (N-13) arrive with push-notifications. */}
-        <IconButton icon="bell" label={tr("home.notifications")} />
+        <IconButton
+          icon="bell"
+          label={tr("home.notifications")}
+          dot={notifications.unread > 0}
+          onPress={() => router.push("/notifications")}
+        />
       </View>
 
       <View style={{ gap: 4 }}>

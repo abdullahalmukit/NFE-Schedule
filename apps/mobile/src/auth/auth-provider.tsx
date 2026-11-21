@@ -21,6 +21,7 @@ import {
   type ProfileStatus,
 } from "@nfe/core";
 import { readGuestLocale, saveLocale } from "../lib/locale";
+import { unregisterDevice } from "../notifications/device";
 import { supabase } from "../lib/supabase";
 
 const GUEST_KEY = "nfe.guest";
@@ -153,6 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setGuest(true);
       },
       async leaveGuest() {
+        await unregisterDevice();
         await SecureStore.deleteItemAsync(GUEST_KEY);
         setGuest(false);
       },
@@ -165,6 +167,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await loadProfile(session?.user.id);
       },
       async signOut() {
+        await unregisterDevice(); // while the session still owns the token
         await supabase.auth.signOut();
         await SecureStore.deleteItemAsync(GUEST_KEY);
         setGuest(false);
