@@ -341,3 +341,51 @@ export function liveStates(entries: readonly RoutineEntry[], now: string): Map<s
   }
   return out;
 }
+
+// ---------------------------------------------------------------- class changes (N-6, CR-5)
+
+/**
+ * Every class of a section on a date in the version in effect, all lab
+ * groups included (a CR or teacher picks the class to change).
+ */
+export function sectionClassesOn(
+  data: Pick<RoutineData, "semesterId" | "versions" | "slots" | "timeSlots" | "workingDays">,
+  sectionId: string,
+  date: string,
+): WeekItem[] {
+  const day = dayIndexOfDate(date);
+  return weekClassesOf(data, "section", sectionId, date).find((d) => d.day === day)?.items ?? [];
+}
+
+/**
+ * Rooms with no class in the time slot on that date: the version in effect
+ * (a class spanning slots blocks each of them) plus room changes and makeup
+ * classes already posted for the date. Used to suggest rooms (N-6).
+ */
+export function freeRoomsAt(
+  data: Pick<RoutineData, "semesterId" | "versions" | "slots" | "timeSlots" | "exceptions">,
+  date: string,
+  timeSlotId: string,
+  roomIds: readonly string[],
+): string[] {
+  const slots = live(data.timeSlots);
+  const pos = new Map(slots.map((s) => [s.id, s.position]));
+  const want = pos.get(timeSlotId);
+  if (want === undefined) return [...roomIds];
+  const version = versionInEffectFor(data.versions, data.semesterId, date);
+  const day = dayIndexOfDate(date);
+  const busy = new Set<string>();
+  for (const s of live(data.slots)) {
+    if (s.version_id !== version?.id || s.day !== day || !s.room_id) continue;
+    const p = pos.get(s.time_slot_id);
+    if (p !== undefined && want >= p && want < p + Math.max(1, s.span)) busy.add(s.room_id);
+  }
+  for (const e of live(data.exceptions)) {
+    if (!e.new_room_id) continue;
+    const at = e.new_date ?? e.date;
+    const slotId =
+      e.new_time_slot_id ?? data.slots.find((s) => s.id === e.class_slot_id)?.time_slot_id;
+    if (at === date && slotId === timeSlotId && e.type !== "cancelled") busy.add(e.new_room_id);
+  }
+  return roomIds.filter((id) => !busy.has(id));
+}

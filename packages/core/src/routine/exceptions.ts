@@ -1,5 +1,5 @@
 /**
- * One-off class changes (ADM-RT-9 for admins, CR-5 for CRs later): cancel,
+ * One-off class changes (ADM-RT-9 for admins, CR-5 for CRs and teachers): cancel,
  * reschedule or move one class on one date, or add a makeup class. The
  * routine itself never changes. Values come from an HTML form as strings.
  */
@@ -19,6 +19,13 @@ const optionalDate = z
   .string()
   .trim()
   .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "date")
+  .transform((v) => v || null);
+/** "HH:MM" (24 h) or empty; missing counts as empty (the admin form has no custom time). */
+const optionalTime = z
+  .string()
+  .trim()
+  .refine((v) => v === "" || /^([01]\d|2[0-3]):[0-5]\d$/.test(v), "time")
+  .optional()
   .transform((v) => v || null);
 
 /** Day index (0 = Saturday) of a "YYYY-MM-DD" date, independent of the time zone. */
@@ -40,6 +47,9 @@ export const classExceptionForm = z
     new_date: optionalDate,
     new_time_slot_id: optionalId,
     new_room_id: optionalId,
+    /** Makeup class outside the slot grid (N-6 "custom time"). */
+    new_start: optionalTime,
+    new_end: optionalTime,
     note: z
       .string()
       .trim()
@@ -52,7 +62,8 @@ export const classExceptionForm = z
     };
     if (v.type === "makeup") {
       need(!!v.course_id, "course_id", "course");
-      need(!!v.new_time_slot_id, "new_time_slot_id", "time");
+      const custom = !!v.new_start && !!v.new_end && v.new_start < v.new_end;
+      need(!!v.new_time_slot_id || custom, "new_time_slot_id", "time");
     } else {
       need(!!v.class_slot_id, "class_slot_id", "class");
     }
@@ -70,6 +81,9 @@ export const classExceptionForm = z
     new_date: v.type === "rescheduled" ? v.new_date : null,
     new_time_slot_id: v.type === "rescheduled" || v.type === "makeup" ? v.new_time_slot_id : null,
     new_room_id: v.type === "cancelled" ? null : v.new_room_id,
+    // A slot wins over a custom time.
+    new_start: v.type === "makeup" && !v.new_time_slot_id ? v.new_start : null,
+    new_end: v.type === "makeup" && !v.new_time_slot_id ? v.new_end : null,
   }));
 
 export type ClassExceptionInput = z.infer<typeof classExceptionForm>;

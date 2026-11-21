@@ -14,6 +14,9 @@ export interface TextFieldProps {
   /** `pill`: search field; `box`: form input. */
   shape?: "pill" | "box";
   keyboardType?: "default" | "email-address" | "phone-pad" | "number-pad";
+  /** Several lines (a notice message); the box grows from 120 px. */
+  multiline?: boolean;
+  maxLength?: number;
 }
 
 export function TextField({
@@ -24,15 +27,19 @@ export function TextField({
   icon,
   shape = "box",
   keyboardType,
+  multiline,
+  maxLength,
 }: TextFieldProps) {
   const { theme: t, locale } = useUi();
   return (
     <View
       style={{
         flexDirection: "row",
-        alignItems: "center",
+        alignItems: multiline ? "flex-start" : "center",
         gap: 12,
-        height: shape === "pill" ? 56 : 48,
+        ...(multiline
+          ? { minHeight: 120, paddingVertical: 12 }
+          : { height: shape === "pill" ? 56 : 48 }),
         paddingHorizontal: 16,
         borderRadius: shape === "pill" ? 999 : 12,
         borderWidth: 1,
@@ -48,9 +55,12 @@ export function TextField({
         placeholder={placeholder}
         placeholderTextColor={t.color.textFaint}
         keyboardType={keyboardType}
+        multiline={multiline}
+        maxLength={maxLength}
+        textAlignVertical={multiline ? "top" : "center"}
         style={{
           flex: 1,
-          height: "100%",
+          ...(multiline ? { minHeight: 96 } : { height: "100%" }),
           color: t.color.text,
           fontSize: t.size.body,
           fontFamily: locale === "bn" ? FONT.bangla : FONT.body,

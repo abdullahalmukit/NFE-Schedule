@@ -106,6 +106,30 @@ describe("class exception form", () => {
     );
   });
 
+  it("takes a custom time for a makeup class, and drops it otherwise", () => {
+    const custom = { ...base, type: "makeup", class_slot_id: "", new_time_slot_id: "" };
+    expect(
+      classExceptionForm.parse({ ...custom, new_start: "16:00", new_end: "17:30" }),
+    ).toMatchObject({ new_time_slot_id: null, new_start: "16:00", new_end: "17:30" });
+    expect(
+      classExceptionForm.safeParse({ ...custom, new_start: "17:30", new_end: "16:00" }).success,
+    ).toBe(false);
+    expect(
+      classExceptionForm.safeParse({ ...custom, new_start: "25:00", new_end: "26:00" }).success,
+    ).toBe(false);
+    expect(classExceptionForm.safeParse(custom).success).toBe(false);
+    expect(
+      classExceptionForm.parse({
+        ...base,
+        type: "makeup",
+        class_slot_id: "",
+        new_start: "16:00",
+        new_end: "17:00",
+      }),
+    ).toMatchObject({ new_time_slot_id: uuid, new_start: null, new_end: null });
+    expect(classExceptionForm.parse(base)).toMatchObject({ new_start: null, new_end: null });
+  });
+
   it("knows the routine day of a date (0 = Saturday)", () => {
     expect(dayIndexOfDate("2026-11-21")).toBe(0); // Saturday
     expect(dayIndexOfDate("2026-11-23")).toBe(2); // Monday
