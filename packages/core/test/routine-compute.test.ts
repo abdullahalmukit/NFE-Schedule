@@ -88,6 +88,7 @@ describe("personal routine (RT-1)", () => {
       ["14:40", "0511-1105", null, "normal"],
     ]);
     expect(d.hiddenLabSessions).toBe(1);
+    expect(d.hiddenLab).toEqual([{ labGroupId: "263-A/A2", start: "09:50" }]);
     expect(d.versionId).toBe("v5");
   });
 
