@@ -138,11 +138,11 @@ const live = <T extends { deleted_at?: string | null }>(rows: readonly T[] | und
   (rows ?? []).filter((r) => !r.deleted_at);
 
 /** Same rule as SQL `version_in_effect`: latest published with effective_from ≤ date. */
-export function versionInEffectFor(
-  versions: readonly VersionRowLite[],
+export function versionInEffectFor<V extends VersionRowLite>(
+  versions: readonly V[],
   semesterId: string,
   date: string,
-): VersionRowLite | null {
+): V | null {
   return (
     live(versions)
       .filter(
