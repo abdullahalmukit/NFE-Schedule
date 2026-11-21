@@ -889,6 +889,29 @@ export const en = {
   "sync.needsInternet": "Needs internet",
   "sync.rejected": "Some changes could not be saved and were undone.",
   "sync.localCount": "{n} classes saved on this phone",
+  "onb.step": "STEP 2 OF 2",
+  "onb.title": "Choose your class",
+  "onb.changeTitle": "Change your class",
+  "onb.help":
+    "These options come straight from the department's {semester} routine, so your schedule is always the official one.",
+  "onb.thisSemester": "current",
+  "onb.batch": "Batch",
+  "onb.section": "Section in {batch}",
+  "onb.labGroup": "Lab group in {section}",
+  "onb.notListed": "New student? Batch not listed yet?",
+  "onb.notListedBody":
+    "Finish sign-up now. We'll notify you the moment your batch's routine is published, and you can pick your section then.",
+  "onb.show": "Show my routine",
+  "onb.save": "Save",
+  "onb.later": "You can change this later in Settings",
+  "onb.noBatches": "No routine is published yet. Use “Batch not listed yet?” below.",
+  "onb.err.save": "Could not save. Check your connection and try again.",
+  "onb.waiting": "Waiting for your batch's routine",
+  "onb.waitingBody":
+    "We'll notify you when it is published. Tap to choose your class if it is listed now.",
+  "onb.yourClass": "Your class",
+  "onb.labShort": "Lab {g}",
+  "onb.change": "Change class",
 } as const;
 
 export type MessageKey = keyof typeof en;

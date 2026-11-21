@@ -1,4 +1,4 @@
-import { Link, Redirect } from "expo-router";
+import { Link, Redirect, router } from "expo-router";
 import { RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fill, t, type MessageKey } from "@nfe/core";
@@ -17,13 +17,39 @@ export default function HomeScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const sync = useSync();
-  const local = useTables(["class_slots"]);
+  const local = useTables(["class_slots", "batches", "sections", "lab_groups"]);
 
   if (auth.stage === "sign-in") return <Redirect href="/sign-in" />;
   if (auth.stage === "disabled") return <Redirect href="/pending" />;
   if (auth.stage === "pending" && !auth.browsingWhilePending) return <Redirect href="/pending" />;
 
   const tr = (key: MessageKey) => t(auth.locale, key);
+
+  // ONB-1: a signed-in student without a class chooses one first (unless their batch is not listed yet).
+  const profile = auth.profile;
+  if (
+    auth.stage === "ready" &&
+    profile?.account_type === "student" &&
+    !profile.section_id &&
+    !profile.awaiting_routine
+  ) {
+    return <Redirect href="/choose-class" />;
+  }
+  const nameOf = (
+    table: "batches" | "sections" | "lab_groups",
+    id: string | null | undefined,
+    field: string,
+  ) => String(local?.[table].find((r) => r.id === id)?.[field] ?? "");
+  const myClass = profile?.section_id
+    ? [
+        `${nameOf("batches", profile.batch_id, "code")}-${nameOf("sections", profile.section_id, "name")}`,
+        profile.lab_group_id
+          ? fill(tr("onb.labShort"), { g: nameOf("lab_groups", profile.lab_group_id, "name") })
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : null;
 
   return (
     <ScrollView
@@ -60,6 +86,30 @@ export default function HomeScreen() {
           title={tr("home.pending")}
           onPress={() => auth.setBrowsingWhilePending(false)}
         />
+      ) : null}
+
+      {auth.stage === "ready" && profile?.awaiting_routine && !profile.section_id ? (
+        <InfoBanner
+          icon="alert"
+          tone="warning"
+          title={tr("onb.waiting")}
+          body={tr("onb.waitingBody")}
+          onPress={() => router.push("/choose-class")}
+        />
+      ) : null}
+
+      {myClass ? (
+        <Card>
+          <Text variant="caption" color="textMuted">
+            {tr("onb.yourClass")}
+          </Text>
+          <Text variant="heading">{myClass}</Text>
+          <Link href="/choose-class?change=1" style={{ marginTop: 8 }}>
+            <Text variant="smallStrong" color="accent">
+              {tr("onb.change")}
+            </Text>
+          </Link>
+        </Card>
       ) : null}
 
       <Card>
