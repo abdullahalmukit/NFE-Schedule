@@ -3,8 +3,8 @@
  * Screen 7 Menu on the web: profile card (Edit → name), tiles (faculty
  * directory, CR list, notes, attendance), "My schedule" (extra courses,
  * change class), Settings (N-14), then My CR sections, language, theme,
- * about. Calendar export and reminders come with their branch; applying as
- * CR is on the phone app.
+ * about. Calendar export opens Settings; reminders and applying as CR are
+ * on the phone app.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -131,11 +131,15 @@ export default function MenuPage() {
             onClick={() => router.push("/choose-class?view=1")}
           />
         )}
-        <SettingsRow title={tr("me.calendar")} subtitle={tr("me.soon")} />
+        <SettingsRow
+          title={tr("me.calendar")}
+          subtitle={tr("ics.export")}
+          onClick={() => router.push("/settings")}
+        />
       </SettingsGroup>
 
       <SettingsGroup>
-        <SettingsRow title={tr("me.reminders")} subtitle={tr("me.soon")} />
+        <SettingsRow title={tr("me.reminders")} subtitle={tr("rem.phoneOnly")} />
         <SettingsRow
           title={tr("me.settings")}
           subtitle={tr("me.settingsSub")}

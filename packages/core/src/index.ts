@@ -44,3 +44,4 @@ export * from "./cr/requests";
 export * from "./notifications/texts";
 export * from "./notifications/push";
 export * from "./updates/releases";
+export * from "./personal/reminders";

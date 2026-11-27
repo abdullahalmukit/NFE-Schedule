@@ -24,6 +24,8 @@ import {
 } from "@nfe/ui/native";
 import { useAuth } from "../src/auth/auth-provider";
 import { useThemePref } from "../src/lib/theme-pref";
+import { CalendarExportCard } from "../src/reminders/calendar-export-card";
+import { ReminderPicker } from "../src/reminders/reminder-picker";
 import { localDataBytes, resetData } from "../src/sync/db";
 import { emitChange } from "../src/sync/events";
 import { FreshnessLabel } from "../src/sync/freshness-label";
@@ -34,9 +36,9 @@ const THEMES: ThemePreference[] = ["system", "dark", "light"];
 const LOCALES: Locale[] = ["en", "bn"];
 
 /**
- * N-14 Settings (ME-7, ME-8): theme, language, offline data (size and
- * "Re-download"), version with "Check for updates" (UPD-1, UPD-2), account.
- * Reminders and calendar export arrive with their branches.
+ * N-14 Settings (ME-7, ME-8): theme, language, class reminders (NT-4),
+ * calendar export (ME-4), offline data (size and "Re-download"), version
+ * with "Check for updates" (UPD-1, UPD-2), account.
  */
 export default function SettingsScreen() {
   const auth = useAuth();
@@ -82,7 +84,6 @@ export default function SettingsScreen() {
       },
     ]);
 
-  const soon = () => Alert.alert(tr("me.soon"), tr("me.soonBody"));
   const { versionName, code } = updates.build;
   const version = code ? `${versionName} (${code})` : versionName;
 
@@ -137,10 +138,12 @@ export default function SettingsScreen() {
         </View>
       </View>
 
-      <SettingsGroup>
-        <SettingsRow title={tr("st.reminders")} subtitle={tr("me.soon")} onPress={soon} />
-        <SettingsRow title={tr("st.calendar")} subtitle={tr("me.soon")} onPress={soon} last />
-      </SettingsGroup>
+      <ReminderPicker
+        locale={locale}
+        hasClass={auth.stage === "ready" && Boolean(auth.profile?.section_id)}
+      />
+
+      <CalendarExportCard locale={locale} />
 
       <View style={{ gap: 8 }}>
         <Text variant="caption" color="textMuted" header>
