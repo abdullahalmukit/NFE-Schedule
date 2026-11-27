@@ -29,14 +29,11 @@ describe("issueReportForm", () => {
       kind: "wrong_room",
       message: null,
     });
-    expect(issueReportForm.parse({ kind: "wrong_time", message: " 09:50 " }).message).toBe(
-      "09:50",
-    );
+    expect(issueReportForm.parse({ kind: "wrong_time", message: " 09:50 " }).message).toBe("09:50");
   });
 
   it("returns codes for a missing kind, a long message and an empty 'other'", () => {
-    const code = (v: unknown) =>
-      issueReportForm.safeParse(v).error?.issues[0]?.message ?? "ok";
+    const code = (v: unknown) => issueReportForm.safeParse(v).error?.issues[0]?.message ?? "ok";
     expect(code({ kind: "", message: "" })).toBe("kind");
     expect(code({ kind: "other", message: "" })).toBe("message");
     expect(code({ kind: "other", message: "x".repeat(501) })).toBe("long");
@@ -112,7 +109,13 @@ describe("reportLinks", () => {
 
   it("has nothing to link without a version or section", () => {
     expect(
-      reportLinks({ ...base, versionId: null, sectionId: null, batchCode: null, sectionName: null }),
+      reportLinks({
+        ...base,
+        versionId: null,
+        sectionId: null,
+        batchCode: null,
+        sectionName: null,
+      }),
     ).toEqual({ version: null, editor: null, exception: null });
   });
 });

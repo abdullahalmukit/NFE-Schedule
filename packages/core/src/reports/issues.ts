@@ -81,6 +81,15 @@ export const reportStatusForm = z.object({
   status: z.enum(REPORT_STATUSES),
 });
 
+/** `?a=1&b=2` from the pairs whose value is set. */
+function query(pairs: readonly (readonly [string, string | null])[]): string {
+  const q = pairs
+    .filter((p): p is readonly [string, string] => Boolean(p[1]))
+    .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+    .join("&");
+  return q ? `?${q}` : "";
+}
+
 /** Where an admin fixes what a report points at. */
 export function reportLinks(r: {
   versionId: string | null;
@@ -92,19 +101,21 @@ export function reportLinks(r: {
   date: string | null;
   today: string;
 }): { version: string | null; editor: string | null; exception: string | null } {
-  const q = new URLSearchParams();
-  if (r.batchCode) q.set("batch", r.batchCode);
-  if (r.sectionName) q.set("section", r.sectionName);
   const base = r.versionId ? `/admin/routine/versions/${r.versionId}` : null;
-  const query = q.toString() ? `?${q}` : "";
-  let editor: string | null = null;
-  if (base && r.versionStatus === "draft") {
-    if (r.classSlotId) q.set("edit", r.classSlotId);
-    editor = `${base}/edit?${q}`;
-  }
+  const where = [
+    ["batch", r.batchCode],
+    ["section", r.sectionName],
+  ] as const;
+  const editor =
+    base && r.versionStatus === "draft"
+      ? `${base}/edit${query([...where, ["edit", r.classSlotId]])}`
+      : null;
   const exception =
     r.sectionId && r.date && r.date >= r.today
-      ? `/admin/routine/exceptions?${new URLSearchParams({ section: r.sectionId, date: r.date })}`
+      ? `/admin/routine/exceptions${query([
+          ["section", r.sectionId],
+          ["date", r.date],
+        ])}`
       : null;
-  return { version: base ? `${base}${query}` : null, editor, exception };
+  return { version: base ? `${base}${query(where)}` : null, editor, exception };
 }
