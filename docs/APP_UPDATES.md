@@ -27,9 +27,9 @@ updates: { url: "https://u.expo.dev/<project-id>", checkAutomatically: "ON_LOAD"
 | `preview` | APK (`android.buildType: "apk"`) | `preview` | pilot download link |
 | `production` | AAB (`app-bundle`), iOS IPA | `production` | Play Store / App Store |
 
-`cli.appVersionSource: "remote"` and `autoIncrement: true` keep `versionCode` increasing across all builds.
+`cli.appVersionSource: "remote"` and `autoIncrement: true` (preview and production) keep `versionCode` increasing across all builds. The version code to type in Admin → App releases is the one on the EAS build page.
 
-Shipping a JavaScript change: `eas update --channel preview --message "Fix room chip"` (and `--channel production` after the store launch). On the phone (`src/updates/ota.ts`): at launch `expo-updates` fetches the update in the background; when ready, a small banner "Update ready — Restart" appears; if ignored, it applies on the next cold start. Critical fixes can be marked by setting `app_settings.ota.force_restart_below` so the app restarts immediately after download.
+Shipping a JavaScript change: `eas update --channel preview --message "Fix room chip"` (and `--channel production` after the store launch). On the phone (`src/updates/ota.ts`): at launch `expo-updates` fetches the update in the background; when ready, a small banner "Update ready — Restart" appears; if ignored, it applies on the next cold start. Critical fixes can be marked by setting `app_settings.ota.force_restart_below` (Admin → Settings) so the app restarts immediately after download: once an update has downloaded, a running app version (`version` in `app.config.ts`) below that value restarts at once. Settings → "Check for updates" syncs, checks releases, then looks for an OTA update. Development builds (Metro) never receive OTA updates.
 
 ## 2. New binaries and the App releases page
 
@@ -39,12 +39,14 @@ Table `app_releases` (admin page **Admin → App releases**, area `releases`):
 - **minimum supported version code**;
 - APK file uploaded to the public `app-releases` bucket (pilot) or a store URL (after approval).
 
-On start and once a day, the app (`src/updates/releases.ts`) reads the newest release for its platform and channel from local data:
+The app (`src/updates/releases.ts`, rules in `packages/core/src/updates/releases.ts`) reads the newest release for its platform and channel from local data, at start and again whenever a sync brings a new release. Store builds read the `production` channel; the pilot APK, development builds and builds without a channel read `preview`. The running build number comes from `expo-application` (`nativeBuildVersion`); an unknown number (0) never blocks.
 
-- running code < newest code → dismissible sheet "Version 1.4 is available" with notes and **Download** (opens the APK link) or **Update** (opens the Play Store page / in-app update);
+- running code < newest code → dismissible sheet "Version 1.4 is available" with notes and **Download** (opens the APK link) or **Update** (opens the Play Store page / in-app update); "Later" hides that version until the next day;
 - running code < `min_supported_code` → blocking full-screen "Please update to continue", with the same button. Offline users can still open their saved routine from this screen.
 
 Pilot APK installs need the phone's "Install unknown apps" permission for the browser; the download sheet shows a two-line explanation in Bangla and English.
+
+On the admin page, **Mandatory** sets the minimum to the release's own code (every older build is blocked); the minimum of any release can be changed later in its row, and **Remove** sets `deleted_at`. An uploaded APK goes to `app-releases/android/<time>-<file>.apk`. The bucket has no limit of its own, so the project's upload limit applies (50 MB on the Supabase free plan); for a larger APK, paste a download link (for example the EAS build's download URL) instead. When both are given, the link wins.
 
 ## 3. Moving from the pilot APK to Google Play
 
