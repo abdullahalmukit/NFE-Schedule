@@ -22,7 +22,7 @@ import { useSettings } from "../../src/settings/use-settings";
  * Screen 7 — Menu: profile card (Edit → name), tiles (faculty directory, CR
  * list, notes, attendance), "My schedule" (extra courses N-10, change class,
  * calendar), reminders and Settings (N-14), then Apply as CR, My CR sections,
- * language, theme, about. Notes, attendance, calendar and reminders arrive in
+ * language, theme, about. Calendar and reminders arrive in
  * later branches and say so when tapped.
  */
 export default function MenuTab() {
@@ -127,8 +127,18 @@ export default function MenuTab() {
           />
         </View>
         <View style={{ flexDirection: "row", gap: 12 }}>
-          <MenuTile icon="notes" label={tr("me.notes")} tone="purple" onPress={soon} />
-          <MenuTile icon="check" label={tr("me.attendance")} tone="info" onPress={soon} />
+          <MenuTile
+            icon="notes"
+            label={tr("me.notes")}
+            tone="purple"
+            onPress={() => router.push("/notes")}
+          />
+          <MenuTile
+            icon="check"
+            label={tr("me.attendance")}
+            tone="info"
+            onPress={() => router.push("/attendance")}
+          />
         </View>
       </View>
 
