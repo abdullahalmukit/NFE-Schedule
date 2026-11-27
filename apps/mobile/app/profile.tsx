@@ -5,10 +5,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { profileForm, t, type MessageKey } from "@nfe/core";
 import { Button, IconButton, InfoBanner, Text, TextField, useTheme } from "@nfe/ui/native";
 import { useAuth } from "../src/auth/auth-provider";
+import { FacultyContactForm } from "../src/faculty/contact-form";
 import { supabase } from "../src/lib/supabase";
 import { useSync } from "../src/sync/sync-provider";
 
-/** Menu → Edit (screen 7): the user's own name; online only. */
+/**
+ * Menu → Edit (screen 7): the user's own name; a teacher also edits their
+ * contact details and consultation hours (FAC-3). Online only.
+ */
 export default function ProfileScreen() {
   const auth = useAuth();
   const theme = useTheme();
@@ -80,6 +84,14 @@ export default function ProfileScreen() {
         disabled={saving || !sync.online}
         onPress={() => void save()}
       />
+
+      {auth.profile?.account_type === "faculty" && auth.profile.faculty_id ? (
+        <FacultyContactForm
+          facultyId={auth.profile.faculty_id}
+          locale={auth.locale}
+          online={sync.online}
+        />
+      ) : null}
     </ScrollView>
   );
 }
