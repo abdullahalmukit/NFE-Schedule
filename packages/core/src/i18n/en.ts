@@ -1551,6 +1551,7 @@ export const en = {
   "rt.offDayBody": "Today is your off day! Enjoy it.",
   "rt.freeDayBody": "A free day to rest or catch up.",
   "rm.allDays": "All days of the week",
+  "rm.dayAll": "All days",
   "rm.dayCount": "{n} free",
   "rm.dayNone": "No room free",
   "rm.dayOff": "No routine on this day",

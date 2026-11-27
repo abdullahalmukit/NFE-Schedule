@@ -1533,6 +1533,7 @@ export const bn: Record<MessageKey, string> = {
   "rt.offDayBody": "আজ আপনার Off Day! উপভোগ করুন।",
   "rt.freeDayBody": "বিশ্রাম বা পড়া এগিয়ে নেওয়ার জন্য একটি ফাঁকা দিন।",
   "rm.allDays": "সপ্তাহের সব দিন",
+  "rm.dayAll": "সব দিন",
   "rm.dayCount": "{n}টি ফাঁকা",
   "rm.dayNone": "কোনো রুম ফাঁকা নেই",
   "rm.dayOff": "এই দিনে রুটিন নেই",

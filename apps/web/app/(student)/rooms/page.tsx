@@ -24,6 +24,7 @@ import {
 } from "@nfe/core";
 import {
   Card,
+  ChoiceChip,
   cx,
   gradientBg,
   TEXT_GRADIENT,
@@ -58,6 +59,7 @@ export default function RoomsPage() {
   );
 
   const [slotId, setSlotId] = useState<string | null>(null);
+  const [dayFilter, setDayFilter] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [view, setView] = useState<ViewMode>("list");
   const [picking, setPicking] = useState(false);
@@ -79,7 +81,7 @@ export default function RoomsPage() {
     () => (query.trim() ? local.rooms.filter((r) => roomMatches(r.label, query)) : local.rooms),
     [local.rooms, query],
   );
-  const weekRooms = useMemo(
+  const allWeekRooms = useMemo(
     () =>
       local.data && slot
         ? weekRoomAvailability(
@@ -99,7 +101,10 @@ export default function RoomsPage() {
     toMinutes(nowTime) >= toMinutes(slot!.start) &&
     toMinutes(nowTime) < toMinutes(slot!.end);
   const blocked = stage === "guest" && !guestRooms;
-  const anyVersion = weekRooms.some((d) => d.hasVersion);
+  const anyVersion = allWeekRooms.some((d) => d.hasVersion);
+  // Day chips: all days (default) or one day.
+  const weekRooms =
+    dayFilter === null ? allWeekRooms : allWeekRooms.filter((d) => d.day === dayFilter);
   const rangeText = (s: { start: string; end: string }) =>
     `${formatTime(s.start, "file", locale)} – ${formatTime(s.end, "file", locale)}`;
   const openRoom = (id: string, date: string) => router.push(`/room/${id}?date=${date}`);
@@ -197,7 +202,8 @@ export default function RoomsPage() {
     }
     return (
       <div className="flex flex-col gap-4">
-        {weekRooms.map((d, i) => {
+        {weekRooms.map((d) => {
+          const i = days.findIndex((x) => x.day === d.day);
           const isToday = d.date === today;
           return (
             <section
@@ -295,6 +301,24 @@ export default function RoomsPage() {
         shape="pill"
         type="search"
       />
+
+      <div className="flex gap-2 overflow-x-auto">
+        <ChoiceChip
+          shape="pill"
+          label={tr("rm.dayAll")}
+          selected={dayFilter === null}
+          onClick={() => setDayFilter(null)}
+        />
+        {days.map((d) => (
+          <ChoiceChip
+            key={d.day}
+            shape="pill"
+            label={tr(`dayShort.${d.day}` as MessageKey)}
+            selected={dayFilter === d.day}
+            onClick={() => setDayFilter(d.day)}
+          />
+        ))}
+      </div>
 
       {slot ? (
         <SelectButton

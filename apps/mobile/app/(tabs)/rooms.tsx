@@ -21,6 +21,7 @@ import {
 import { gradientStops, ON_GRADIENT, type GradientName } from "@nfe/ui";
 import {
   Card,
+  ChoiceChip,
   GradientView,
   IconButton,
   SelectButton,
@@ -70,6 +71,7 @@ export default function RoomsTab() {
   );
 
   const [slotId, setSlotId] = useState<string | null>(null);
+  const [dayFilter, setDayFilter] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [view, setView] = useState<View_>("list");
   const [picking, setPicking] = useState(false);
@@ -95,7 +97,7 @@ export default function RoomsTab() {
     () => (query.trim() ? local.rooms.filter((r) => roomMatches(r.label, query)) : local.rooms),
     [local.rooms, query],
   );
-  const weekRooms = useMemo(
+  const allWeekRooms = useMemo(
     () =>
       local.data && slot
         ? weekRoomAvailability(
@@ -116,7 +118,10 @@ export default function RoomsTab() {
     toMinutes(nowTime) >= toMinutes(slot!.start) &&
     toMinutes(nowTime) < toMinutes(slot!.end);
   const blocked = auth.stage === "guest" && !guestRooms;
-  const anyVersion = weekRooms.some((d) => d.hasVersion);
+  const anyVersion = allWeekRooms.some((d) => d.hasVersion);
+  // Day chips: all days (default) or one day.
+  const weekRooms =
+    dayFilter === null ? allWeekRooms : allWeekRooms.filter((d) => d.day === dayFilter);
 
   const rangeText = (s: { start: string; end: string }) =>
     `${formatTime(s.start, "file", locale)} – ${formatTime(s.end, "file", locale)}`;
@@ -177,7 +182,8 @@ export default function RoomsTab() {
     }
     return (
       <View style={{ gap: 14 }}>
-        {weekRooms.map((d, i) => {
+        {weekRooms.map((d) => {
+          const i = days.findIndex((x) => x.day === d.day);
           const isToday = d.date === today;
           const cells = d.free.map((id) => roomById.get(id)).filter((r) => r !== undefined);
           const rows: (typeof cells)[] = [];
@@ -334,6 +340,28 @@ export default function RoomsTab() {
           icon="search"
           shape="pill"
         />
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8 }}
+        >
+          <ChoiceChip
+            shape="pill"
+            label={tr("rm.dayAll")}
+            selected={dayFilter === null}
+            onPress={() => setDayFilter(null)}
+          />
+          {days.map((d) => (
+            <ChoiceChip
+              key={d.day}
+              shape="pill"
+              label={tr(`dayShort.${d.day}` as MessageKey)}
+              selected={dayFilter === d.day}
+              onPress={() => setDayFilter(d.day)}
+            />
+          ))}
+        </ScrollView>
 
         {slot ? (
           <SelectButton
