@@ -99,6 +99,12 @@ Manual edits (ADM-RT-5) skip steps 1–4: the editor creates a draft version cop
 - Screen 6 (`app/(tabs)/rooms.tsx`): day chips are the working days from `week`, each on its next date from today; the slot starts at the running or next slot today (`defaultSlotId`) and stays when the day changes. List view = room cards; table view (`src/rooms/room-table.tsx`) = rooms × the day's slots. Guests see it only while `guest.access.rooms` is on. Everything is local, so it works offline.
 - N-9 (`app/room/[id].tsx`, `?date=`): building, number, floor, type, capacity; that day's timeline; this week's classes. Opened from Empty rooms, the class sheet, the daily routine and search.
 
+### 3.8 Menu, settings and extra courses on the phone (ME-1, ME-7, ME-8)
+
+- Screen 7 (`app/(tabs)/menu.tsx`): profile card (Edit → `app/profile.tsx`, the user's own `full_name`, online, checked with `profileForm`), tiles (faculty directory, CR list → the CR contact sheet of the own section, notes and attendance say "Coming soon" until `attendance-notes`), "My schedule" (extra courses, change class, calendar — later), reminders (later), Settings, then Apply as CR, My CR sections, language, theme, about.
+- N-14 (`app/settings.tsx`): theme (system / dark / light, kept on the phone in secure-store `nfe.theme` by `src/lib/theme-pref.tsx`, read before the splash screen hides), language (`auth.changeLocale`: `profiles.locale` when signed in, the device for guests), offline data size (`localDataBytes`) and "Re-download data" (`resetData` + sync; the outbox is kept), version from the app config, sign out. Reminders, calendar export and "Check for updates" come with their branches.
+- N-10 (`app/extra-courses.tsx`): `offeredCourseIds` and `courseOfferings` (`packages/core/src/routine/extra.ts`) list the courses of the routine in effect and the other sections teaching one, with times and lab groups; a section with lab-group sessions needs a lab group (`extraEnrolmentRow`). The row is written through the outbox, so adding and removing work offline; `routineFor` picks the classes up through `Student.extra`.
+
 ### 3.5 Sign-in (AUTH-1…3, AUTH-6, AUTH-8, AUTH-9)
 
 - **Who may register** is decided only on the server: the "Before User Created" hook (`hook_before_user_created`) applies `auth.signup` (restricted domains or any email, blocked emails; invited people always allowed). The apps read the public `auth.signup` setting just to show the right buttons, the domain hint and the admin's rejection message in Bangla or English (`packages/core/settings/auth-signup.ts`).
