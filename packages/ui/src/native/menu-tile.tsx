@@ -1,6 +1,7 @@
-import { Pressable, View } from "react-native";
+import { Pressable } from "react-native";
 import type { IconName } from "../icon-names";
-import { toneColors, type Tone } from "../theme";
+import { gradientStops, TONE_GRADIENT, toneColors, type Tone } from "../theme";
+import { GradientView } from "./gradient-view";
 import { Icon } from "./icon";
 import { Text } from "./text";
 import { useTheme } from "./ui-provider";
@@ -8,7 +9,7 @@ import { useTheme } from "./ui-provider";
 export interface MenuTileProps {
   icon: IconName;
   label: string;
-  /** Tinted icon square: amber, green, purple, blue in the mockup. */
+  /** Colour of the tile: a soft tint with a gradient icon square. */
   tone: Tone;
   onPress?: () => void;
 }
@@ -22,27 +23,30 @@ export function MenuTile({ icon, label, tone, onPress }: MenuTileProps) {
       onPress={onPress}
       style={({ pressed }) => ({
         flex: 1,
-        minHeight: 104,
-        padding: 16,
-        gap: 16,
+        minHeight: 88,
+        padding: 12,
+        gap: 12,
         justifyContent: "space-between",
         borderRadius: t.radius.card,
-        backgroundColor: pressed ? t.color.surfaceRaised : t.color.surface,
+        backgroundColor: c.bg,
+        opacity: pressed ? 0.85 : 1,
       })}
     >
-      <View
+      <GradientView
+        colors={gradientStops(TONE_GRADIENT[tone])}
         style={{
-          width: 40,
-          height: 40,
-          borderRadius: 12,
-          backgroundColor: c.bg,
+          width: 36,
+          height: 36,
+          borderRadius: 11,
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        <Icon name={icon} size={20} color={c.fg} />
-      </View>
-      <Text variant="bodyStrong">{label}</Text>
+        <Icon name={icon} size={18} color="#FFFFFF" />
+      </GradientView>
+      <Text variant="smallStrong" numberOfLines={2}>
+        {label}
+      </Text>
     </Pressable>
   );
 }

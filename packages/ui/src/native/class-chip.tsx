@@ -21,15 +21,17 @@ export function ClassChip({ icon, label, accessibilityLabel, color, onPress }: C
       style={{
         flexDirection: "row",
         alignItems: "center",
-        gap: 6,
-        height: 36,
-        paddingHorizontal: 12,
+        gap: 5,
+        height: 28,
+        minWidth: 44,
+        paddingHorizontal: 10,
         borderRadius: 999,
-        backgroundColor: "rgba(0,0,0,0.2)",
+        backgroundColor: "rgba(0,0,0,0.18)",
       }}
+      hitSlop={6}
     >
-      <Icon name={icon} color={color} size={14} />
-      <Text variant="smallStrong" rawColor={color}>
+      <Icon name={icon} color={color} size={13} />
+      <Text variant="smallStrong" rawColor={color} style={{ fontSize: 12, lineHeight: 16 }}>
         {label}
       </Text>
     </Pressable>

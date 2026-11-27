@@ -1,6 +1,7 @@
 import { Pressable, View } from "react-native";
 import { courseTone } from "../theme";
 import { ClassChip } from "./class-chip";
+import { GradientView } from "./gradient-view";
 import { Text } from "./text";
 import { useTheme } from "./ui-provider";
 
@@ -25,31 +26,55 @@ export interface ClassCardProps {
   onRoom?: () => void;
 }
 
-/** Routine daily card with the time rail on the left. */
+const DOTS = Array.from({ length: 24 }, (_, i) => i);
+
+/** Dotted line between the start and end time, clipped to the card height. */
+function DottedLine({ color }: { color: string }) {
+  return (
+    <View style={{ flex: 1, alignItems: "center", overflow: "hidden", paddingVertical: 4 }}>
+      {DOTS.map((i) => (
+        <View
+          key={i}
+          style={{ width: 3, height: 3, borderRadius: 2, backgroundColor: color, marginBottom: 4 }}
+        />
+      ))}
+    </View>
+  );
+}
+
+/** Routine daily card: time rail (start · dotted line · end) and a gradient course card. */
 export function ClassCard(p: ClassCardProps) {
   const t = useTheme();
   const c = courseTone(t.name, p.colorIndex);
+  const dot = t.name === "dark" ? c.fill2 : c.onTint;
   return (
-    <View style={{ flexDirection: "row", gap: 12 }}>
-      <View style={{ width: 56, justifyContent: "space-between", paddingVertical: 4 }}>
-        <Text variant="smallStrong" color="textMuted">
-          {p.start}
-        </Text>
-        <Text variant="smallStrong" color="textMuted">
+    <View style={{ flexDirection: "row", gap: 10 }}>
+      <View style={{ width: 46, alignItems: "center", paddingVertical: 2 }}>
+        <Text variant="smallStrong">{p.start}</Text>
+        <DottedLine color={dot} />
+        <Text variant="small" color="textMuted">
           {p.end}
         </Text>
       </View>
-      <View style={{ flex: 1, backgroundColor: c.fill, borderRadius: t.radius.card, padding: 16 }}>
-        <Pressable accessibilityRole="button" onPress={p.onPress} style={{ paddingRight: 40 }}>
+      <GradientView
+        colors={[c.fill, c.fill2]}
+        style={{
+          flex: 1,
+          borderRadius: t.radius.card,
+          padding: 12,
+          opacity: p.cancelled ? 0.7 : 1,
+        }}
+      >
+        <Pressable accessibilityRole="button" onPress={p.onPress} style={{ paddingRight: 36 }}>
           <Text
-            variant="title"
+            variant="bodyBold"
             rawColor={c.onFill}
             strikeThrough={p.cancelled}
-            style={{ fontSize: 20, lineHeight: 26 }}
+            numberOfLines={2}
           >
             {p.title}
           </Text>
-          <Text variant="small" rawColor={c.onFill} style={{ opacity: 0.8 }}>
+          <Text variant="small" rawColor={c.onFill} style={{ opacity: 0.85 }} numberOfLines={1}>
             {p.meta}
           </Text>
         </Pressable>
@@ -57,25 +82,40 @@ export function ClassCard(p: ClassCardProps) {
           <View
             style={{
               position: "absolute",
-              top: 16,
-              right: 16,
+              top: 12,
+              right: 12,
               backgroundColor: t.color.text,
               borderRadius: 6,
-              paddingHorizontal: 8,
-              paddingVertical: 2,
+              paddingHorizontal: 6,
+              paddingVertical: 1,
             }}
           >
-            <Text variant="smallStrong" color="bg" style={{ fontSize: 12, lineHeight: 16 }}>
+            <Text variant="smallStrong" color="bg" style={{ fontSize: 11, lineHeight: 15 }}>
               {p.badge}
             </Text>
           </View>
         ) : null}
         {p.status ? (
-          <Text variant="smallStrong" rawColor={c.onFill} style={{ marginTop: 8 }}>
-            {p.status}
-          </Text>
+          <View
+            style={{
+              alignSelf: "flex-start",
+              marginTop: 6,
+              borderRadius: 999,
+              paddingHorizontal: 8,
+              paddingVertical: 2,
+              backgroundColor: "rgba(255,255,255,0.2)",
+            }}
+          >
+            <Text
+              variant="smallStrong"
+              rawColor={c.onFill}
+              style={{ fontSize: 12, lineHeight: 16 }}
+            >
+              {p.status}
+            </Text>
+          </View>
         ) : null}
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
           <ClassChip
             icon="user"
             label={p.teacher}
@@ -91,7 +131,7 @@ export function ClassCard(p: ClassCardProps) {
             onPress={p.onRoom}
           />
         </View>
-      </View>
+      </GradientView>
     </View>
   );
 }
