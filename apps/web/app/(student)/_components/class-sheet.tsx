@@ -2,7 +2,8 @@
 /**
  * N-3 class sheet on the web: course details, teacher (→ Teacher), room
  * (→ Room), section (→ that section's routine), "Mark attended / missed" for
- * the student's own classes that took place (ME-2) and the course's posts.
+ * the student's own classes that took place (ME-2), the course's posts and
+ * "Report wrong information" (ME-6).
  */
 import { useRouter } from "next/navigation";
 import {
@@ -25,6 +26,7 @@ import { useTables } from "@/lib/offline/use-local";
 import { CoursePosts } from "./course-posts";
 import { DetailRows, type DetailRow } from "./detail-rows";
 import { MarkButtons } from "./mark-buttons";
+import { ReportForm } from "./report-form";
 import { Sheet } from "./sheet";
 
 export function ClassSheet(p: {
@@ -126,6 +128,15 @@ export function ClassSheet(p: {
           variant="secondary"
           onClick={() => go(`/course/${entry.courseId}`)}
         />
+        {me ? (
+          <ReportForm
+            key={`${entry.key}|${date}`}
+            entry={entry}
+            date={date}
+            local={local}
+            userId={me}
+          />
+        ) : null}
       </>
     );
   };
