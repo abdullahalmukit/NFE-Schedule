@@ -95,6 +95,10 @@ export interface RoutineLocal {
   extra: ExtraEnrolment[];
   /** The signed-in student's own class, or null (guest, no section yet). */
   own: Student | null;
+  /** A teacher's own classes across sections (FAC-3), or null. */
+  teaching: Student | null;
+  /** Whose routine Home, Routine, reminders and calendar export show: `own ?? teaching`. */
+  viewer: Student | null;
   names: Names;
   /** `faculty_directory` rows (contacts already filtered by visibility). */
   faculty: Row[];
@@ -123,6 +127,9 @@ export interface RoutineLocalContext {
     batch_id: string | null;
     section_id: string | null;
     lab_group_id: string | null;
+    /** A faculty account linked to a teacher gets `teaching` (FAC-3). */
+    account_type?: string | null;
+    faculty_id?: string | null;
   } | null;
 }
 
@@ -209,6 +216,37 @@ export function buildRoutineLocal(
         }
       : null;
 
+    const facultyId =
+      profile?.account_type === "faculty" && profile.faculty_id ? profile.faculty_id : null;
+    let teaching: Student | null = null;
+    if (facultyId && data) {
+      const published = new Set(
+        versions
+          .filter((v) => v.status === "published" && v.semester_id === semesterId)
+          .map((v) => v.id),
+      );
+      const taught = new Map<string, { sectionId: string; courseId: string }>();
+      for (const s of data.slots) {
+        if (s.faculty_id !== facultyId || !published.has(s.version_id)) continue;
+        taught.set(`${s.section_id}|${s.course_id}`, {
+          sectionId: s.section_id,
+          courseId: s.course_id,
+        });
+      }
+      teaching = {
+        batchId: null,
+        sectionId: "",
+        labGroupId: null,
+        teacher: {
+          facultyId,
+          batchOfSection: Object.fromEntries(
+            [...sections.values()].map((x) => [str(x.id), str(x.batch_id)]),
+          ),
+          taught: [...taught.values()],
+        },
+      };
+    }
+
     const num = (v: unknown) => (typeof v === "number" ? v : null);
     const roomInfos: RoomInfo[] = [...rooms.values()]
       .filter((r) => r.is_active !== false)
@@ -263,6 +301,8 @@ export function buildRoutineLocal(
       notices: live(local?.notices),
       extra,
       own,
+      teaching,
+      viewer: own ?? teaching,
       names,
       faculty: [...faculty.values()],
       sectionCrs: live(local?.section_crs) as unknown as SectionCrRow[],

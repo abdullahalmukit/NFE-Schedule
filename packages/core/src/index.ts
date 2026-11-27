@@ -51,3 +51,5 @@ export * from "./notifications/inbox";
 export * from "./format/class-label";
 export * from "./about/developer";
 export * from "./sync/serial";
+export * from "./faculty/quick-alert";
+export * from "./faculty/self";

@@ -46,8 +46,10 @@ export default function AcademicsPage() {
   const semesterId = str(local.semester?.id);
 
   const student = useMemo(
-    () => (own ? { ...own, batchId: own.batchId ?? n.batchOfSection(own.sectionId) } : null),
-    [own, n],
+    // FAC-3: a teacher sees exams, deadlines and notices of the sections they have.
+    () =>
+      own ? { ...own, batchId: own.batchId ?? n.batchOfSection(own.sectionId) } : local.teaching,
+    [own, n, local.teaching],
   );
   const lists = useMemo(
     () => (student ? academicLists(local.events, student, today) : null),
@@ -136,7 +138,7 @@ export default function AcademicsPage() {
         </Card>
       );
     }
-    if (!own || !lists) {
+    if (!student || !lists) {
       return (
         <Card>
           <p className="font-body text-body text-text-muted">{tr("ac.pickSection")}</p>

@@ -28,12 +28,12 @@ export async function exportCalendar(
   locale: Locale,
   classLabel: string,
 ): Promise<ExportResult> {
-  if (!local.data || !local.own) return "noClass";
+  if (!local.data || !local.viewer) return "noClass";
   const now = new Date();
   const range = exportRange(local, now);
   const { ics, count } = routineIcs({
     data: local.data,
-    student: local.own,
+    student: local.viewer,
     names: local.names,
     fromDate: range.from,
     untilDate: range.until,

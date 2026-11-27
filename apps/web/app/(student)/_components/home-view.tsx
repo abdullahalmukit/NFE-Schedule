@@ -71,6 +71,9 @@ export function HomeView() {
   const department = setting("department");
   const deptName = locale === "bn" ? department.name_bn : department.name_en;
   const own = local.own;
+  // FAC-3: a faculty account sees its own teaching classes.
+  const viewer = local.viewer;
+  const teaching = viewer?.teacher ?? null;
   const parts = classParts(names, own);
   const classLine = parts
     ? [
@@ -81,7 +84,9 @@ export function HomeView() {
       ]
         .filter(Boolean)
         .join(" · ")
-    : "";
+    : teaching
+      ? `${tr("home.teaching")} · ${names.teacherInitial(teaching.facultyId)}`
+      : "";
   const myClass = own
     ? [
         names.section(own.sectionId),
@@ -89,12 +94,16 @@ export function HomeView() {
       ]
         .filter(Boolean)
         .join(" · ")
-    : null;
+    : teaching
+      ? `${tr("home.teaching")} · ${names.teacherInitial(teaching.facultyId)}`
+      : null;
 
   const view = useMemo(
     () =>
-      local.data && own ? homeView(local.data, own, local.events, today, localTime(now)) : null,
-    [local.data, local.events, own, today, now],
+      local.data && viewer
+        ? homeView(local.data, viewer, local.events, today, localTime(now))
+        : null,
+    [local.data, local.events, viewer, today, now],
   );
   const banner = local.data
     ? versionBanner(
@@ -112,7 +121,7 @@ export function HomeView() {
     [
       e.status === "cancelled" ? tr("home.cancelled") : null,
       names.courseCode(e.courseId),
-      names.teacherInitial(e.facultyId),
+      teaching ? names.section(e.sectionId) : names.teacherInitial(e.facultyId),
       names.room(e.roomId),
     ]
       .filter(Boolean)
@@ -186,7 +195,11 @@ export function HomeView() {
           key="next_class"
           caption={`${tr("home.upcomingClass")} · ${when}`}
           title={names.courseTitle(n.entry.courseId)}
-          subtitle={[str(course?.code), type ? tr(`course.type.${type}` as MessageKey) : null]
+          subtitle={[
+            str(course?.code),
+            type ? tr(`course.type.${type}` as MessageKey) : null,
+            teaching ? names.section(n.entry.sectionId) : null,
+          ]
             .filter(Boolean)
             .join(" · ")}
           time={`${time(n.entry.start)} – ${time(n.entry.end)}`}
@@ -236,7 +249,7 @@ export function HomeView() {
     exams: () => events("exams", view?.exams ?? []),
     deadlines: () => events("deadlines", view?.deadlines ?? []),
     version_banner: () => {
-      if (!banner || !myClass) return null;
+      if (!banner || !myClass || teaching) return null;
       return (
         <InfoBanner
           key="version_banner"

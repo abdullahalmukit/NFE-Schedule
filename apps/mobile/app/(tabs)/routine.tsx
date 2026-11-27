@@ -85,7 +85,8 @@ export default function RoutineTab() {
   const n = local.names;
   const own = local.own;
 
-  // RT-4: another section from the params, else the student's own class.
+  // RT-4: another section from the params, else the student's own class
+  // (a teacher's own classes for a faculty account, FAC-3).
   const viewing: Student | null = params.section
     ? {
         batchId: n.batchOfSection(params.section),
@@ -93,7 +94,7 @@ export default function RoutineTab() {
         labGroupId: params.lab || null,
         extra: own && own.sectionId === params.section ? own.extra : NO_EXTRA,
       }
-    : own;
+    : local.viewer;
   const isOwn =
     Boolean(own) &&
     (!params.section ||
@@ -104,7 +105,15 @@ export default function RoutineTab() {
     () => (local.data && viewing ? dates.map((d) => routineFor(local.data!, viewing, d)) : []),
     // `dates` follows `date` and the start day.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [local.data, viewing?.sectionId, viewing?.labGroupId, viewing?.extra, date, week.start_day],
+    [
+      local.data,
+      viewing?.sectionId,
+      viewing?.labGroupId,
+      viewing?.extra,
+      viewing?.teacher,
+      date,
+      week.start_day,
+    ],
   );
   const day = days.find((d) => d.date === date);
   const colorMap = useMemo(
@@ -153,14 +162,19 @@ export default function RoutineTab() {
         .sort((a, b) => (a.effective_from ?? "").localeCompare(b.effective_from ?? ""))[0]
     : undefined;
 
-  const showing = viewing
-    ? [
-        n.section(viewing.sectionId),
-        viewing.labGroupId ? fill(tr("onb.labShort"), { g: n.labGroup(viewing.labGroupId) }) : null,
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : "";
+  const teaching = viewing?.teacher ?? null;
+  const showing = teaching
+    ? `${tr("home.teaching")} · ${n.teacherInitial(teaching.facultyId)}`
+    : viewing
+      ? [
+          n.section(viewing.sectionId),
+          viewing.labGroupId
+            ? fill(tr("onb.labShort"), { g: n.labGroup(viewing.labGroupId) })
+            : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : "";
 
   const body = () => {
     if (!local.loaded) return null;

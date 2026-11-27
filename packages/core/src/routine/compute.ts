@@ -79,6 +79,19 @@ export interface Student {
   sectionId: string;
   labGroupId: string | null;
   extra?: readonly ExtraEnrolment[];
+  /**
+   * Faculty account (FAC-3): the teacher's own classes in every section,
+   * instead of one section's. `sectionId` is then "" and `batchId` null.
+   */
+  teacher?: TeacherView | null;
+}
+
+export interface TeacherView {
+  facultyId: string;
+  /** Batch of each section, so a holiday for one batch drops only that batch's classes. */
+  batchOfSection: Readonly<Record<string, string>>;
+  /** Sections and courses the teacher has in the semester (exams and deadlines on Home). */
+  taught: readonly { sectionId: string; courseId: string }[];
 }
 
 export interface RoutineData {
@@ -190,7 +203,9 @@ export function routineFor(data: RoutineData, student: Student, date: string): D
     hiddenLab: [],
   };
   if (!(data.workingDays ?? [0, 1, 2, 3, 4, 5]).includes(day)) return empty;
-  const cal = calendarDayFor(data.calendar, date, student.batchId);
+  const teacher = student.teacher ?? null;
+  // A teacher's day is off only for department-wide days; batch days drop that batch's classes below.
+  const cal = calendarDayFor(data.calendar, date, teacher ? null : student.batchId);
   if (cal && cal.type !== "special") {
     return { ...empty, off: { type: cal.type, title: cal.title } };
   }
@@ -210,7 +225,9 @@ export function routineFor(data: RoutineData, student: Student, date: string): D
     section_id: string;
     lab_group_id: string | null;
     course_id: string | null;
+    faculty_id: string | null;
   }) => {
+    if (teacher) return s.faculty_id === teacher.facultyId ? ("own" as const) : null;
     if (
       s.section_id === student.sectionId &&
       (!s.lab_group_id || s.lab_group_id === student.labGroupId)
@@ -327,6 +344,18 @@ export function routineFor(data: RoutineData, student: Student, date: string): D
       source,
       note: ex.note,
     });
+  }
+
+  if (teacher) {
+    // Batch-specific holidays, exam weeks and no-class days (special days keep classes).
+    const offBatch = (sectionId: string) => {
+      const batch = teacher.batchOfSection[sectionId];
+      const c = batch ? calendarDayFor(data.calendar, date, batch) : null;
+      return Boolean(c && c.type !== "special");
+    };
+    for (let i = entries.length - 1; i >= 0; i--) {
+      if (offBatch(entries[i]!.sectionId)) entries.splice(i, 1);
+    }
   }
 
   entries.sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));

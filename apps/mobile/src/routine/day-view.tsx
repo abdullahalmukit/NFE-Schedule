@@ -30,7 +30,7 @@ export interface DayViewProps {
   isToday?: boolean;
   /** Course colours of the routine shown (`sectionColorMap`). */
   colorMap?: CourseColorMap;
-  /** Section shown, to label classes from another section (extra courses). */
+  /** Section shown, to label classes from another section (extra courses); "" for a teacher. */
   sectionId: string;
   /** Course of a class slot (for classes moved to another day). */
   courseOfSlot: (slotId: string) => string | null;
@@ -76,7 +76,9 @@ export function DayView(p: DayViewProps) {
     if (e.status === "makeup") parts.push(tr("rt.makeup"));
     if (e.classSlotId && p.changed.has(e.classSlotId) && e.status === "normal")
       parts.push(tr("rt.changed"));
-    if (e.sectionId !== p.sectionId)
+    // A teacher's own routine (no section, FAC-3) names each class's section.
+    if (!p.sectionId) parts.push(n.section(e.sectionId));
+    else if (e.sectionId !== p.sectionId)
       parts.push(fill(tr("rt.extra"), { section: n.section(e.sectionId) }));
     return parts.join(" · ") || undefined;
   };

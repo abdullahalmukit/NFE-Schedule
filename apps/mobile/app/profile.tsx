@@ -17,6 +17,7 @@ import {
   useTheme,
 } from "@nfe/ui/native";
 import { useAuth } from "../src/auth/auth-provider";
+import { FacultyContactForm } from "../src/faculty/contact-form";
 import { supabase } from "../src/lib/supabase";
 import { useRoutineData } from "../src/routine/use-routine-data";
 import { useSettings } from "../src/settings/use-settings";
@@ -48,7 +49,8 @@ function InfoRow({ label, value, last }: { label: string; value: string; last?: 
 /**
  * Menu → View profile: photo (from Google), name (editable, online only),
  * email, department and class; students change batch / section through the
- * usual choose-class flow.
+ * usual choose-class flow; a teacher also edits their contact details and
+ * consultation hours (FAC-3, online only).
  */
 export default function ProfileScreen() {
   const auth = useAuth();
@@ -197,6 +199,14 @@ export default function ProfileScreen() {
           />
         ) : null}
       </View>
+
+      {auth.profile?.account_type === "faculty" && auth.profile.faculty_id ? (
+        <FacultyContactForm
+          facultyId={auth.profile.faculty_id}
+          locale={auth.locale}
+          online={sync.online}
+        />
+      ) : null}
     </ScrollView>
   );
 }

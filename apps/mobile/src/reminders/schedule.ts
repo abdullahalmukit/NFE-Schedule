@@ -90,14 +90,17 @@ async function schedule(): Promise<void> {
       batch_id: typeof me.batch_id === "string" ? me.batch_id : null,
       section_id: typeof me.section_id === "string" ? me.section_id : null,
       lab_group_id: typeof me.lab_group_id === "string" ? me.lab_group_id : null,
+      account_type: typeof me.account_type === "string" ? me.account_type : null,
+      faculty_id: typeof me.faculty_id === "string" ? me.faculty_id : null,
     },
   });
-  if (!local.data || !local.own) return;
+  // A student's class, or a teacher's own classes (FAC-3).
+  if (!local.data || !local.viewer) return;
 
   const now = new Date();
   const reminders = upcomingReminders({
     data: local.data,
-    student: local.own,
+    student: local.viewer,
     names: local.names,
     now,
     today: localIsoDate(now),
