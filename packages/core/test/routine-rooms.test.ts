@@ -114,7 +114,10 @@ describe("empty rooms (RM-1)", () => {
   it("frees every room on a day off", () => {
     expect(roomUsesOn(data, FRI).size).toBe(0);
     const holiday = roomUsesOn(
-      { ...data, calendar: [{ date: WED, end_date: null, type: "holiday", title: null, applies_to: null }] },
+      {
+        ...data,
+        calendar: [{ date: WED, end_date: null, type: "holiday", title: null, applies_to: null }],
+      },
       WED,
     );
     expect(holiday.size).toBe(0);
@@ -125,7 +128,13 @@ describe("empty rooms (RM-1)", () => {
       {
         ...data,
         calendar: [
-          { date: WED, end_date: null, type: "no_class", title: null, applies_to: { batch_ids: ["263"] } },
+          {
+            date: WED,
+            end_date: null,
+            type: "no_class",
+            title: null,
+            applies_to: { batch_ids: ["263"] },
+          },
         ],
       },
       WED,

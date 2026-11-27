@@ -113,7 +113,8 @@ export function roomUsesOn(
       }
       continue;
     }
-    if (ex?.type === "room_change") fromSlot(s, s.id, ex.new_room_id ?? s.room_id, at, "room_changed");
+    if (ex?.type === "room_change")
+      fromSlot(s, s.id, ex.new_room_id ?? s.room_id, at, "room_changed");
     else fromSlot(s, s.id, s.room_id, at, "normal");
   }
 
