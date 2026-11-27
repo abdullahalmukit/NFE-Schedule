@@ -3,9 +3,10 @@
  * The in-app notification list on the web (N-13, NT-3): fetched with
  * `my_notifications` when online and kept in IndexedDB for offline; reads made
  * offline are kept and sent (`mark_notifications_read`) on the next fetch.
+ * "Clear all" hides the list up to now in this browser only (and marks it read).
  */
 import { useCallback, useEffect, useState } from "react";
-import { unreadCount } from "@nfe/core";
+import { afterCleared, unreadCount } from "@nfe/core";
 import { createClient } from "../supabase/client";
 import { kvGet, kvSet } from "./db";
 import { useStudent } from "./student-context";
@@ -25,6 +26,8 @@ export function useNotifications() {
   const owner = stage === "ready" ? userId : null;
   const listKey = owner ? `notifications.list:${owner}` : null;
   const readsKey = owner ? `notifications.reads:${owner}` : null;
+  const clearedKey = owner ? `notifications.cleared:${owner}` : null;
+  const [clearedAt, setClearedAt] = useState<string | null>(null);
   const [list, setList] = useState<NotificationItem[]>([]);
   const [pending, setPending] = useState<Set<string>>(new Set());
   const [saved, setSaved] = useState(false);
@@ -66,9 +69,10 @@ export function useNotifications() {
     void (async () => {
       setList((await kvGet<NotificationItem[]>(listKey)) ?? []);
       setPending(new Set((await kvGet<string[]>(readsKey)) ?? []));
+      if (clearedKey) setClearedAt((await kvGet<string>(clearedKey)) ?? null);
       await refresh();
     })();
-  }, [listKey, readsKey, refresh]);
+  }, [listKey, readsKey, clearedKey, refresh]);
 
   const markRead = useCallback(
     async (ids: string[]) => {
@@ -88,12 +92,25 @@ export function useNotifications() {
     [readsKey, list, pending],
   );
 
+  const visible = afterCleared(list, clearedAt);
+
+  /** Hides every notification so far on this device and marks them read. */
+  const clearAll = useCallback(async () => {
+    if (!clearedKey) return;
+    const newest = list.reduce((m, n) => (n.created_at > m ? n.created_at : m), "");
+    const at = newest > new Date().toISOString() ? newest : new Date().toISOString();
+    setClearedAt(at);
+    await kvSet(clearedKey, at);
+    await markRead(list.map((n) => n.id));
+  }, [clearedKey, list, markRead]);
+
   return {
     signedIn: Boolean(owner),
-    list,
+    list: visible,
     saved,
     loading,
-    unread: unreadCount(list, pending),
+    unread: unreadCount(visible, pending),
+    clearAll,
     isRead: (item: NotificationItem) => item.read || pending.has(item.id),
     refresh,
     markRead,

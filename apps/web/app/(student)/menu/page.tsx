@@ -1,19 +1,27 @@
 "use client";
 /**
- * Screen 7 Menu on the web: profile card (Edit → name), tiles (faculty
- * directory, CR list, notes, attendance), "My schedule" (extra courses,
- * change class), Settings (N-14), then My CR sections, language, theme,
- * about. Calendar export opens Settings; reminders and applying as CR are
- * on the phone app.
+ * Screen 7 Menu on the web: profile card (photo, department, batch, View
+ * profile), Quick access, then every menu entry grouped — Academic (extra
+ * courses, change class, calendar, My CR sections), Preferences
+ * (notifications, reminders, settings, language, theme), More (all CRs,
+ * about & updates) — and About us (developer) at the bottom. Reminders and
+ * applying as CR are on the phone app.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { fill, localDigits } from "@nfe/core";
-import { Avatar, Card, MenuTile, SettingsGroup, SettingsRow } from "@nfe/ui/web";
+import { classParts, fill, localDigits } from "@nfe/core";
+import {
+  Card,
+  ON_GRADIENT_BUTTON,
+  ProfileCard,
+  SectionHeader,
+  SettingsGroup,
+  SettingsRow,
+} from "@nfe/ui/web";
 import { useStudent } from "@/lib/offline/student-context";
 import { useMe, useRoutineData, useSettings } from "@/lib/offline/use-local";
-import { CrContactSheet } from "../_components/cr-contact-sheet";
+import { DeveloperCard } from "../_components/developer-card";
+import { QuickAccess } from "../_components/quick-access";
 
 export default function MenuPage() {
   const { tr, locale, stage, userId } = useStudent();
@@ -21,14 +29,13 @@ export default function MenuPage() {
   const setting = useSettings();
   const local = useRoutineData();
   const me = useMe();
-  const [crsOpen, setCrsOpen] = useState(false);
-  const [noCr, setNoCr] = useState(false);
   const n = local.names;
   const profile = stage === "ready" ? me : null;
   const guest = stage === "guest";
   const student = profile?.account_type === "student";
   const home = setting("department");
   const own = local.own;
+  const parts = classParts(n, own);
   const classLine = own
     ? [
         n.section(own.sectionId),
@@ -37,78 +44,58 @@ export default function MenuPage() {
         .filter(Boolean)
         .join(" · ")
     : "";
-  const ownCrs = own ? local.sectionCrs.filter((c) => c.section_id === own.sectionId) : [];
+  const batchLine = parts
+    ? [
+        parts.batch
+          ? fill(tr("home.batchSection"), { b: parts.batch, s: parts.section })
+          : parts.section,
+        parts.lab ? fill(tr("home.lab"), { g: parts.lab }) : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
   const myCrSections = profile ? local.sectionCrs.filter((c) => c.user_id === userId) : [];
   const extraCount = local.extra.length;
+  const name = guest
+    ? tr("home.guestName")
+    : profile?.full_name || (profile?.email ?? tr("home.guestName"));
 
   return (
     <>
-      <Card>
-        <div className="flex items-center gap-4">
-          <Avatar size={64} label={profile?.full_name ?? undefined} />
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <h1 className="truncate font-body text-heading font-semibold">
-              {guest
-                ? tr("home.guestName")
-                : profile?.full_name || (profile?.email ?? tr("home.guestName"))}
-            </h1>
-            <p className="truncate font-body text-body text-text-muted">
-              {locale === "bn" ? home.name_bn : home.name_en}
-            </p>
-            {classLine ? (
-              <p className="truncate font-body text-body font-semibold text-accent">{classLine}</p>
-            ) : null}
-          </div>
-          {profile ? (
-            <Link href="/profile" className="font-body text-body font-semibold text-accent">
-              {tr("me.edit")}
+      <ProfileCard
+        name={name}
+        imageUrl={profile?.avatar_url ?? undefined}
+        lines={[locale === "bn" ? home.name_bn : home.name_en, batchLine]}
+        action={
+          profile ? (
+            <Link href="/profile" className={ON_GRADIENT_BUTTON}>
+              {tr("me.viewProfile")}
             </Link>
-          ) : null}
-        </div>
+          ) : null
+        }
+      >
         {guest ? (
-          <div className="mt-4 flex flex-col gap-3">
-            <p className="font-body text-small text-text-muted">{tr("home.guest")}</p>
-            <Link
-              href="/sign-in"
-              className="inline-flex h-14 w-full items-center justify-center rounded-button bg-accent px-5 font-body text-body font-semibold text-on-accent"
-            >
+          <div className="relative mt-4 flex flex-col gap-3">
+            <p className="font-body text-small opacity-90">{tr("home.guest")}</p>
+            <Link href="/sign-in" className={ON_GRADIENT_BUTTON}>
               {tr("home.signIn")}
             </Link>
           </div>
         ) : null}
-      </Card>
+      </ProfileCard>
 
-      <div className="grid grid-cols-2 gap-3">
-        <MenuTile
-          icon="contact"
-          label={tr("dir.title")}
-          tone="warning"
-          onClick={() => router.push("/faculty")}
-        />
-        <MenuTile
-          icon="users"
-          label={tr("me.crList")}
-          tone="accent"
-          onClick={() => (own && ownCrs.length ? setCrsOpen(true) : setNoCr(true))}
-        />
-        <MenuTile
-          icon="notes"
-          label={tr("me.notes")}
-          tone="purple"
-          onClick={() => router.push("/notes")}
-        />
-        <MenuTile
-          icon="check"
-          label={tr("me.attendance")}
-          tone="info"
-          onClick={() => router.push("/attendance")}
-        />
-      </div>
-      {noCr ? <p className="font-body text-small text-text-muted">{tr("me.noCrs")}</p> : null}
+      <section className="flex flex-col gap-3">
+        <SectionHeader title={tr("me.quickAccess")} />
+        <Card>
+          <QuickAccess />
+        </Card>
+      </section>
 
-      <SettingsGroup title={tr("me.mySchedule").toUpperCase()}>
+      <SettingsGroup title={tr("me.academic")}>
         {student ? (
           <SettingsRow
+            icon="plus"
+            tone="purple"
             title={tr("me.extra")}
             subtitle={
               extraCount
@@ -120,51 +107,99 @@ export default function MenuPage() {
         ) : null}
         {student ? (
           <SettingsRow
+            icon="users"
+            tone="info"
             title={tr("me.change")}
             subtitle={classLine ? fill(tr("me.changeSub"), { class: classLine }) : tr("me.noClass")}
             onClick={() => router.push("/choose-class?change=1")}
           />
         ) : (
           <SettingsRow
+            icon="users"
+            tone="info"
             title={tr("rt.pickSectionButton")}
             subtitle={tr("rt.pickSection")}
             onClick={() => router.push("/choose-class?view=1")}
           />
         )}
         <SettingsRow
+          icon="calendar"
+          tone="accent"
           title={tr("me.calendar")}
           subtitle={tr("ics.export")}
           onClick={() => router.push("/settings")}
         />
-      </SettingsGroup>
-
-      <SettingsGroup>
-        <SettingsRow title={tr("me.reminders")} subtitle={tr("rem.phoneOnly")} />
-        <SettingsRow
-          title={tr("me.settings")}
-          subtitle={tr("me.settingsSub")}
-          onClick={() => router.push("/settings")}
-        />
-      </SettingsGroup>
-
-      <SettingsGroup title={tr("me.more").toUpperCase()}>
         {myCrSections.length ? (
           <SettingsRow
+            icon="sparkles"
+            tone="warning"
             title={tr("me.myCr")}
             subtitle={myCrSections.map((c) => n.section(c.section_id)).join(", ")}
             onClick={() => router.push(`/routine?section=${myCrSections[0]!.section_id}&lab=`)}
           />
         ) : null}
+      </SettingsGroup>
+
+      <SettingsGroup title={tr("me.preferences")}>
         <SettingsRow
+          icon="bell"
+          tone="danger"
+          title={tr("me.notifications")}
+          subtitle={tr("me.notificationsSub")}
+          onClick={() => router.push("/notifications")}
+        />
+        <SettingsRow
+          icon="clock"
+          tone="warning"
+          title={tr("me.reminders")}
+          subtitle={tr("rem.phoneOnly")}
+        />
+        <SettingsRow
+          icon="settings"
+          tone="neutral"
+          title={tr("me.settings")}
+          subtitle={tr("me.settingsSub")}
+          onClick={() => router.push("/settings")}
+        />
+        <SettingsRow
+          icon="globe"
+          tone="info"
           title={tr("me.language")}
           subtitle={tr(locale === "bn" ? "st.lang.bn" : "st.lang.en")}
           onClick={() => router.push("/settings")}
         />
-        <SettingsRow title={tr("me.theme")} onClick={() => router.push("/settings")} />
-        <SettingsRow title={tr("me.about")} onClick={() => router.push("/settings")} />
+        <SettingsRow
+          icon="sparkles"
+          tone="purple"
+          title={tr("me.theme")}
+          onClick={() => router.push("/settings")}
+        />
       </SettingsGroup>
 
-      <CrContactSheet crs={ownCrs} open={crsOpen} onClose={() => setCrsOpen(false)} />
+      <SettingsGroup title={tr("me.more")}>
+        <SettingsRow
+          icon="users"
+          tone="accent"
+          title={tr("crl.title")}
+          subtitle={tr("crl.sub")}
+          onClick={() => router.push("/crs")}
+        />
+        <SettingsRow
+          icon="search"
+          tone="info"
+          title={tr("me.search")}
+          subtitle={tr("me.searchSub")}
+          onClick={() => router.push("/search")}
+        />
+        <SettingsRow
+          icon="info"
+          tone="neutral"
+          title={tr("me.about")}
+          onClick={() => router.push("/settings")}
+        />
+      </SettingsGroup>
+
+      <DeveloperCard />
     </>
   );
 }

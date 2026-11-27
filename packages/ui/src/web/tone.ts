@@ -32,3 +32,7 @@ export function gradientBg(name: GradientName): string {
 export function toneGradient(tone: Tone): string {
   return gradientBg(TONE_GRADIENT[tone]);
 }
+
+/** Gradient for coloured headline text; theme colours, so it reads on both backgrounds. */
+export const TEXT_GRADIENT =
+  "linear-gradient(90deg, var(--nfe-accent), var(--nfe-info), var(--nfe-purple))";

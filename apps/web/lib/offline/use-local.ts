@@ -65,6 +65,8 @@ export interface MeRow {
   /** Signed up before their batch's routine was published (ONB-2). */
   awaiting_routine: boolean;
   locale: string;
+  /** Photo from the Google account (set at sign-up). */
+  avatar_url?: string | null;
 }
 
 /** The signed-in user's profile from the last sync (`sync_pull` → `me`). */

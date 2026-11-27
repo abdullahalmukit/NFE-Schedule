@@ -1549,7 +1549,7 @@ export const en = {
   "rt.sync": "Sync routine",
   "rt.offDayTitle": "You have no classes today.",
   "rt.offDayBody": "Today is your off day! Enjoy it.",
-  "rt.freeDayBody": "No class on this day — it's a free day.",
+  "rt.freeDayBody": "A free day to rest or catch up.",
   "rm.allDays": "All days of the week",
   "rm.dayCount": "{n} free",
   "rm.dayNone": "No room free",

@@ -8,11 +8,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
+  classParts,
   courseColorIndex,
   dateLine,
   dayIndexOfDate,
   fill,
   formatTime,
+  homeCardOrder,
   homeView,
   localDigits,
   localIsoDate,
@@ -28,6 +30,8 @@ import {
   Card,
   ClassRow,
   DateTile,
+  gradientBg,
+  TEXT_GRADIENT,
   IconButton,
   InfoBanner,
   NextClassCard,
@@ -40,12 +44,13 @@ import { useStudent } from "@/lib/offline/student-context";
 import { useMe, useRoutineData, useSettings } from "@/lib/offline/use-local";
 import { useNow } from "@/lib/offline/use-now";
 import { FreshnessLabel } from "./freshness-label";
+import { QuickAccess } from "./quick-access";
 
 /** Closed version banner (RT-8), kept in this browser. */
 const BANNER_KV = "home.version_banner_closed";
 
 export function HomeView() {
-  const { stage, locale, tr, refresh, syncing } = useStudent();
+  const { stage, locale, tr } = useStudent();
   const router = useRouter();
   const setting = useSettings();
   const local = useRoutineData();
@@ -62,8 +67,20 @@ export function HomeView() {
   const today = localIsoDate(now);
   const week = setting("week");
   const dayNames = locale === "bn" ? week.day_names_bn : week.day_names_en;
-  const dept = setting("department").code;
+  const department = setting("department");
+  const deptName = locale === "bn" ? department.name_bn : department.name_en;
   const own = local.own;
+  const parts = classParts(names, own);
+  const classLine = parts
+    ? [
+        parts.batch
+          ? fill(tr("home.batchSection"), { b: parts.batch, s: parts.section })
+          : parts.section,
+        parts.lab ? fill(tr("home.lab"), { g: parts.lab }) : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
   const myClass = own
     ? [
         names.section(own.sectionId),
@@ -121,6 +138,7 @@ export function HomeView() {
                 <DateTile
                   month={tr(`monthShort.${m}` as MessageKey).toUpperCase()}
                   day={localDigits(String(d).padStart(2, "0"), locale)}
+                  gradient={kind === "exams" ? "sunset" : "ocean"}
                 />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <p className="line-clamp-2 font-body text-body font-semibold">{e.title}</p>
@@ -165,7 +183,7 @@ export function HomeView() {
       return (
         <NextClassCard
           key="next_class"
-          caption={`${tr("home.nextClass")} · ${when}`}
+          caption={`${tr("home.upcomingClass")} · ${when}`}
           title={names.courseTitle(n.entry.courseId)}
           subtitle={[str(course?.code), type ? tr(`course.type.${type}` as MessageKey) : null]
             .filter(Boolean)
@@ -201,6 +219,14 @@ export function HomeView() {
         </section>
       );
     },
+    quick_access: () => (
+      <section key="quick_access" className="flex flex-col gap-3">
+        <SectionHeader title={tr("card.quick_access")} />
+        <Card>
+          <QuickAccess />
+        </Card>
+      </section>
+    ),
     exams: () => events("exams", view?.exams ?? []),
     deadlines: () => events("deadlines", view?.deadlines ?? []),
     version_banner: () => {
@@ -231,16 +257,22 @@ export function HomeView() {
     ? tr("home.today")
     : (off?.title ?? tr("home.noClassesToday"));
   const name = me?.full_name || (stage === "guest" ? tr("home.guestName") : (me?.email ?? ""));
-  const subtitle = [dept, myClass].filter(Boolean).join(" · ");
 
   return (
     <>
       <div className="flex items-center gap-3">
-        <Avatar size={48} label={name} />
+        <span className="shrink-0 rounded-full p-[2px]" style={{ background: gradientBg("hero") }}>
+          <span className="block rounded-full bg-bg p-[2px]">
+            <Avatar size={40} imageUrl={me?.avatar_url ?? undefined} label={name} />
+          </span>
+        </span>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate font-body text-heading font-semibold">{name}</h1>
-          {subtitle ? (
-            <p className="truncate font-body text-small text-text-muted">{subtitle}</p>
+          <h1 className="truncate font-body text-heading leading-tight font-semibold">{name}</h1>
+          {deptName ? (
+            <p className="truncate font-body text-small text-text-muted">{deptName}</p>
+          ) : null}
+          {classLine ? (
+            <p className="truncate font-body text-small font-semibold text-accent">{classLine}</p>
           ) : null}
         </div>
         {notifications.signedIn ? (
@@ -251,17 +283,23 @@ export function HomeView() {
             onClick={() => router.push("/notifications")}
           />
         ) : null}
-        <IconButton
-          icon="refresh"
-          label={tr("pwa.refresh")}
-          onClick={() => void refresh()}
-          className={syncing ? "animate-spin" : undefined}
-        />
       </div>
 
-      <div className="flex flex-col gap-1">
-        <p className="font-body text-body text-text-muted">{dateLine(today, locale, dayNames)}</p>
-        {view ? <h2 className="font-display text-display font-bold">{headline}</h2> : null}
+      <div className="flex flex-col gap-0.5">
+        <p className="font-body text-small text-text-muted">
+          {dateLine(today, locale, dayNames)}
+          {view ? (
+            <>
+              {" · "}
+              <span
+                className="bg-clip-text font-semibold text-transparent"
+                style={{ backgroundImage: TEXT_GRADIENT }}
+              >
+                {headline}
+              </span>
+            </>
+          ) : null}
+        </p>
         <FreshnessLabel />
       </div>
 
@@ -297,7 +335,7 @@ export function HomeView() {
         </Card>
       ) : null}
 
-      {view ? setting("home.cards").map((card) => cards[card]?.()) : null}
+      {homeCardOrder(setting("home.cards")).map((card) => cards[card]?.())}
 
       {stage === "guest" ? (
         <div className="flex flex-col gap-3">

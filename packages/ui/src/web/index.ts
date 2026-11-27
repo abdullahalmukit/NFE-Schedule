@@ -36,6 +36,6 @@ export * from "./stepper";
 export * from "./teacher-header";
 export * from "./teaches-you-card";
 export * from "./text-field";
-export { courseVars, gradientBg, toneGradient } from "./tone";
+export { courseVars, gradientBg, TEXT_GRADIENT, toneGradient } from "./tone";
 export * from "./underline-tabs";
 export * from "./week-schedule-row";

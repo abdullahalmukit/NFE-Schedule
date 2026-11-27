@@ -33,6 +33,7 @@ const SUB_PAGES: Partial<Record<NavTab, string[]>> = {
     "/attendance",
     "/extra-courses",
     "/notifications",
+    "/crs",
   ],
 };
 const ICONS = {
@@ -55,8 +56,13 @@ export function StudentShell({ children }: { children: ReactNode }) {
     "home";
 
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-[480px] flex-col">
-      <main className="flex flex-1 flex-col gap-6 px-5 pt-6 pb-28">
+    <div className="relative mx-auto flex min-h-screen w-full max-w-[480px] flex-col">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-0 -z-10 mx-auto h-64 max-w-[480px] opacity-25 blur-3xl"
+        style={{ background: "var(--nfe-gradient-hero)" }}
+      />
+      <main className="flex flex-1 flex-col gap-5 px-4 pt-5 pb-24 *:animate-rise sm:px-5">
         <AppUpdates />
         {children}
       </main>

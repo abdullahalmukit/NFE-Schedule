@@ -15,7 +15,7 @@ import {
   type Names,
   type RoutineEntry,
 } from "@nfe/core";
-import { Card, ClassCard, FreeTimeBlock } from "@nfe/ui/web";
+import { ClassCard, EmptyState, FreeTimeBlock } from "@nfe/ui/web";
 
 export interface DayViewProps {
   day: DayRoutine;
@@ -26,6 +26,8 @@ export interface DayViewProps {
   changed: Set<string>;
   /** Live states, only for today (RT-6). */
   live: Map<string, LiveState>;
+  /** The day shown is today (the empty message says "today"). */
+  isToday?: boolean;
   /** Section shown, to label classes from another section (extra courses). */
   sectionId: string;
   /** Course of a class slot (for classes moved to another day). */
@@ -42,11 +44,12 @@ export function DayView(p: DayViewProps) {
 
   if (p.day.off) {
     return (
-      <Card>
-        <p className="font-body text-heading font-semibold">
-          {p.day.off.title || tr(`rt.off.${p.day.off.type}` as MessageKey)}
-        </p>
-      </Card>
+      <EmptyState
+        icon="sparkles"
+        gradient="sunset"
+        title={p.day.off.title || tr(`rt.off.${p.day.off.type}` as MessageKey)}
+        body={tr(p.isToday ? "rt.offDayBody" : "rt.freeDayBody")}
+      />
     );
   }
 
@@ -82,11 +85,13 @@ export function DayView(p: DayViewProps) {
         : null;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       {p.day.entries.length === 0 ? (
-        <Card>
-          <p className="font-body text-body text-text-muted">{tr("rt.noClassesDay")}</p>
-        </Card>
+        <EmptyState
+          icon="coffee"
+          title={tr(p.isToday ? "rt.offDayTitle" : "rt.noClassesDay")}
+          body={tr(p.isToday ? "rt.offDayBody" : "rt.freeDayBody")}
+        />
       ) : null}
 
       {p.day.entries.map((e) => {
@@ -98,13 +103,11 @@ export function DayView(p: DayViewProps) {
         return (
           <Fragment key={e.key}>
             {gap ? (
-              <div className="ml-[68px]">
-                <FreeTimeBlock
-                  label={tr("rt.freeTime")}
-                  range={`${time(gap.start)} – ${time(gap.end)}`}
-                  duration={formatDuration(gap.minutes, locale)}
-                />
-              </div>
+              <FreeTimeBlock
+                label={tr("rt.freeTime")}
+                range={`${time(gap.start)} – ${time(gap.end)}`}
+                duration={formatDuration(gap.minutes, locale)}
+              />
             ) : null}
             <ClassCard
               start={time(e.start)}

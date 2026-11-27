@@ -1531,7 +1531,7 @@ export const bn: Record<MessageKey, string> = {
   "rt.sync": "রুটিন সিঙ্ক করুন",
   "rt.offDayTitle": "আজকে আপনার কোনো ক্লাস নেই।",
   "rt.offDayBody": "আজ আপনার Off Day! উপভোগ করুন।",
-  "rt.freeDayBody": "এই দিনে কোনো ক্লাস নেই — দিনটি ফাঁকা।",
+  "rt.freeDayBody": "বিশ্রাম বা পড়া এগিয়ে নেওয়ার জন্য একটি ফাঁকা দিন।",
   "rm.allDays": "সপ্তাহের সব দিন",
   "rm.dayCount": "{n}টি ফাঁকা",
   "rm.dayNone": "কোনো রুম ফাঁকা নেই",
