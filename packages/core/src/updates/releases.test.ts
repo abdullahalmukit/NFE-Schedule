@@ -112,7 +112,11 @@ describe("small helpers", () => {
     expect(isMandatory(rel({ version_code: 4, min_supported_code: 2 }))).toBe(false);
   });
   it("names APK files", () => {
-    expect(releaseFilePath("android", "preview", 12)).toBe("android/preview/nfe-schedule-12.apk");
+    const at = new Date("2026-11-27T10:20:30Z");
+    expect(releaseFilePath("NFE Schedule 1.3 (preview).APK", at)).toBe(
+      "android/20261127102030-nfe-schedule-1.3-preview.apk",
+    );
+    expect(releaseFilePath("..apk", at)).toBe("android/20261127102030-nfe-schedule.apk");
   });
   it("compares version names", () => {
     expect(compareVersionNames("1.10.0", "1.9.2")).toBe(1);
@@ -187,7 +191,10 @@ describe("appReleaseForm", () => {
   });
   it("parses the minimum form", () => {
     expect(
-      releaseMinimumForm.parse({ id: "6f1c2a6e-1b5e-4c55-9f3e-2b1a1e0c1d2f", min_supported_code: "3" }),
+      releaseMinimumForm.parse({
+        id: "6f1c2a6e-1b5e-4c55-9f3e-2b1a1e0c1d2f",
+        min_supported_code: "3",
+      }),
     ).toEqual({ id: "6f1c2a6e-1b5e-4c55-9f3e-2b1a1e0c1d2f", min_supported_code: 3 });
   });
 });

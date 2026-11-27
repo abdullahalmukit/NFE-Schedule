@@ -27,9 +27,7 @@ export interface ReleaseRow {
 }
 
 export type ReleaseCheck<R extends ReleaseRow = ReleaseRow> =
-  | { kind: "none" }
-  | { kind: "available"; release: R }
-  | { kind: "required"; release: R };
+  { kind: "none" } | { kind: "available"; release: R } | { kind: "required"; release: R };
 
 /**
  * The channel an installed build reads releases from. Store builds use
@@ -103,7 +101,8 @@ export function releaseNotes(
   release: Pick<ReleaseRow, "notes" | "notes_bn">,
   locale: "en" | "bn",
 ): string | null {
-  const notes = locale === "bn" ? release.notes_bn || release.notes : release.notes || release.notes_bn;
+  const notes =
+    locale === "bn" ? release.notes_bn || release.notes : release.notes || release.notes_bn;
   return notes?.trim() || null;
 }
 
@@ -112,9 +111,19 @@ export function isMandatory(release: Pick<ReleaseRow, "version_code" | "min_supp
   return release.min_supported_code >= release.version_code;
 }
 
-/** Storage path for an uploaded APK in the public `app-releases` bucket. */
-export function releaseFilePath(platform: string, channel: string, versionCode: number): string {
-  return `${platform}/${channel}/nfe-schedule-${versionCode}.apk`;
+/**
+ * Storage path for an uploaded APK in the public `app-releases` bucket: a
+ * time stamp keeps every upload apart, the file name stays readable.
+ */
+export function releaseFilePath(fileName: string, at: Date): string {
+  const stamp = at.toISOString().replace(/[-:T]/g, "").slice(0, 14);
+  const base = fileName
+    .toLowerCase()
+    .replace(/\.apk$/, "")
+    .replace(/[^a-z0-9._-]+/g, "-")
+    .replace(/^[-.]+|[-.]+$/g, "")
+    .slice(0, 60);
+  return `android/${stamp}-${base || "nfe-schedule"}.apk`;
 }
 
 /** Compare dotted version names numerically ("1.10.0" > "1.9.2"); missing parts count as 0. */
