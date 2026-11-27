@@ -23,8 +23,8 @@ export interface ClassSheetProps {
 }
 
 /**
- * N-3 class sheet: course details, teacher (tap → Teacher), room (tap → its
- * week), section (tap → that section's routine) and what was posted for the course.
+ * N-3 class sheet: course details, teacher (tap → Teacher), room (tap → N-9
+ * Room), section (tap → that section's routine) and what was posted for the course.
  * "Mark attended / missed" comes with attendance-notes and "Report wrong
  * information" with issue-reports.
  */
@@ -75,7 +75,7 @@ export function ClassSheet({ entry, date, local, locale, onClose }: ClassSheetPr
             {
               label: tr("cs.room"),
               value: n.room(entry.roomId),
-              onPress: () => go(`/week/room/${entry.roomId}`),
+              onPress: () => go(`/room/${entry.roomId}?date=${date}`),
             },
           ]
         : []),

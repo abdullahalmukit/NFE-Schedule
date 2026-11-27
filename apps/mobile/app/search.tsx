@@ -30,7 +30,7 @@ export default function SearchScreen() {
     } else if (it.kind === "course") {
       router.push(`/course/${it.id}`);
     } else {
-      router.push(`/week/room/${it.id}`);
+      router.push(`/room/${it.id}`);
     }
   };
 

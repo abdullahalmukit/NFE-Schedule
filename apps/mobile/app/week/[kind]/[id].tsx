@@ -23,7 +23,7 @@ const KINDS: readonly SearchKind[] = ["teacher", "course", "room", "section"];
  * The weekly classes of a teacher, course, room or section (RT-11 taps and
  * search results), drawn like "This week" on mockup 4; the student's own
  * classes are highlighted. Teachers and courses have their own screens now
- * (`/teacher/[id]`, `/course/[id]`); rooms move to N-9 in empty-rooms.
+ * (`/teacher/[id]`, `/course/[id]`) and rooms (`/room/[id]`, N-9).
  */
 export default function WeekOfScreen() {
   const auth = useAuth();

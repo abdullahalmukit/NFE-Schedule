@@ -203,7 +203,7 @@ export default function RoutineTab() {
           courseOfSlot={(id) => local.data?.slots.find((s) => s.id === id)?.course_id ?? null}
           onOpen={(entry) => setOpen({ entry, date })}
           onTeacher={(id) => router.push(`/teacher/${id}`)}
-          onRoom={(id) => router.push(`/week/room/${id}`)}
+          onRoom={(id) => router.push({ pathname: "/room/[id]", params: { id, date } })}
         />
       </View>
     ) : null;
