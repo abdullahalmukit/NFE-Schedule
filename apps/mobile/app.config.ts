@@ -48,6 +48,8 @@ const config: ExpoConfig = {
     "expo-notifications",
     // Over-the-air updates (app-updates, UPD-1).
     "expo-updates",
+    // Calendar export (.ics) through the share sheet (reminders-calendar, ME-4).
+    "expo-sharing",
     [
       "expo-splash-screen",
       {
