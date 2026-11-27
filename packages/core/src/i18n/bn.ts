@@ -1647,4 +1647,8 @@ export const bn: Record<MessageKey, string> = {
   "arp.done.open": "রিপোর্টটি আবার খোলা হলো।",
   "arp.err.generic": "রিপোর্ট বদলানো যায়নি। আবার চেষ্টা করুন।",
   "arp.off": "শিক্ষার্থীরা এখন রিপোর্ট করতে পারছেন না (সেটিংস → সহায়তা ও রিপোর্ট, বা ফিচার সুইচ)।",
+  // pilot-readiness: last-resort error page (web global error)
+  "crash.title": "কিছু একটা সমস্যা হয়েছে",
+  "crash.body": "একটি ত্রুটির কারণে পেজটি থেমে গেছে। ত্রুটিটি জানানো হয়েছে। আবার লোড করুন।",
+  "crash.reload": "আবার লোড করুন",
 };

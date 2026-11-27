@@ -1,8 +1,10 @@
 import { useEffect, type ReactNode } from "react";
+import * as Sentry from "@sentry/react-native";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
+import { errorTrackingOptions } from "@nfe/core";
 import { UiProvider, useTheme } from "@nfe/ui/native";
 import { AuthProvider, useAuth } from "../src/auth/auth-provider";
 import { fontMap } from "../src/fonts";
@@ -12,6 +14,14 @@ import { NotificationsProvider } from "../src/notifications/notifications-provid
 import "../src/sync/background";
 import { SyncProvider } from "../src/sync/sync-provider";
 import { UpdatesProvider } from "../src/updates/updates-provider";
+
+// Error tracking (pilot-readiness); off without a DSN.
+Sentry.init(
+  errorTrackingOptions({
+    dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
+    environment: process.env.EXPO_PUBLIC_RELEASE_CHANNEL,
+  }),
+);
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -47,7 +57,7 @@ function Screens() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
   const [loaded, error] = useFonts(fontMap);
   return (
     <ThemePrefProvider>
@@ -60,3 +70,5 @@ export default function RootLayout() {
     </ThemePrefProvider>
   );
 }
+
+export default Sentry.wrap(RootLayout);

@@ -54,3 +54,4 @@ export * from "./sync/serial";
 export * from "./faculty/quick-alert";
 export * from "./faculty/self";
 export * from "./reports/issues";
+export * from "./monitoring/error-tracking";

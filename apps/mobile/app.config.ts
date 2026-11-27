@@ -50,6 +50,17 @@ const config: ExpoConfig = {
     "expo-updates",
     // Calendar export (.ics) through the share sheet (reminders-calendar, ME-4).
     "expo-sharing",
+    // Error tracking (pilot-readiness): the plugin uploads source maps during
+    // EAS builds, so it is added only when the Sentry EAS variables are set;
+    // without them errors are still reported (minified stack traces).
+    ...(process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT
+      ? [
+          [
+            "@sentry/react-native",
+            { organization: process.env.SENTRY_ORG, project: process.env.SENTRY_PROJECT },
+          ] as [string, Record<string, string>],
+        ]
+      : []),
     [
       "expo-splash-screen",
       {

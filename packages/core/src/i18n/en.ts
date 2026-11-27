@@ -1667,6 +1667,10 @@ export const en = {
   "arp.done.open": "Report opened again.",
   "arp.err.generic": "Could not change the report. Try again.",
   "arp.off": "Students cannot report right now (Settings → Help and reporting, or the feature switch).",
+  // pilot-readiness: last-resort error page (web global error)
+  "crash.title": "Something went wrong",
+  "crash.body": "The page stopped because of an error. It has been reported. Please reload.",
+  "crash.reload": "Reload",
 } as const;
 
 export type MessageKey = keyof typeof en;
