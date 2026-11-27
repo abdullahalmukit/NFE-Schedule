@@ -11,6 +11,7 @@ import { NotificationsProvider } from "../src/notifications/notifications-provid
 // Defines the background sync task at load time (TaskManager needs it before any task runs).
 import "../src/sync/background";
 import { SyncProvider } from "../src/sync/sync-provider";
+import { UpdatesProvider } from "../src/updates/updates-provider";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -26,7 +27,9 @@ function Gate({ fontsDone, children }: { fontsDone: boolean; children: ReactNode
   return (
     <UiProvider preference={pref.preference} locale={locale}>
       <SyncProvider>
-        <NotificationsProvider>{children}</NotificationsProvider>
+        <NotificationsProvider>
+          <UpdatesProvider>{children}</UpdatesProvider>
+        </NotificationsProvider>
       </SyncProvider>
     </UiProvider>
   );
