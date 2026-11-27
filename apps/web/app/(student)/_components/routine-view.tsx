@@ -66,8 +66,8 @@ export function RoutineView() {
             labGroupId: labParam || null,
             extra: local.own?.sectionId === sectionParam ? local.own.extra : [],
           }
-        : local.own,
-    [sectionParam, labParam, n, local.own],
+        : local.viewer,
+    [sectionParam, labParam, n, local.own, local.viewer],
   );
   const dates = weekDates(date, week.start_day);
   const days = useMemo(
@@ -102,14 +102,17 @@ export function RoutineView() {
         )
         .sort((a, b) => (a.effective_from ?? "").localeCompare(b.effective_from ?? ""))[0]
     : undefined;
-  const showing = own
-    ? [
-        n.section(own.sectionId),
-        own.labGroupId ? fill(tr("onb.labShort"), { g: n.labGroup(own.labGroupId) }) : null,
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : "";
+  const teaching = own?.teacher ?? null;
+  const showing = teaching
+    ? `${tr("home.teaching")} · ${n.teacherInitial(teaching.facultyId)}`
+    : own
+      ? [
+          n.section(own.sectionId),
+          own.labGroupId ? fill(tr("onb.labShort"), { g: n.labGroup(own.labGroupId) }) : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : "";
 
   const body = () => {
     if (!local.loaded) return null;

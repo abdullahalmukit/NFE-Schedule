@@ -27,19 +27,18 @@ export function CalendarExportCard() {
   const [message, setMessage] = useState<string | null>(null);
   if (!featureOn(local.flags, "calendar_export")) return null;
 
-  const own = local.own;
+  const own = local.viewer;
   const n = local.names;
   const today = localIsoDate(new Date());
   const until = exportUntil(today, str(local.semester?.ends_on) || null);
 
   const download = () => {
     if (!local.data || !own) return setMessage(tr("ics.noClass"));
-    const classLabel = [
-      n.section(own.sectionId),
-      own.labGroupId ? n.labGroup(own.labGroupId) : null,
-    ]
-      .filter(Boolean)
-      .join(" · ");
+    const classLabel = own.teacher
+      ? n.teacherInitial(own.teacher.facultyId)
+      : [n.section(own.sectionId), own.labGroupId ? n.labGroup(own.labGroupId) : null]
+          .filter(Boolean)
+          .join(" · ");
     const { ics, count } = routineIcs({
       data: local.data,
       student: own,
