@@ -1,8 +1,8 @@
 "use client";
 /**
  * N-14 Settings on the web (ME-7, ME-8): theme, language, install and
- * notifications, offline data (size and "Re-download"), version, account.
- * Reminders and calendar export come with their branches.
+ * notifications, reminders note and calendar export (NT-4, ME-4), offline
+ * data (size and "Re-download"), version, account.
  */
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -18,6 +18,7 @@ import { signOut } from "../../actions";
 import { FreshnessLabel } from "../_components/freshness-label";
 import { InstallCard } from "../_components/install-card";
 import { PageHeader } from "../_components/page-header";
+import { CalendarExportCard } from "./calendar-export-card";
 
 const THEMES: WebTheme[] = ["system", "dark", "light"];
 const LOCALES: Locale[] = ["en", "bn"];
@@ -111,6 +112,8 @@ export default function SettingsPage() {
       </section>
 
       <InstallCard />
+
+      <CalendarExportCard />
 
       <section className="flex flex-col gap-2">
         <Caption>{tr("st.data")}</Caption>
