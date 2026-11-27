@@ -25,6 +25,7 @@ export * from "./routine/views";
 export * from "./routine/exceptions";
 export * from "./format/time";
 export * from "./format/size";
+export * from "./format/dates";
 export * from "./format/course-color";
 export * from "./routine/compute";
 export * from "./sync/engine";

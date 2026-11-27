@@ -54,3 +54,13 @@ describe("buildRoutineLocal", () => {
     expect(local.labGroupsOf("s")).toEqual([{ id: "g", name: "A1" }]);
   });
 });
+
+describe("date lines", () => {
+  it("uses the admin's day names and Bangla digits", async () => {
+    const { dateLine, shortDate } = await import("../src/format/dates");
+    const names = ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+    expect(dateLine("2026-11-07", "en", names)).toBe("Saturday, 7 November");
+    expect(shortDate("2026-11-29", "en")).toBe("Sun, 29 Nov");
+    expect(shortDate("2026-11-29", "bn")).toContain("২৯");
+  });
+});
