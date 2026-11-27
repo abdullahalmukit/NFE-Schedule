@@ -34,13 +34,16 @@ export const COURSE_TONE_COUNT = coursePalette.colors.length;
 
 /**
  * Colours for course `index` (wraps around the palette). The card is the
- * palette colour (same in both themes) shading into a deeper or lighter tone
- * of itself; its text is white or dark ink, whichever contrasts more.
+ * palette colour a step darker (`cardShade`, same in both themes) shading
+ * into a deeper tone of itself; its text is white or dark ink, whichever
+ * contrasts more. Tints (Home time tiles) use the pure colour.
  */
 export function courseTone(theme: ThemeName, index: number): CourseTone {
   const n = COURSE_TONE_COUNT;
   const i = ((Math.trunc(index) % n) + n) % n;
-  const fill = coursePalette.colors[i] ?? coursePalette.colors[0];
+  const base = coursePalette.colors[i] ?? coursePalette.colors[0];
+  // Cards: the palette colour a step darker, so it does not glare.
+  const fill = mix(base, "#000000", coursePalette.cardShade);
   const white = coursePalette.inkLight;
   const ink = coursePalette.inkDark;
   const lightText = contrastRatio(white, fill) >= contrastRatio(ink, fill);
@@ -55,8 +58,8 @@ export function courseTone(theme: ThemeName, index: number): CourseTone {
       fill2,
       onFill,
       chip,
-      tint: mix(fill, c.surface, 0.6),
-      onTint: mix(fill, "#FFFFFF", 0.55),
+      tint: mix(base, c.surface, 0.6),
+      onTint: mix(base, "#FFFFFF", 0.55),
     };
   }
   return {
@@ -64,8 +67,8 @@ export function courseTone(theme: ThemeName, index: number): CourseTone {
     fill2,
     onFill,
     chip,
-    tint: mix(fill, "#FFFFFF", 0.82),
-    onTint: mix(fill, "#000000", 0.45),
+    tint: mix(base, "#FFFFFF", 0.82),
+    onTint: mix(base, "#000000", 0.45),
   };
 }
 

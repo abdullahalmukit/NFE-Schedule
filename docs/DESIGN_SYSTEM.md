@@ -68,7 +68,7 @@ Radius: chips 10, buttons 14, cards 18, sheets 26, pills full. Screen padding 16
 
 ## 6. Course colours
 
-`coursePalette.colors`: six colours, the same in both themes — `#AE335A` raspberry, `#F94A1B` orange-red, `#FC9907` amber, `#A2AB25` olive, `#2C767A` teal, `#3B4D9A` indigo (Mukit's RYB six-colour palette). Text on a colour is white or dark ink (`inkLight` / `inkDark`), whichever contrasts more; the card shades into a deeper (white text) or lighter (dark text) tone of the same colour; teacher / room chips get a matching translucent backing. AA is checked for every colour, shade and tint in `theme.test.ts`.
+`coursePalette.colors`: six colours, the same in both themes; class cards (daily and weekly) use them a step darker (`cardShade` 0.35 toward black) so they do not glare, and the Home time tiles use soft tints of the pure colours — `#AE335A` raspberry, `#F94A1B` orange-red, `#FC9907` amber, `#A2AB25` olive, `#2C767A` teal, `#3B4D9A` indigo (Mukit's RYB six-colour palette). Text on a colour is white or dark ink (`inkLight` / `inkDark`), whichever contrasts more; the card shades into a deeper (white text) or lighter (dark text) tone of the same colour; teacher / room chips get a matching translucent backing. AA is checked for every colour, shade and tint in `theme.test.ts`.
 
 Which colour a class gets (`packages/core/src/format/course-color.ts`):
 - **Routine and Home:** `sectionColorMap` gives every course of the section (all versions, plus the student's extra courses) its own colour while the six last, the same on both screens; `colorSequence` then makes sure two classes in a row never share a colour — even the same course twice — in the daily list, each weekly row and Home's today list.
