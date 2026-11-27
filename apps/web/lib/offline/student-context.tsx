@@ -26,6 +26,7 @@ import {
 } from "@nfe/core";
 import { getState, switchOwner } from "./db";
 import { emitChange, onChange } from "./events";
+import { relinkPush } from "./push";
 import { runSync } from "./runner";
 
 interface StudentContextValue {
@@ -70,7 +71,10 @@ export function StudentProvider(p: {
   // A new account (or a guest) in this browser: clear the previous one's data, then sync.
   useEffect(() => {
     void (async () => {
-      if (await switchOwner(owner)) emitChange([...SYNC_TABLES, "me"]);
+      if (await switchOwner(owner)) {
+        emitChange([...SYNC_TABLES, "me"]);
+        void relinkPush();
+      }
       await updateFreshness();
       await run("start");
     })();
