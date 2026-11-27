@@ -17,7 +17,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { notificationTarget, unreadCount, type NotificationTarget, type PushData } from "@nfe/core";
+import {
+  notificationTarget,
+  REMINDER_PREFIX,
+  unreadCount,
+  type NotificationTarget,
+  type PushData,
+} from "@nfe/core";
 import { useAuth } from "../auth/auth-provider";
 import { supabase } from "../lib/supabase";
 import { kvGet, kvSet } from "../sync/db";
@@ -57,6 +63,17 @@ const ROUTES: Record<NotificationTarget, Href> = {
 };
 
 configureForegroundPushes();
+
+/** A tapped class reminder (NT-4) opens that day's routine. */
+function openReminder(response: Notifications.NotificationResponse): boolean {
+  if (!response.notification.request.identifier.startsWith(REMINDER_PREFIX)) return false;
+  const date = response.notification.request.content.data?.date;
+  router.navigate({
+    pathname: "/routine",
+    params: typeof date === "string" ? { date } : {},
+  });
+  return true;
+}
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { stage, session, locale } = useAuth();
@@ -161,11 +178,14 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
   // A push arriving: sync at once (data.sync) and refresh the list.
   useEffect(() => {
-    const received = Notifications.addNotificationReceivedListener(() => {
+    const received = Notifications.addNotificationReceivedListener((n) => {
+      // A local class reminder (NT-4) is not a push: nothing to sync.
+      if (n.request.identifier.startsWith(REMINDER_PREFIX)) return;
       void runSync("push");
       void refresh();
     });
     const tapped = Notifications.addNotificationResponseReceivedListener((response) => {
+      if (openReminder(response)) return;
       const data = response.notification.request.content.data as Partial<PushData> | undefined;
       void runSync("push");
       if (data?.event_id && data.kind) open({ id: data.event_id, kind: data.kind });
@@ -181,6 +201,13 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const handled = useRef<string | null>(null);
   useEffect(() => {
     if (!lastResponse || stage === "sign-in") return;
+    const id = lastResponse.notification.request.identifier;
+    if (id.startsWith(REMINDER_PREFIX)) {
+      if (handled.current === id) return;
+      handled.current = id;
+      openReminder(lastResponse);
+      return;
+    }
     const data = lastResponse.notification.request.content.data as Partial<PushData> | undefined;
     if (!data?.event_id || !data.kind || handled.current === data.event_id) return;
     handled.current = data.event_id;

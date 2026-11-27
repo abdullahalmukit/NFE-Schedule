@@ -15,6 +15,7 @@ import {
 } from "@nfe/ui/native";
 import { CrContactSheet } from "../../src/academics/cr-contact-sheet";
 import { useAuth } from "../../src/auth/auth-provider";
+import { useReminderChoice } from "../../src/reminders/use-reminder-choice";
 import { useRoutineData } from "../../src/routine/use-routine-data";
 import { useSettings } from "../../src/settings/use-settings";
 
@@ -22,14 +23,15 @@ import { useSettings } from "../../src/settings/use-settings";
  * Screen 7 — Menu: profile card (Edit → name), tiles (faculty directory, CR
  * list, notes, attendance), "My schedule" (extra courses N-10, change class,
  * calendar), reminders and Settings (N-14), then Apply as CR, My CR sections,
- * language, theme, about. Calendar and reminders arrive in
- * later branches and say so when tapped.
+ * language, theme, about. Calendar and reminders open Settings, where they
+ * are set (NT-4, ME-4).
  */
 export default function MenuTab() {
   const auth = useAuth();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const setting = useSettings();
+  const reminders = useReminderChoice();
   const local = useRoutineData();
   const [crsOpen, setCrsOpen] = useState(false);
   const locale = auth.locale;
@@ -56,8 +58,6 @@ export default function MenuTab() {
     ? local.sectionCrs.filter((c) => c.user_id === auth.session?.user.id)
     : [];
   const extraCount = local.extra.length;
-
-  const soon = () => Alert.alert(tr("me.soon"), tr("me.soonBody"));
 
   return (
     <ScrollView
@@ -167,11 +167,24 @@ export default function MenuTab() {
             onPress={() => router.push("/choose-class?view=1")}
           />
         )}
-        <SettingsRow title={tr("me.calendar")} subtitle={tr("me.soon")} onPress={soon} last />
+        <SettingsRow
+          title={tr("me.calendar")}
+          subtitle={tr("ics.export")}
+          onPress={() => router.push("/settings")}
+          last
+        />
       </SettingsGroup>
 
       <SettingsGroup>
-        <SettingsRow title={tr("me.reminders")} subtitle={tr("me.soon")} onPress={soon} />
+        <SettingsRow
+          title={tr("me.reminders")}
+          subtitle={
+            reminders.minutes > 0
+              ? fill(tr("rem.minutes"), { n: localDigits(reminders.minutes, locale) })
+              : tr("rem.off")
+          }
+          onPress={() => router.push("/settings")}
+        />
         <SettingsRow
           title={tr("me.settings")}
           subtitle={tr("me.settingsSub")}

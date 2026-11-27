@@ -1,5 +1,6 @@
 /** The app's one sync runner (outbox first, then pull), shared by every trigger. */
 import { createSyncRunner, readSetting, type SyncOutcome } from "@nfe/core";
+import { rescheduleReminders } from "../reminders/schedule";
 import { kvGet, kvSet, loadTable, resetData } from "./db";
 import { emitChange } from "./events";
 import { supabaseRemote } from "./remote";
@@ -16,6 +17,8 @@ export function onSyncDone(listener: OutcomeListener): () => void {
 export const runSync = createSyncRunner(sqliteStore, supabaseRemote, (outcome) => {
   emitChange(outcome.changed);
   for (const l of outcomeListeners) l(outcome);
+  // NT-4: class reminders follow every successful pull (also in the background task).
+  if (outcome.ok && !outcome.stale) void rescheduleReminders();
 });
 
 /**
