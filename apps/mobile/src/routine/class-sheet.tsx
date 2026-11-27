@@ -2,14 +2,23 @@ import { router } from "expo-router";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
+  canMark,
+  classKeyOf,
   formatRange,
   localDigits,
+  localIsoDate,
+  marksByClass,
   t,
+  type AttendanceRecord,
   type Locale,
   type MessageKey,
   type RoutineEntry,
 } from "@nfe/core";
 import { Button, Text, useTheme } from "@nfe/ui/native";
+import { useAuth } from "../auth/auth-provider";
+import { MarkButtons } from "../personal/mark-buttons";
+import { setMark } from "../personal/mark";
+import { useTables } from "../sync/use-tables";
 import { CoursePosts } from "./course-posts";
 import { DetailRows, type DetailRow } from "./detail-rows";
 import { str, type RoutineLocal } from "./use-routine-data";
@@ -24,15 +33,26 @@ export interface ClassSheetProps {
 
 /**
  * N-3 class sheet: course details, teacher (tap → Teacher), room (tap → N-9
- * Room), section (tap → that section's routine) and what was posted for the course.
- * "Mark attended / missed" comes with attendance-notes and "Report wrong
- * information" with issue-reports.
+ * Room), section (tap → that section's routine), "Mark attended / missed" for
+ * the student's own classes that took place (ME-2) and what was posted for the
+ * course. "Report wrong information" comes with issue-reports.
  */
 export function ClassSheet({ entry, date, local, locale, onClose }: ClassSheetProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const auth = useAuth();
+  const records = useTables(["attendance_records"]);
   const tr = (key: MessageKey) => t(locale, key);
   const n = local.names;
+  const userId = auth.stage === "ready" ? (auth.session?.user.id ?? null) : null;
+  const markable =
+    entry && userId ? canMark(entry, local.own, date, localIsoDate(new Date())) : false;
+  const mark =
+    entry && markable
+      ? (marksByClass((records?.attendance_records ?? []) as unknown as AttendanceRecord[]).get(
+          `${classKeyOf(entry)}|${date}`,
+        )?.status ?? null)
+      : null;
 
   const go = (href: string) => {
     onClose();
@@ -94,6 +114,21 @@ export function ClassSheet({ entry, date, local, locale, onClose }: ClassSheetPr
       <>
         <Text variant="title">{n.courseTitle(entry.courseId)}</Text>
         <DetailRows rows={rows} />
+        {markable && userId ? (
+          <View style={{ gap: 8 }}>
+            <Text variant="smallStrong" color="textMuted">
+              {tr("cs.attendance")}
+            </Text>
+            <MarkButtons
+              value={mark === "cancelled" ? null : mark}
+              locale={locale}
+              onChange={(s) => void setMark(userId, entry, date, s)}
+            />
+            <Text variant="caption" color="textMuted">
+              {tr("cs.markHelp")}
+            </Text>
+          </View>
+        ) : null}
         <CoursePosts
           local={local}
           locale={locale}
