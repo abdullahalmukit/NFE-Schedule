@@ -6,6 +6,7 @@
  * `outbox`, `kv` (docs/SYNC_AND_OFFLINE.md §3).
  */
 import * as SQLite from "expo-sqlite";
+import { createSerialQueue } from "@nfe/core";
 
 /** Bump when the local layout changes; the app then clears the data and downloads everything again. */
 // 2: phones that lost rows to the sync-during-reset race download everything again.
@@ -59,6 +60,18 @@ async function open(): Promise<SQLite.SQLiteDatabase> {
   return d;
 }
 
+const serial = createSerialQueue();
+
+/**
+ * Runs `fn` in a transaction, one transaction at a time. expo-sqlite shares one
+ * connection: a second `withTransactionAsync` while one is open (a pull saving
+ * while the owner switch clears data, or an offline write) failed with "cannot
+ * start a transaction within a transaction". Never call this from inside `fn`.
+ */
+export function transaction(d: SQLite.SQLiteDatabase, fn: () => Promise<void>): Promise<void> {
+  return serial(() => d.withTransactionAsync(fn));
+}
+
 let epoch = 0;
 
 /** Goes up on every `resetData`; a pull begun before a reset is not saved (see `@nfe/core` sync engine). */
@@ -70,7 +83,7 @@ export function dataEpoch(): number {
 export async function resetData(d?: SQLite.SQLiteDatabase): Promise<void> {
   epoch += 1;
   const conn = d ?? (await db());
-  await conn.withTransactionAsync(async () => {
+  await transaction(conn, async () => {
     await conn.runAsync("delete from rows");
     await conn.runAsync(
       "update sync_state set server_version = 0, last_success_at = null, last_attempt_at = null, last_error = null",

@@ -23,7 +23,7 @@ Local database: `expo-sqlite`. Every synced row is stored as JSON in one `rows` 
 **Pull** (`pull()`):
 1. Read `server_version` (0 on first run).
 2. `rpc('sync_pull', { p_since })`.
-3. In one SQLite transaction: upsert every row; delete rows whose `deleted_at` is set; replace `me`; save new `server_version` and `last_success_at`.
+3. In one SQLite transaction: upsert every row; delete rows whose `deleted_at` is set; replace `me`; save new `server_version` and `last_success_at`. Transactions on the phone run one at a time through one queue (`transaction()` in `apps/mobile/src/sync/db.ts`): expo-sqlite shares one connection, and a reset or offline write starting while a pull saves used to fail with "cannot start a transaction within a transaction".
 4. Emit a "data changed" event; screens re-query.
 
 First run downloads everything (a few hundred KB). A full re-sync (reset `server_version` to 0) runs when the app's local schema version changes, from Settings → "Re-download data", or when the server reports a newer schema (`app_settings.sync.schema_version`). Every clear of the local data (another account or a guest on the phone, a re-download) raises an in-memory epoch; a pull that began before the clear is thrown away and the runner downloads everything again, also for a trigger that was waiting on that sync (`createSyncRunner`).

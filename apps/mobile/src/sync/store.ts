@@ -1,6 +1,6 @@
 /** `SyncStore` on expo-sqlite (see `@nfe/core` sync engine). */
 import type { OutboxItem, OutboxTable, Row, SyncState, SyncStore } from "@nfe/core";
-import { dataEpoch, db } from "./db";
+import { dataEpoch, db, transaction } from "./db";
 
 interface OutboxRow {
   id: string;
@@ -31,7 +31,7 @@ export const sqliteStore: SyncStore = {
     // The data was cleared (another account) while this pull ran: drop it.
     if (epoch !== undefined && epoch !== dataEpoch()) return false;
     let applied = true;
-    await d.withTransactionAsync(async () => {
+    await transaction(d, async () => {
       if (epoch !== undefined && epoch !== dataEpoch()) {
         applied = false;
         return;

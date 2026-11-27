@@ -4,7 +4,7 @@
  * queue in order before pulling.
  */
 import { OUTBOX_TABLES, rowKey, type OutboxTable, type Row } from "@nfe/core";
-import { db } from "./db";
+import { db, transaction } from "./db";
 import { emitChange } from "./events";
 
 /** A client-generated id, so a retried upload upserts the same row. */
@@ -29,7 +29,7 @@ export async function queueWrite(
   const now = new Date().toISOString();
   const payload = op === "upsert" ? { ...row, updated_at: now } : { id: row.id };
   const d = await db();
-  await d.withTransactionAsync(async () => {
+  await transaction(d, async () => {
     await d.runAsync(
       "insert into outbox (id, tbl, op, payload, created_at) values (?, ?, ?, ?, ?)",
       [newId(), table, op, JSON.stringify(payload), now],
