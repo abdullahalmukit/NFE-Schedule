@@ -1,0 +1,237 @@
+"use client";
+/**
+ * Routine on the web: screen 3 (daily) and N-2 (weekly) for the student's own
+ * class (or `?section=&lab=`, RT-4), from the local data like the phone (RT-2,
+ * RT-3, RT-6, RT-7).
+ * `?date=` and `?view=weekly` open a day or the week (Home's "Full week").
+ * Choosing a section, search, the class sheet and "What changed" come with
+ * web-student-pages.
+ */
+import { useSearchParams } from "next/navigation";
+import { useMemo, useState } from "react";
+import {
+  addDays,
+  changedSlotIds,
+  dateLine,
+  dayIndexOfDate,
+  fill,
+  liveStates,
+  localDigits,
+  localIsoDate,
+  localTime,
+  routineFor,
+  shortDate,
+  str,
+  versionInEffectFor,
+  weekDates,
+  type MessageKey,
+} from "@nfe/core";
+import { Card, DateStrip, IconButton, SegmentedControl } from "@nfe/ui/web";
+import { useStudent } from "@/lib/offline/student-context";
+import { useRoutineData, useSettings } from "@/lib/offline/use-local";
+import { useNow } from "@/lib/offline/use-now";
+import { DayView } from "./day-view";
+import { FreshnessLabel } from "./freshness-label";
+import { WeekGrid } from "./week-grid";
+
+type Mode = "daily" | "weekly";
+
+export function RoutineView() {
+  const { locale, tr, refresh, syncing } = useStudent();
+  const params = useSearchParams();
+  const setting = useSettings();
+  const local = useRoutineData();
+  const now = useNow();
+  const today = localIsoDate(now);
+  const [date, setDate] = useState(params.get("date") || today);
+  const [mode, setMode] = useState<Mode>(params.get("view") === "weekly" ? "weekly" : "daily");
+
+  const week = setting("week");
+  const dayNames = locale === "bn" ? week.day_names_bn : week.day_names_en;
+  const n = local.names;
+  // RT-4: `?section=&lab=` shows another section without changing one's own.
+  const sectionParam = params.get("section");
+  const labParam = params.get("lab");
+  const own = useMemo(
+    () =>
+      sectionParam
+        ? {
+            batchId: n.batchOfSection(sectionParam),
+            sectionId: sectionParam,
+            labGroupId: labParam || null,
+            extra: local.own?.sectionId === sectionParam ? local.own.extra : [],
+          }
+        : local.own,
+    [sectionParam, labParam, n, local.own],
+  );
+  const dates = weekDates(date, week.start_day);
+  const days = useMemo(
+    () => (local.data && own ? dates.map((d) => routineFor(local.data!, own, d)) : []),
+    // `dates` follows `date` and the start day.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [local.data, own, date, week.start_day],
+  );
+  const day = days.find((d) => d.date === date);
+
+  const badgeDays = setting("changed_badge_days");
+  const changed = useMemo(
+    () =>
+      local.data ? changedSlotIds(local.data, today, Date.now(), badgeDays) : new Set<string>(),
+    [local.data, today, badgeDays],
+  );
+  const live = useMemo(
+    () => (day && date === today ? liveStates(day.entries, localTime(now)) : new Map()),
+    [day, date, today, now],
+  );
+
+  const version = local.data
+    ? versionInEffectFor(local.versions, local.data.semesterId, date)
+    : null;
+  const scheduled = local.data
+    ? local.versions
+        .filter(
+          (v) =>
+            v.semester_id === local.data!.semesterId &&
+            v.status === "published" &&
+            (v.effective_from ?? "") > today,
+        )
+        .sort((a, b) => (a.effective_from ?? "").localeCompare(b.effective_from ?? ""))[0]
+    : undefined;
+  const showing = own
+    ? [
+        n.section(own.sectionId),
+        own.labGroupId ? fill(tr("onb.labShort"), { g: n.labGroup(own.labGroupId) }) : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+
+  const body = () => {
+    if (!local.loaded) return null;
+    if (!local.data) {
+      return (
+        <Card>
+          <p className="font-body text-body text-text-muted">{tr("rt.noSemester")}</p>
+        </Card>
+      );
+    }
+    if (!own) {
+      return (
+        <Card>
+          <p className="font-body text-body text-text-muted">{tr("rt.pickSection")}</p>
+        </Card>
+      );
+    }
+    if (!days.some((d) => d.versionId || d.off)) {
+      return (
+        <Card>
+          <p className="font-body text-body text-text-muted">{tr("rt.noVersion")}</p>
+        </Card>
+      );
+    }
+    if (mode === "weekly") {
+      return days.some((d) => d.entries.length) ? (
+        <WeekGrid
+          days={days}
+          timeSlots={[...local.data.timeSlots]}
+          workingDays={local.data.workingDays ?? week.working_days}
+          today={today}
+          names={n}
+          locale={locale}
+          tr={tr}
+        />
+      ) : (
+        <Card>
+          <p className="font-body text-body text-text-muted">{tr("rt.weekEmpty")}</p>
+        </Card>
+      );
+    }
+    return day ? (
+      <DayView
+        day={day}
+        names={n}
+        locale={locale}
+        tr={tr}
+        changed={changed}
+        live={live}
+        sectionId={own.sectionId}
+        courseOfSlot={(id) => local.data?.slots.find((s) => s.id === id)?.course_id ?? null}
+      />
+    ) : null;
+  };
+
+  return (
+    <>
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <h1 className="font-display text-display font-bold">{tr("tab.routine")}</h1>
+          {version ? (
+            <p className="font-body text-body text-text-muted">
+              {fill(tr("rt.versionLine"), {
+                semester: str(local.semester?.name),
+                v: localDigits(version.label, locale),
+              })}
+            </p>
+          ) : null}
+          {scheduled?.effective_from ? (
+            <p className="font-body text-small text-warning">
+              {fill(tr("rt.scheduled"), {
+                v: localDigits(scheduled.label, locale),
+                date: shortDate(scheduled.effective_from, locale),
+              })}
+            </p>
+          ) : null}
+          <FreshnessLabel />
+        </div>
+        <IconButton
+          icon="refresh"
+          label={tr("pwa.refresh")}
+          onClick={() => void refresh()}
+          className={syncing ? "animate-spin" : undefined}
+        />
+      </div>
+
+      <SegmentedControl<Mode>
+        options={[
+          { value: "daily", label: tr("rt.daily") },
+          { value: "weekly", label: tr("rt.weekly") },
+        ]}
+        value={mode}
+        onChange={setMode}
+      />
+
+      <div className="flex items-center gap-2">
+        <IconButton
+          icon="back"
+          label={tr("post.weekPrev")}
+          onClick={() => setDate(addDays(date, -7))}
+        />
+        <div className="min-w-0 flex-1">
+          <DateStrip
+            days={dates.map((d) => ({
+              key: d,
+              day: localDigits(Number(d.slice(8)), locale),
+              weekday: tr(`dayShort.${dayIndexOfDate(d)}` as MessageKey).toUpperCase(),
+              label: dateLine(d, locale, dayNames),
+            }))}
+            selected={date}
+            onSelect={setDate}
+          />
+        </div>
+        <IconButton
+          icon="chevronRight"
+          label={tr("post.weekNext")}
+          onClick={() => setDate(addDays(date, 7))}
+        />
+      </div>
+
+      {showing ? (
+        <p className="truncate font-body text-body text-text-muted">
+          {tr("rt.showing")} <span className="font-semibold text-text">{showing}</span>
+        </p>
+      ) : null}
+
+      {body()}
+    </>
+  );
+}

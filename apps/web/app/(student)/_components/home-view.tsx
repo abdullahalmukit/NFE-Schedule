@@ -1,0 +1,299 @@
+"use client";
+/**
+ * Home on the web (mockup 2, HOME-1): greeting, today, next class, the day's
+ * list, exams, deadlines and the version banner — computed from the local data
+ * exactly like the phone (`homeView`).
+ */
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  courseColorIndex,
+  dateLine,
+  dayIndexOfDate,
+  fill,
+  formatTime,
+  homeView,
+  localDigits,
+  localIsoDate,
+  localTime,
+  str,
+  versionBanner,
+  type AcademicEventRow,
+  type MessageKey,
+  type RoutineEntry,
+} from "@nfe/core";
+import {
+  Avatar,
+  Button,
+  Card,
+  ClassRow,
+  DateTile,
+  IconButton,
+  InfoBanner,
+  NextClassCard,
+  Pill,
+  SectionHeader,
+} from "@nfe/ui/web";
+import { kvGet, kvSet } from "@/lib/offline/db";
+import { useStudent } from "@/lib/offline/student-context";
+import { useMe, useRoutineData, useSettings } from "@/lib/offline/use-local";
+import { useNow } from "@/lib/offline/use-now";
+import { signOut } from "../../actions";
+import { FreshnessLabel } from "./freshness-label";
+import { InstallCard } from "./install-card";
+
+/** Closed version banner (RT-8), kept in this browser. */
+const BANNER_KV = "home.version_banner_closed";
+
+export function HomeView() {
+  const { stage, locale, tr, refresh, syncing } = useStudent();
+  const router = useRouter();
+  const setting = useSettings();
+  const local = useRoutineData();
+  const me = useMe();
+  const now = useNow();
+  const names = local.names;
+
+  const [closedBanner, setClosedBanner] = useState<string | null>(null);
+  useEffect(() => {
+    void kvGet<string>(BANNER_KV).then(setClosedBanner);
+  }, []);
+
+  const today = localIsoDate(now);
+  const week = setting("week");
+  const dayNames = locale === "bn" ? week.day_names_bn : week.day_names_en;
+  const dept = setting("department").code;
+  const own = local.own;
+  const myClass = own
+    ? [
+        names.section(own.sectionId),
+        own.labGroupId ? fill(tr("onb.labShort"), { g: names.labGroup(own.labGroupId) }) : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : null;
+
+  const view = useMemo(
+    () =>
+      local.data && own ? homeView(local.data, own, local.events, today, localTime(now)) : null,
+    [local.data, local.events, own, today, now],
+  );
+  const banner = local.data
+    ? versionBanner(
+        local.versions,
+        local.data.semesterId,
+        today,
+        now.getTime(),
+        setting("changed_badge_days"),
+        closedBanner,
+      )
+    : null;
+
+  const time = (v: string) => formatTime(v, "file", locale);
+  const entryMeta = (e: RoutineEntry) =>
+    [
+      e.status === "cancelled" ? tr("home.cancelled") : null,
+      names.courseCode(e.courseId),
+      names.teacherInitial(e.facultyId),
+      names.room(e.roomId),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
+  function events(kind: "exams" | "deadlines", rows: AcademicEventRow[]) {
+    if (!rows.length) return null;
+    return (
+      <section key={kind} className="flex flex-col gap-3">
+        <SectionHeader title={tr(`card.${kind}`)} />
+        <Card padding="md">
+          {rows.map((e, i) => {
+            const [, m, d] = e.date.split("-").map(Number);
+            const code = names.courseCode(e.course_id);
+            const pills: { label: string; tone?: "warning" | "neutral" }[] = [];
+            if (e.in_class_time) pills.push({ label: tr("home.inClassTime"), tone: "warning" });
+            else if (e.start_time) pills.push({ label: time(e.start_time) });
+            if (e.room_id) pills.push({ label: names.room(e.room_id) });
+            return (
+              <div
+                key={e.id}
+                className={`flex gap-4 py-3 ${i > 0 ? "border-t border-border" : ""}`}
+              >
+                <DateTile
+                  month={tr(`monthShort.${m}` as MessageKey).toUpperCase()}
+                  day={localDigits(String(d).padStart(2, "0"), locale)}
+                />
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <p className="line-clamp-2 font-body text-body font-semibold">{e.title}</p>
+                  <p className="truncate font-body text-small text-text-muted">
+                    {[code, e.course_id ? names.courseTitle(e.course_id) : ""]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  {pills.length ? (
+                    <div className="flex flex-wrap gap-2">
+                      {pills.map((p) => (
+                        <Pill key={p.label} label={p.label} tone={p.tone} size="sm" />
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
+        </Card>
+      </section>
+    );
+  }
+
+  const cards: Record<string, () => ReactNode> = {
+    next_class: () => {
+      if (!view) return null;
+      const n = view.next;
+      if (!n) {
+        return (
+          <Card key="next_class">
+            <p className="font-body text-body text-text-muted">{tr("home.noUpcoming")}</p>
+          </Card>
+        );
+      }
+      const when =
+        n.when === "later"
+          ? (dayNames[dayIndexOfDate(n.date)] ?? "")
+          : tr(`home.when.${n.when}` as MessageKey);
+      const course = names.course(n.entry.courseId);
+      const type = str(course?.type);
+      return (
+        <NextClassCard
+          key="next_class"
+          caption={`${tr("home.nextClass")} · ${when}`}
+          title={names.courseTitle(n.entry.courseId)}
+          subtitle={[str(course?.code), type ? tr(`course.type.${type}` as MessageKey) : null]
+            .filter(Boolean)
+            .join(" · ")}
+          time={`${time(n.entry.start)} – ${time(n.entry.end)}`}
+          initial={names.teacherInitial(n.entry.facultyId)}
+          room={names.room(n.entry.roomId)}
+        />
+      );
+    },
+    today: () => {
+      const list = view?.list;
+      if (!list || !list.entries.length) return null;
+      return (
+        <section key="today" className="flex flex-col gap-3">
+          <SectionHeader
+            title={dateLine(list.date, locale, dayNames)}
+            actionLabel={tr("home.fullWeek")}
+            onAction={() => router.push(`/routine?view=weekly&date=${list.date}`)}
+          />
+          <Card padding="md">
+            {list.entries.map((e, i) => (
+              <div key={e.key} className={i > 0 ? "border-t border-border" : undefined}>
+                <ClassRow
+                  time={time(e.start)}
+                  title={names.courseTitle(e.courseId)}
+                  meta={entryMeta(e)}
+                  colorIndex={courseColorIndex(names.courseCode(e.courseId))}
+                />
+              </div>
+            ))}
+          </Card>
+        </section>
+      );
+    },
+    exams: () => events("exams", view?.exams ?? []),
+    deadlines: () => events("deadlines", view?.deadlines ?? []),
+    version_banner: () => {
+      if (!banner || !myClass) return null;
+      return (
+        <InfoBanner
+          key="version_banner"
+          icon="refresh"
+          variant="outlined"
+          title={fill(tr("home.versionLive"), { v: localDigits(str(banner.label), locale) })}
+          body={fill(tr("home.versionBody"), {
+            semester: str(local.semester?.name),
+            section: myClass.split(" · ")[0]!,
+          })}
+          onClick={() => {
+            // "What changed" comes to the web with web-student-pages; until then the routine.
+            setClosedBanner(banner.id);
+            void kvSet(BANNER_KV, banner.id);
+            router.push("/routine");
+          }}
+        />
+      );
+    },
+  };
+
+  const off = view?.today.off;
+  const headline = view?.hasClassesToday
+    ? tr("home.today")
+    : (off?.title ?? tr("home.noClassesToday"));
+  const name = me?.full_name || (stage === "guest" ? tr("home.guestName") : (me?.email ?? ""));
+  const subtitle = [dept, myClass].filter(Boolean).join(" · ");
+
+  return (
+    <>
+      <div className="flex items-center gap-3">
+        <Avatar size={48} label={name} />
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate font-body text-heading font-semibold">{name}</h1>
+          {subtitle ? (
+            <p className="truncate font-body text-small text-text-muted">{subtitle}</p>
+          ) : null}
+        </div>
+        <IconButton
+          icon="refresh"
+          label={tr("pwa.refresh")}
+          onClick={() => void refresh()}
+          className={syncing ? "animate-spin" : undefined}
+        />
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <p className="font-body text-body text-text-muted">{dateLine(today, locale, dayNames)}</p>
+        {view ? <h2 className="font-display text-display font-bold">{headline}</h2> : null}
+        <FreshnessLabel />
+      </div>
+
+      {stage === "pending" ? (
+        <Link href="/pending">
+          <InfoBanner icon="alert" tone="warning" title={tr("home.pending")} />
+        </Link>
+      ) : null}
+
+      {local.loaded && !local.data ? (
+        <Card>
+          <p className="font-body text-body text-text-muted">{tr("rt.noSemester")}</p>
+        </Card>
+      ) : null}
+
+      {view ? setting("home.cards").map((card) => cards[card]?.()) : null}
+
+      <InstallCard />
+
+      {stage === "guest" ? (
+        <div className="flex flex-col gap-3">
+          <p className="font-body text-small text-text-muted">{tr("home.guest")}</p>
+          <Link
+            href="/sign-in"
+            className="inline-flex h-14 w-full items-center justify-center rounded-button bg-accent px-5 font-body text-body font-semibold text-on-accent hover:opacity-90"
+          >
+            {tr("home.signIn")}
+          </Link>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <p className="font-body text-small text-text-muted">
+            {fill(tr("home.signedInAs"), { email: me?.email ?? "" })}
+          </p>
+          <form action={signOut}>
+            <Button label={tr("auth.signOut")} variant="secondary" type="submit" />
+          </form>
+        </div>
+      )}
+    </>
+  );
+}
