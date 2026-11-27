@@ -151,6 +151,8 @@ One Supabase cloud project for the pilot (create a second "staging" project late
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Vercel (public key also as `NEXT_PUBLIC_VAPID_PUBLIC_KEY`), Edge Function secrets (private) | Web Push |
 | `PUSH_DISPATCH_SECRET` | Edge Function secret + Vault | trigger → function auth |
 | `EXPO_ACCESS_TOKEN` | Edge Function secret | optional, for Expo push security |
+| `NEXT_PUBLIC_SENTRY_DSN` / `EXPO_PUBLIC_SENTRY_DSN` | Vercel / EAS env | error tracking (Sentry); empty = nothing sent. Options shared in `packages/core/src/monitoring/error-tracking.ts` (no personal data, no tracing) |
+| `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | Vercel / EAS secrets | optional: source map upload; without them `withSentryConfig` and the Expo plugin are not used |
 
 See `.env.example`.
 
@@ -160,7 +162,7 @@ See `.env.example`.
 2. Supabase Auth: enable Google provider (client IDs from Google Cloud Console); keep "Allow new users to sign up" on (registration is controlled by the hook and `auth.signup`, not by this switch); enable the Email provider with OTP only if the admin will use email codes; add redirect URLs (Vercel domain, `nfeschedule://` app scheme); Hooks → Before User Created → `public.hook_before_user_created`.
 3. Set `app_settings.auth.main_admin_email` to the owner's email (SQL editor or first-run screen), then sign in.
 4. Edge Function: push the migration, then `supabase functions deploy push-dispatch --no-verify-jwt --use-api`; `supabase secrets set PUSH_DISPATCH_SECRET=<random> VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=mailto:<department email>` (`EXPO_ACCESS_TOKEN` optional); in the SQL editor: `select vault.create_secret('https://<ref>.supabase.co/functions/v1/push-dispatch', 'push_dispatch_url'); select vault.create_secret('<same random>', 'push_dispatch_secret');`.
-5. Vercel: import the repo, root `apps/web`, set env vars, add cron `0 0 * * *` → `/api/cron/daily` in `vercel.json`.
+5. Vercel: import the repo, root `apps/web`, set env vars; the cron `0 0 * * *` → `/api/cron/daily` is already in `apps/web/vercel.json` (the route accepts only `Authorization: Bearer <CRON_SECRET>`). Full pilot steps: `docs/guides/pilot-launch.md`.
 6. Expo: `eas init`, `eas build -p android --profile preview` for the pilot APK. Push on Android needs Firebase: add an Android app `com.diu.nfeschedule` in a Firebase project, download `google-services.json` and give it to EAS as the file variable `GOOGLE_SERVICES_JSON` (or put it in `apps/mobile/`, git-ignored); upload the FCM V1 service-account key with `eas credentials`.
 
 ## 7. Design decisions

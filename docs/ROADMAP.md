@@ -58,7 +58,7 @@ Status legend: ☐ to do · ◐ in progress · ☑ done (update this file in the
 
 | Branch | Delivers |
 |---|---|
-| ☐ `pilot-readiness` | Error tracking (Sentry free tier), admin guide and CR guide in `docs/guides/` (Bangla + English), seed of real faculty / course data from the department, preview APK build, Vercel production deploy, daily cron. **Requires `app-updates` done first: the first APK given to students must include OTA updates** (`APP_UPDATES.md` §1) |
+| ◐ `pilot-readiness` | Error tracking (Sentry free tier), admin guide and CR guide in `docs/guides/` (Bangla + English), seed of real faculty / course data from the department, preview APK build, Vercel production deploy, daily cron. **Requires `app-updates` done first: the first APK given to students must include OTA updates** (`APP_UPDATES.md` §1) — code done: Sentry on web (browser, server, global error page) and phone, off without a DSN, no personal data; `/api/cron/daily` + `apps/web/vercel.json`; guides and the checklist `docs/guides/pilot-launch.md`. Owner still to do: Sentry projects and DSNs, Vercel production deploy, preview APK, real data through the admin panel. Users page A-13 (approve pending accounts) has no branch yet, so auto registration must stay on |
 | ☐ `pilot-fixes-*` | One branch per fix found during the pilot (e.g. `pilot-fixes-room-chip`) |
 
 **Gate 3:** pilot batch confirms reliability (adoption, accuracy, fewer queries, survey — proposal 12.4).
