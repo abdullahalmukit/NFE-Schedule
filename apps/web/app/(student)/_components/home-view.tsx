@@ -217,10 +217,10 @@ export function HomeView() {
             section: myClass.split(" · ")[0]!,
           })}
           onClick={() => {
-            // "What changed" comes to the web with web-student-pages; until then the routine.
+            // RT-8: opens "What changed" and is not shown again for that version.
             setClosedBanner(banner.id);
             void kvSet(BANNER_KV, banner.id);
-            router.push("/routine");
+            router.push(`/changes?version=${banner.id}`);
           }}
         />
       );
