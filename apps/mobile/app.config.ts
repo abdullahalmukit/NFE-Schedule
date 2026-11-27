@@ -12,6 +12,14 @@ const config: ExpoConfig = {
   userInterfaceStyle: "automatic",
   icon: "./assets/icon.png",
   backgroundColor: tokens.color.dark.bg,
+  // Over-the-air updates (UPD-1): an update only reaches builds with the same
+  // native code; the channel comes from the eas.json build profile.
+  runtimeVersion: { policy: "fingerprint" },
+  updates: {
+    url: "https://u.expo.dev/604a8cd8-ba14-43c5-9516-624aa13b1673",
+    checkAutomatically: "ON_LOAD",
+    fallbackToCacheTimeout: 0,
+  },
   // Final application ID (UPD-3); must never change — see docs/APP_UPDATES.md §3.
   android: {
     package: "com.diu.nfeschedule",
@@ -38,6 +46,8 @@ const config: ExpoConfig = {
     "expo-background-task",
     // Push notifications (push-notifications, NT-2).
     "expo-notifications",
+    // Over-the-air updates (app-updates, UPD-1).
+    "expo-updates",
     [
       "expo-splash-screen",
       {
