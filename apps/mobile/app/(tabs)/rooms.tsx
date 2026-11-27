@@ -154,7 +154,7 @@ export default function RoomsTab() {
     if (!local.data || !hasVersion || !slot) {
       return (
         <Card>
-          <Text color="textMuted">{tr("rt.noVersion")}</Text>
+          <Text color="textMuted">{tr(local.data ? "rt.noVersion" : "rt.noSemester")}</Text>
         </Card>
       );
     }

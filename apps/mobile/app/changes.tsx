@@ -100,7 +100,7 @@ export default function ChangesScreen() {
     if (!current) {
       return (
         <Card>
-          <Text color="textMuted">{tr("rt.noVersion")}</Text>
+          <Text color="textMuted">{tr(local.data ? "rt.noVersion" : "rt.noSemester")}</Text>
         </Card>
       );
     }

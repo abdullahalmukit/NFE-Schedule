@@ -1217,6 +1217,7 @@ export const bn: Record<MessageKey, string> = {
   "rt.off.exam_week": "পরীক্ষার সপ্তাহ",
   "rt.off.special": "বিশেষ দিন",
   "rt.noVersion": "এই সেমিস্টারের রুটিন এখনো প্রকাশ হয়নি।",
+  "rt.noSemester": "এখনো কোনো সেমিস্টার চালু নেই। বিভাগ সেমিস্টার চালু করলে রুটিন দেখা যাবে।",
   "rt.pickSection": "রুটিন দেখতে একটি সেকশন বেছে নিন।",
   "rt.pickSectionButton": "সেকশন বেছে নিন",
   "rt.roomChanged": "রুম বদলেছে → {room}",

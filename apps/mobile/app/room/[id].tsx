@@ -160,7 +160,7 @@ export default function RoomScreen() {
               </View>
             ) : (
               <Card>
-                <Text color="textMuted">{tr("rt.noVersion")}</Text>
+                <Text color="textMuted">{tr(local.data ? "rt.noVersion" : "rt.noSemester")}</Text>
               </Card>
             )}
           </View>

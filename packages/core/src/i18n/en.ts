@@ -1229,6 +1229,7 @@ export const en = {
   "rt.off.exam_week": "Exam week",
   "rt.off.special": "Special day",
   "rt.noVersion": "The routine for this semester is not published yet.",
+  "rt.noSemester": "No semester is active yet. The routine will appear once the department starts one.",
   "rt.pickSection": "Choose a section to see its routine.",
   "rt.pickSectionButton": "Choose section",
   "rt.roomChanged": "Room changed → {room}",

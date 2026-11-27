@@ -170,7 +170,7 @@ export default function RoutineTab() {
     if (!local.data || !days.some((d) => d.versionId || d.off)) {
       return (
         <Card>
-          <Text color="textMuted">{tr("rt.noVersion")}</Text>
+          <Text color="textMuted">{tr(local.data ? "rt.noVersion" : "rt.noSemester")}</Text>
         </Card>
       );
     }
