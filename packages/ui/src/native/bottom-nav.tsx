@@ -53,7 +53,8 @@ export function BottomNav<T extends string>({
               style={{
                 paddingHorizontal: 16,
                 paddingVertical: 4,
-                borderRadius: 999,
+                borderRadius: 14,
+                overflow: "hidden",
                 backgroundColor: active ? t.color.accentSoft : "transparent",
               }}
             >

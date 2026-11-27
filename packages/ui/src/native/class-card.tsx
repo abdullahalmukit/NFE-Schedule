@@ -26,18 +26,29 @@ export interface ClassCardProps {
   onRoom?: () => void;
 }
 
-const DOTS = Array.from({ length: 24 }, (_, i) => i);
+const DOTS = Array.from({ length: 40 }, (_, i) => i);
 
-/** Dotted line between the start and end time, clipped to the card height. */
+/**
+ * Dotted line between the start and end time. The dots are placed absolutely,
+ * so they fill the height the card gives the rail and never stretch the card.
+ */
 function DottedLine({ color }: { color: string }) {
   return (
-    <View style={{ flex: 1, alignItems: "center", overflow: "hidden", paddingVertical: 4 }}>
-      {DOTS.map((i) => (
-        <View
-          key={i}
-          style={{ width: 3, height: 3, borderRadius: 2, backgroundColor: color, marginBottom: 4 }}
-        />
-      ))}
+    <View style={{ flex: 1, width: 3, minHeight: 8, marginVertical: 4, overflow: "hidden" }}>
+      <View style={{ position: "absolute", top: 0, left: 0 }}>
+        {DOTS.map((i) => (
+          <View
+            key={i}
+            style={{
+              width: 3,
+              height: 3,
+              borderRadius: 2,
+              backgroundColor: color,
+              marginBottom: 4,
+            }}
+          />
+        ))}
+      </View>
     </View>
   );
 }
