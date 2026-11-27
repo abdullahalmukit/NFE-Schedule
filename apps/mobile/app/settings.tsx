@@ -1,4 +1,3 @@
-import Constants from "expo-constants";
 import { Link, router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, ScrollView, View } from "react-native";
@@ -29,14 +28,15 @@ import { localDataBytes, resetData } from "../src/sync/db";
 import { emitChange } from "../src/sync/events";
 import { FreshnessLabel } from "../src/sync/freshness-label";
 import { useSync } from "../src/sync/sync-provider";
+import { useAppUpdates } from "../src/updates/updates-provider";
 
 const THEMES: ThemePreference[] = ["system", "dark", "light"];
 const LOCALES: Locale[] = ["en", "bn"];
 
 /**
  * N-14 Settings (ME-7, ME-8): theme, language, offline data (size and
- * "Re-download"), version, account. Reminders, calendar export and "Check
- * for updates" arrive with their branches.
+ * "Re-download"), version with "Check for updates" (UPD-1, UPD-2), account.
+ * Reminders and calendar export arrive with their branches.
  */
 export default function SettingsScreen() {
   const auth = useAuth();
@@ -44,6 +44,7 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const sync = useSync();
   const pref = useThemePref();
+  const updates = useAppUpdates();
   const locale = auth.locale;
   const tr = (key: MessageKey) => t(locale, key);
   const [bytes, setBytes] = useState<number | null>(null);
@@ -82,7 +83,8 @@ export default function SettingsScreen() {
     ]);
 
   const soon = () => Alert.alert(tr("me.soon"), tr("me.soonBody"));
-  const version = Constants.expoConfig?.version ?? "";
+  const { versionName, code } = updates.build;
+  const version = code ? `${versionName} (${code})` : versionName;
 
   return (
     <ScrollView
@@ -167,8 +169,8 @@ export default function SettingsScreen() {
       <SettingsGroup title={tr("st.about").toUpperCase()}>
         <SettingsRow
           title={fill(tr("st.version"), { v: localDigits(version, locale) })}
-          subtitle={tr("st.updates")}
-          onPress={soon}
+          subtitle={updates.checking ? tr("upd.checking") : tr("st.updates")}
+          onPress={() => void updates.checkNow()}
           last
         />
       </SettingsGroup>
