@@ -24,7 +24,7 @@ export interface ClassCardProps {
 }
 
 const CHIP =
-  "inline-flex h-7 min-w-11 items-center gap-1 rounded-full bg-black/18 px-2.5 font-body text-[12px] font-semibold hover:bg-black/28";
+  "inline-flex h-7 min-w-11 items-center gap-1 rounded-full px-2.5 font-body text-[12px] font-semibold hover:opacity-85";
 
 /** Routine daily card: time rail (start · dotted line · end) and a gradient course card. */
 export function ClassCard(props: ClassCardProps) {
@@ -74,6 +74,7 @@ export function ClassCard(props: ClassCardProps) {
             aria-label={props.teacherLabel}
             onClick={props.onTeacher}
             className={CHIP}
+            style={{ background: c.chip }}
           >
             <Icon name="user" size={13} />
             {props.teacher}
@@ -83,6 +84,7 @@ export function ClassCard(props: ClassCardProps) {
             aria-label={props.roomLabel}
             onClick={props.onRoom}
             className={CHIP}
+            style={{ background: c.chip }}
           >
             <Icon name="pin" size={13} />
             {props.room}

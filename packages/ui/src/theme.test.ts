@@ -36,9 +36,9 @@ describe("theme", () => {
   });
 
   it("wraps course colours", () => {
-    expect(COURSE_TONE_COUNT).toBe(8);
-    expect(courseTone("dark", 9)).toEqual(courseTone("dark", 1));
-    expect(courseTone("dark", -1)).toEqual(courseTone("dark", 7));
+    expect(COURSE_TONE_COUNT).toBe(6);
+    expect(courseTone("dark", 7)).toEqual(courseTone("dark", 1));
+    expect(courseTone("dark", -1)).toEqual(courseTone("dark", 5));
   });
 
   // NF-6 / DESIGN_SYSTEM §8: contrast AA in both themes.
@@ -69,6 +69,16 @@ describe("theme", () => {
       }
     });
   }
+});
+
+describe("course palette", () => {
+  it("has six different colours, the same in both themes", () => {
+    const fills = Array.from({ length: COURSE_TONE_COUNT }, (_, i) => courseTone("dark", i).fill);
+    expect(new Set(fills).size).toBe(6);
+    expect(fills).toEqual(
+      Array.from({ length: COURSE_TONE_COUNT }, (_, i) => courseTone("light", i).fill),
+    );
+  });
 });
 
 describe("gradients", () => {

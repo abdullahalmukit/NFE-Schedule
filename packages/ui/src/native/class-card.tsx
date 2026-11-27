@@ -132,6 +132,7 @@ export function ClassCard(p: ClassCardProps) {
             label={p.teacher}
             accessibilityLabel={p.teacherLabel}
             color={c.onFill}
+            background={c.chip}
             onPress={p.onTeacher}
           />
           <ClassChip
@@ -139,6 +140,7 @@ export function ClassCard(p: ClassCardProps) {
             label={p.room}
             accessibilityLabel={p.roomLabel}
             color={c.onFill}
+            background={c.chip}
             onPress={p.onRoom}
           />
         </View>

@@ -16,6 +16,7 @@ export function courseVars(index: number) {
   return {
     fill: `var(--nfe-course-${i}-fill)`,
     fill2: `var(--nfe-course-${i}-fill-2)`,
+    chip: `var(--nfe-course-${i}-chip)`,
     gradient: `linear-gradient(135deg, var(--nfe-course-${i}-fill), var(--nfe-course-${i}-fill-2))`,
     onFill: `var(--nfe-course-${i}-on-fill)`,
     tint: `var(--nfe-course-${i}-tint)`,

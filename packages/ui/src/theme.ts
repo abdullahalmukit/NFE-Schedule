@@ -1,4 +1,4 @@
-import { mix } from "./color";
+import { contrastRatio, mix } from "./color";
 import { tokens } from "./tokens";
 
 export type ThemeName = "dark" | "light";
@@ -20,6 +20,8 @@ export interface CourseTone {
   /** Tinted tile on a surface (home time tile). */
   tint: string;
   onTint: string;
+  /** Background of the teacher / room chips on the card. */
+  chip: string;
 }
 
 const colors: Record<ThemeName, ThemeColors> = {
@@ -27,32 +29,43 @@ const colors: Record<ThemeName, ThemeColors> = {
   light: tokens.color.light,
 };
 
-export const COURSE_TONE_COUNT = tokens.color.coursePalette.dark.length;
+const coursePalette = tokens.color.coursePalette;
+export const COURSE_TONE_COUNT = coursePalette.colors.length;
 
-/** Colours for course `index` (wraps around the palette). */
+/**
+ * Colours for course `index` (wraps around the palette). The card is the
+ * palette colour (same in both themes) shading into a deeper or lighter tone
+ * of itself; its text is white or dark ink, whichever contrasts more.
+ */
 export function courseTone(theme: ThemeName, index: number): CourseTone {
   const n = COURSE_TONE_COUNT;
   const i = ((Math.trunc(index) % n) + n) % n;
-  const next = (i + 1) % n;
-  const palette = tokens.color.coursePalette;
-  const dark = palette.dark[i] ?? palette.dark[0];
-  const light = palette.light[i] ?? palette.light[0];
+  const fill = coursePalette.colors[i] ?? coursePalette.colors[0];
+  const white = coursePalette.inkLight;
+  const ink = coursePalette.inkDark;
+  const lightText = contrastRatio(white, fill) >= contrastRatio(ink, fill);
+  const onFill = lightText ? white : ink;
+  // Shade away from the text colour, so the second stop reads even better.
+  const fill2 = mix(fill, lightText ? "#000000" : "#FFFFFF", 0.2);
+  const chip = lightText ? "rgba(0,0,0,0.18)" : "rgba(255,255,255,0.4)";
   const c = colors[theme];
   if (theme === "dark") {
     return {
-      fill: dark,
-      fill2: mix(dark, palette.dark[next] ?? dark, 0.45),
-      onFill: c.text,
-      tint: mix(dark, c.surface, 0.45),
-      onTint: mix(dark, "#FFFFFF", 0.6),
+      fill,
+      fill2,
+      onFill,
+      chip,
+      tint: mix(fill, c.surface, 0.6),
+      onTint: mix(fill, "#FFFFFF", 0.55),
     };
   }
   return {
-    fill: light,
-    fill2: mix(light, palette.light[next] ?? light, 0.55),
-    onFill: c.text,
-    tint: light,
-    onTint: mix(dark, "#000000", 0.25),
+    fill,
+    fill2,
+    onFill,
+    chip,
+    tint: mix(fill, "#FFFFFF", 0.82),
+    onTint: mix(fill, "#000000", 0.45),
   };
 }
 

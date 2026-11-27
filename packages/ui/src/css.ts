@@ -23,6 +23,7 @@ function themeVars(theme: ThemeName, indent: string): string {
     lines.push(
       `${indent}--nfe-course-${i}-fill: ${t.fill};`,
       `${indent}--nfe-course-${i}-fill-2: ${t.fill2};`,
+      `${indent}--nfe-course-${i}-chip: ${t.chip};`,
       `${indent}--nfe-course-${i}-on-fill: ${t.onFill};`,
       `${indent}--nfe-course-${i}-tint: ${t.tint};`,
       `${indent}--nfe-course-${i}-on-tint: ${t.onTint};`,

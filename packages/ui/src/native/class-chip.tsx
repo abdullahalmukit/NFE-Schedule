@@ -8,11 +8,20 @@ export interface ClassChipProps {
   label: string;
   accessibilityLabel?: string;
   color: string;
+  /** Chip background (depends on the card colour). */
+  background?: string;
   onPress?: () => void;
 }
 
 /** Teacher / room chip inside a class card (tappable, RT-11). */
-export function ClassChip({ icon, label, accessibilityLabel, color, onPress }: ClassChipProps) {
+export function ClassChip({
+  icon,
+  label,
+  accessibilityLabel,
+  color,
+  background = "rgba(0,0,0,0.18)",
+  onPress,
+}: ClassChipProps) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -26,7 +35,7 @@ export function ClassChip({ icon, label, accessibilityLabel, color, onPress }: C
         minWidth: 44,
         paddingHorizontal: 10,
         borderRadius: 999,
-        backgroundColor: "rgba(0,0,0,0.18)",
+        backgroundColor: background,
       }}
       hitSlop={6}
     >
