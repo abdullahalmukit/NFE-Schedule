@@ -10,6 +10,7 @@ import {
   getTheme,
   GRADIENT_NAMES,
   gradientStops,
+  ON_GRADIENT,
   resolveThemeName,
   toneColors,
   type ThemeName,
@@ -75,7 +76,7 @@ describe("gradients", () => {
     expect(GRADIENT_NAMES.length).toBeGreaterThan(3);
     for (const g of GRADIENT_NAMES) {
       for (const stop of gradientStops(g)) {
-        expect(contrastRatio("#FFFFFF", stop), `${g} ${stop}`).toBeGreaterThanOrEqual(AA);
+        expect(contrastRatio(ON_GRADIENT, stop), `${g} ${stop}`).toBeGreaterThanOrEqual(AA);
       }
     }
   });

@@ -1,30 +1,40 @@
 import { router } from "expo-router";
-import { useState } from "react";
-import { Alert, Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { crApplyRules, featureOn, fill, localDigits, t, type MessageKey } from "@nfe/core";
 import {
-  Avatar,
+  classParts,
+  crApplyRules,
+  featureOn,
+  fill,
+  localDigits,
+  t,
+  type MessageKey,
+} from "@nfe/core";
+import {
   Button,
   Card,
-  MenuTile,
+  ProfileCard,
+  Rise,
+  SectionHeader,
   SettingsGroup,
   SettingsRow,
   Text,
   useTheme,
 } from "@nfe/ui/native";
-import { CrContactSheet } from "../../src/academics/cr-contact-sheet";
+import { ON_GRADIENT } from "@nfe/ui";
+import { DeveloperCard } from "../../src/about/developer-card";
 import { useAuth } from "../../src/auth/auth-provider";
+import { QuickAccess } from "../../src/home/quick-access";
 import { useReminderChoice } from "../../src/reminders/use-reminder-choice";
 import { useRoutineData } from "../../src/routine/use-routine-data";
 import { useSettings } from "../../src/settings/use-settings";
 
 /**
- * Screen 7 — Menu: profile card (Edit → name), tiles (faculty directory, CR
- * list, notes, attendance), "My schedule" (extra courses N-10, change class,
- * calendar), reminders and Settings (N-14), then Apply as CR, My CR sections,
- * language, theme, about. Calendar and reminders open Settings, where they
- * are set (NT-4, ME-4).
+ * Screen 7 — Menu: profile card (photo, department, batch, View profile),
+ * Quick access, then every entry grouped — Academic (extra courses N-10,
+ * change class, calendar, Apply as CR, My CR sections), Preferences
+ * (notifications, reminders, settings N-14, language, theme), More (all CRs,
+ * search, about & updates) — and About us (developer) at the bottom.
  */
 export default function MenuTab() {
   const auth = useAuth();
@@ -33,7 +43,6 @@ export default function MenuTab() {
   const setting = useSettings();
   const reminders = useReminderChoice();
   const local = useRoutineData();
-  const [crsOpen, setCrsOpen] = useState(false);
   const locale = auth.locale;
   const tr = (key: MessageKey) => t(locale, key);
   const n = local.names;
@@ -53,98 +62,66 @@ export default function MenuTab() {
         .filter(Boolean)
         .join(" · ")
     : "";
-  const ownCrs = own ? local.sectionCrs.filter((c) => c.section_id === own.sectionId) : [];
+  const parts = classParts(n, own);
+  const batchLine = parts
+    ? [
+        parts.batch
+          ? fill(tr("home.batchSection"), { b: parts.batch, s: parts.section })
+          : parts.section,
+        parts.lab ? fill(tr("home.lab"), { g: parts.lab }) : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
   const myCrSections = profile
     ? local.sectionCrs.filter((c) => c.user_id === auth.session?.user.id)
     : [];
   const extraCount = local.extra.length;
+  const name = guest
+    ? tr("home.guestName")
+    : profile?.full_name || (profile?.email ?? tr("home.guestName"));
 
   return (
     <ScrollView
       style={{ backgroundColor: theme.color.bg }}
       contentContainerStyle={{
-        gap: 20,
-        padding: theme.layout.screenPadding,
+        gap: 18,
+        padding: 16,
         paddingTop: insets.top + 16,
         paddingBottom: 24,
       }}
     >
-      <Card>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
-          <Avatar size={64} label={profile?.full_name ?? undefined} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text variant="heading" numberOfLines={1} header>
-              {guest
-                ? tr("home.guestName")
-                : profile?.full_name || (profile?.email ?? tr("home.guestName"))}
-            </Text>
-            <Text color="textMuted" numberOfLines={1}>
-              {locale === "bn" ? home.name_bn : home.name_en}
-            </Text>
-            {classLine ? (
-              <Text variant="bodyStrong" color="accent" numberOfLines={1}>
-                {classLine}
+      <Rise>
+        <ProfileCard
+          name={name}
+          imageUrl={profile?.avatar_url ?? undefined}
+          lines={[locale === "bn" ? home.name_bn : home.name_en, batchLine]}
+          actionLabel={profile ? tr("me.viewProfile") : undefined}
+          onAction={() => router.push("/profile")}
+        >
+          {guest ? (
+            <View style={{ gap: 12, marginTop: 14 }}>
+              <Text variant="small" rawColor={ON_GRADIENT}>
+                {tr("home.guest")}
               </Text>
-            ) : null}
-          </View>
-          {profile ? (
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={12}
-              onPress={() => router.push("/profile")}
-            >
-              <Text variant="bodyStrong" color="accent">
-                {tr("me.edit")}
-              </Text>
-            </Pressable>
+              <Button label={tr("home.signIn")} onPress={() => void auth.leaveGuest()} />
+            </View>
           ) : null}
-        </View>
-        {guest ? (
-          <View style={{ gap: 12, marginTop: 16 }}>
-            <Text variant="small" color="textMuted">
-              {tr("home.guest")}
-            </Text>
-            <Button label={tr("home.signIn")} onPress={() => void auth.leaveGuest()} />
-          </View>
-        ) : null}
-      </Card>
+        </ProfileCard>
+      </Rise>
 
-      <View style={{ gap: 12 }}>
-        <View style={{ flexDirection: "row", gap: 12 }}>
-          <MenuTile
-            icon="contact"
-            label={tr("dir.title")}
-            tone="warning"
-            onPress={() => router.push("/faculty")}
-          />
-          <MenuTile
-            icon="users"
-            label={tr("me.crList")}
-            tone="accent"
-            onPress={() =>
-              own && ownCrs.length ? setCrsOpen(true) : Alert.alert(tr("me.crList"), tr("me.noCrs"))
-            }
-          />
-        </View>
-        <View style={{ flexDirection: "row", gap: 12 }}>
-          <MenuTile
-            icon="notes"
-            label={tr("me.notes")}
-            tone="purple"
-            onPress={() => router.push("/notes")}
-          />
-          <MenuTile
-            icon="check"
-            label={tr("me.attendance")}
-            tone="info"
-            onPress={() => router.push("/attendance")}
-          />
-        </View>
-      </View>
+      <Rise delay={60} style={{ gap: 10 }}>
+        <SectionHeader title={tr("me.quickAccess")} />
+        <Card>
+          <QuickAccess locale={locale} />
+        </Card>
+      </Rise>
 
-      <SettingsGroup title={tr("me.mySchedule").toUpperCase()}>
+      <SettingsGroup title={tr("me.academic").toUpperCase()}>
         {student ? (
           <SettingsRow
+            icon="plus"
+            tone="purple"
             title={tr("me.extra")}
             subtitle={
               extraCount
@@ -156,27 +133,66 @@ export default function MenuTab() {
         ) : null}
         {student ? (
           <SettingsRow
+            icon="users"
+            tone="info"
             title={tr("me.change")}
             subtitle={classLine ? fill(tr("me.changeSub"), { class: classLine }) : tr("me.noClass")}
             onPress={() => router.push("/choose-class?change=1")}
           />
         ) : (
           <SettingsRow
+            icon="users"
+            tone="info"
             title={tr("rt.pickSectionButton")}
             subtitle={tr("rt.pickSection")}
             onPress={() => router.push("/choose-class?view=1")}
           />
         )}
         <SettingsRow
+          icon="calendar"
+          tone="accent"
           title={tr("me.calendar")}
           subtitle={tr("ics.export")}
           onPress={() => router.push("/settings")}
-          last
+          last={!canApply && !myCrSections.length}
         />
+        {canApply ? (
+          <SettingsRow
+            icon="sparkles"
+            tone="warning"
+            title={tr("cra.title")}
+            onPress={() => router.push("/apply-cr")}
+            last={!myCrSections.length}
+          />
+        ) : null}
+        {myCrSections.length ? (
+          <SettingsRow
+            icon="sparkles"
+            tone="warning"
+            title={tr("me.myCr")}
+            subtitle={myCrSections.map((c) => n.section(c.section_id)).join(", ")}
+            onPress={() =>
+              router.navigate({
+                pathname: "/routine",
+                params: { section: myCrSections[0]!.section_id, lab: "" },
+              })
+            }
+            last
+          />
+        ) : null}
       </SettingsGroup>
 
-      <SettingsGroup>
+      <SettingsGroup title={tr("me.preferences").toUpperCase()}>
         <SettingsRow
+          icon="bell"
+          tone="danger"
+          title={tr("me.notifications")}
+          subtitle={tr("me.notificationsSub")}
+          onPress={() => router.push("/notifications")}
+        />
+        <SettingsRow
+          icon="clock"
+          tone="warning"
           title={tr("me.reminders")}
           subtitle={
             reminders.minutes > 0
@@ -186,44 +202,53 @@ export default function MenuTab() {
           onPress={() => router.push("/settings")}
         />
         <SettingsRow
+          icon="settings"
+          tone="neutral"
           title={tr("me.settings")}
           subtitle={tr("me.settingsSub")}
+          onPress={() => router.push("/settings")}
+        />
+        <SettingsRow
+          icon="globe"
+          tone="info"
+          title={tr("me.language")}
+          subtitle={tr(locale === "bn" ? "st.lang.bn" : "st.lang.en")}
+          onPress={() => router.push("/settings")}
+        />
+        <SettingsRow
+          icon="sparkles"
+          tone="purple"
+          title={tr("me.theme")}
           onPress={() => router.push("/settings")}
           last
         />
       </SettingsGroup>
 
       <SettingsGroup title={tr("me.more").toUpperCase()}>
-        {canApply ? (
-          <SettingsRow title={tr("cra.title")} onPress={() => router.push("/apply-cr")} />
-        ) : null}
-        {myCrSections.length ? (
-          <SettingsRow
-            title={tr("me.myCr")}
-            subtitle={myCrSections.map((c) => n.section(c.section_id)).join(", ")}
-            onPress={() =>
-              router.navigate({
-                pathname: "/routine",
-                params: { section: myCrSections[0]!.section_id, lab: "" },
-              })
-            }
-          />
-        ) : null}
         <SettingsRow
-          title={tr("me.language")}
-          subtitle={tr(locale === "bn" ? "st.lang.bn" : "st.lang.en")}
-          onPress={() => router.push("/settings")}
+          icon="users"
+          tone="accent"
+          title={tr("crl.title")}
+          subtitle={tr("crl.sub")}
+          onPress={() => router.push("/crs")}
         />
-        <SettingsRow title={tr("me.theme")} onPress={() => router.push("/settings")} />
-        <SettingsRow title={tr("me.about")} onPress={() => router.push("/settings")} last />
+        <SettingsRow
+          icon="search"
+          tone="info"
+          title={tr("me.search")}
+          subtitle={tr("me.searchSub")}
+          onPress={() => router.push("/search")}
+        />
+        <SettingsRow
+          icon="info"
+          tone="neutral"
+          title={tr("me.about")}
+          onPress={() => router.push("/settings")}
+          last
+        />
       </SettingsGroup>
 
-      <CrContactSheet
-        crs={ownCrs}
-        visible={crsOpen}
-        locale={locale}
-        onClose={() => setCrsOpen(false)}
-      />
+      <DeveloperCard locale={locale} />
     </ScrollView>
   );
 }

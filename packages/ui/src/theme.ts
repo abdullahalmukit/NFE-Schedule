@@ -117,3 +117,6 @@ export function getTheme(name: ThemeName) {
 }
 
 export type Theme = ReturnType<typeof getTheme>;
+
+/** Text and icons on the vibrant gradients (AA on every stop, see theme.test.ts). */
+export const ON_GRADIENT = "#FFFFFF";

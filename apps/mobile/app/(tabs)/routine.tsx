@@ -13,7 +13,6 @@ import {
   localTime,
   routineFor,
   t,
-  versionInEffectFor,
   weekDates,
   type MessageKey,
   type RoutineEntry,
@@ -23,11 +22,13 @@ import {
   Button,
   Card,
   DateStrip,
+  GradientView,
   IconButton,
   SegmentedControl,
   Text,
   useTheme,
 } from "@nfe/ui/native";
+import { gradientStops, ON_GRADIENT } from "@nfe/ui";
 import { useAuth } from "../../src/auth/auth-provider";
 import { useNow } from "../../src/lib/use-now";
 import { ClassSheet } from "../../src/routine/class-sheet";
@@ -77,6 +78,8 @@ export default function RoutineTab() {
   }, [params.view]);
 
   const week = setting("week");
+  const department = setting("department");
+  const deptName = locale === "bn" ? department.name_bn : department.name_en;
   const dayNames = locale === "bn" ? week.day_names_bn : week.day_names_en;
   const n = local.names;
   const own = local.own;
@@ -129,9 +132,6 @@ export default function RoutineTab() {
   ).current;
 
   const semesterName = str(local.semester?.name);
-  const version = local.data
-    ? versionInEffectFor(local.versions, local.data.semesterId, date)
-    : null;
   const scheduled = local.data
     ? local.versions
         .filter(
@@ -199,6 +199,7 @@ export default function RoutineTab() {
           locale={locale}
           changed={changed}
           live={live}
+          isToday={date === today}
           sectionId={viewing.sectionId}
           courseOfSlot={(id) => local.data?.slots.find((s) => s.id === id)?.course_id ?? null}
           onOpen={(entry) => setOpen({ entry, date })}
@@ -221,33 +222,21 @@ export default function RoutineTab() {
         }
         style={{ backgroundColor: theme.color.bg }}
         contentContainerStyle={{
-          gap: 20,
-          padding: theme.layout.screenPadding,
+          gap: 16,
+          padding: 16,
           paddingTop: insets.top + 16,
           paddingBottom: 24,
         }}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
           <View style={{ flex: 1 }}>
-            <Text variant="display" header>
-              {tr("tab.routine")}
+            <Text variant="display" color="accent" header>
+              {tr("rt.title")}
             </Text>
-            {version ? (
-              <Text color="textMuted">
-                {fill(tr("rt.versionLine"), {
-                  semester: semesterName,
-                  v: localDigits(version.label, locale),
-                })}
-              </Text>
-            ) : null}
-            {scheduled?.effective_from ? (
-              <Text variant="small" color="warning">
-                {fill(tr("rt.scheduled"), {
-                  v: localDigits(scheduled.label, locale),
-                  date: shortDate(scheduled.effective_from, locale),
-                })}
-              </Text>
-            ) : null}
+            {semesterName ? <Text variant="smallStrong">{semesterName}</Text> : null}
+            <Text variant="small" color="textMuted">
+              {deptName}
+            </Text>
             <FreshnessLabel />
           </View>
           {/* Download (RT-9) arrives with share-export. */}
@@ -256,7 +245,17 @@ export default function RoutineTab() {
             label={tr("rt.search")}
             onPress={() => router.push("/search")}
           />
+          <IconButton icon="refresh" label={tr("rt.sync")} onPress={() => void sync.refresh()} />
         </View>
+
+        {scheduled?.effective_from ? (
+          <Text variant="small" color="warning" style={{ marginTop: -8 }}>
+            {fill(tr("rt.scheduled"), {
+              v: localDigits(scheduled.label, locale),
+              date: shortDate(scheduled.effective_from, locale),
+            })}
+          </Text>
+        ) : null}
 
         <SegmentedControl<Mode>
           options={[
@@ -281,14 +280,22 @@ export default function RoutineTab() {
         {viewing ? (
           <View style={{ gap: 4 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <Text color="textMuted" style={{ flex: 1 }} numberOfLines={1}>
-                {tr("rt.showing")} <Text variant="bodyStrong">{showing}</Text>
+              <Text variant="small" color="textMuted">
+                {tr("rt.showing")}
               </Text>
-              <Link href="/choose-class?view=1">
-                <Text variant="bodyStrong" color="accent">
-                  {tr("rt.changeSection")}
+              <GradientView
+                colors={gradientStops("ocean")}
+                style={{
+                  borderRadius: 999,
+                  paddingHorizontal: 10,
+                  paddingVertical: 2,
+                  flexShrink: 1,
+                }}
+              >
+                <Text variant="smallStrong" rawColor={ON_GRADIENT} numberOfLines={1}>
+                  {showing}
                 </Text>
-              </Link>
+              </GradientView>
             </View>
             {own && !isOwn ? (
               <Link href={{ pathname: "/routine", params: { section: "", lab: "" } }}>
