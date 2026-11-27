@@ -12,7 +12,9 @@ Sources: `design/logo-sheet.png` (logo, palette) and `design/app-screens-referen
 
 ## 2. Themes
 
-**Dark (default, as in the mockups)** — background `#0C131B`, cards `#161E29`, raised `#1C2532`, borders `#263140`, text `#F1F5F9`, muted `#94A3B8`, accent mint `#3DDC97` with dark text on it, warning amber `#F4B446`, info blue `#70AFF2`.
+**Dark (default)** — background `#0A0F1C`, cards `#131A2B`, raised `#1A2338`, borders `#253049`, text `#F1F5F9`, muted `#9AA8C0`, accent mint `#34E39A` with dark text on it, warning amber `#FFB547`, info blue `#62B0FF`, danger `#FF7A85`, purple `#B79DFF` (ui-refresh: more vibrant than the first mockups).
+
+**Gradients** (`tokens.gradient`, the same in both themes; white text `ON_GRADIENT` passes AA on every stop): hero (green → teal → indigo: next class, profile, menu card), ocean, sunset, berry, forest, amber (tiles, date tiles, day headers, badges). Headline text uses a theme-colour gradient (accent → info → purple, `TEXT_GRADIENT`). Class cards blend each course colour into the next palette colour (`courseTone().fill2`).
 
 **Light** — built on the logo: background Ground `#F3F6F1`, cards white, raised `#ECF1EA` (chips, tiles and pills on a white card), text Ink `#14321F`, accent Leaf Dark `#1E7A43` with white text, warning `#94600F`, info `#2A66A8`, danger `#B23A44`. Leaf `#2FA35A` itself is too light for text and white labels to pass AA; it stays in the logo and icons. The warning, info and danger values are darker than the first draft for the same reason (checked by `packages/ui/src/theme.test.ts`).
 
@@ -24,18 +26,18 @@ Theme follows the system by default; Settings → Theme: System / Dark / Light.
 
 | Role | Font | Size / weight | Used for |
 |---|---|---|---|
-| Display | Space Grotesk | 32 / 700 | "No classes today", screen titles ("Routine", "Empty rooms") |
-| Title | Space Grotesk | 24 / 700 | Card titles (next class), room numbers |
-| Heading | Inter | 20 / 600 | Section headings ("Sunday, 8 November", "This week") |
-| Body | Inter | 16 / 400–600 | Class titles, list rows |
-| Small | Inter | 14 / 400 | Code · teacher · room lines, helper text |
-| Caption | Inter | 12 / 600, uppercase, letter-spacing .06em | "NEXT CLASS · TOMORROW", "STEP 2 OF 2", "MY SCHEDULE" |
+| Display | Space Grotesk | 28 / 700 | "No classes today", screen titles ("Routine", "Empty rooms") |
+| Title | Space Grotesk | 21 / 700 | Card titles (next class), room numbers |
+| Heading | Inter | 17 / 600 | Section headings ("Sunday, 8 November", "This week") |
+| Body | Inter | 15 / 400–600 | Class titles, list rows |
+| Small | Inter | 13 / 400 | Code · teacher · room lines, helper text |
+| Caption | Inter | 11 / 600, uppercase, letter-spacing .06em | "NEXT CLASS · TOMORROW", "STEP 2 OF 2", "MY SCHEDULE" |
 
 Bangla: Hind Siliguri for Bangla text at the same sizes (line height +10 %). Numbers in Bangla mode use Bangla digits (`packages/core/format/digits.ts`). Times always as `08:20`, 12-hour style without am/pm to match the department file, with 24-hour available in Settings.
 
 ## 4. Shape and spacing
 
-Radius: chips 10, buttons 16, cards 20, sheets 28, pills full. Screen padding 20. Gaps 8 / 12 / 16 / 24. Touch targets ≥ 44 px. Cards have no shadow in dark mode; a 1 px border or slightly lighter surface separates them.
+Radius: chips 10, buttons 14, cards 18, sheets 26, pills full. Screen padding 16 (phone). Gaps 8 / 12 / 16 / 24. Touch targets ≥ 44 px. Cards have no shadow in dark mode; a 1 px border or slightly lighter surface separates them.
 
 ## 5. Components (from the mockups)
 
@@ -43,10 +45,10 @@ Radius: chips 10, buttons 16, cards 20, sheets 28, pills full. Screen padding 20
 |---|---|
 | Choice chip | Batch / section / lab group pickers: unselected = surface with border, selected = accent fill, dark text. Lab groups as two wide chips. |
 | Primary button | Full width, accent fill, 56 px tall, bold label ("Show my routine"). |
-| Next-class card | Accent fill, caption line, Space Grotesk title, code · type, then time · initial · room in one bold row. |
+| Next-class card | Hero gradient, white text, sparkle caption, Space Grotesk title, code · type, then time / initial / room as translucent pills. |
 | Class row (Home list) | Coloured time tile (course colour, tinted bg + coloured text) + title + "code · initial · room". |
-| Class card (Routine daily) | Filled with course colour; title, "code · Lab/Theory", chips for teacher (person icon) and room (pin icon); lab-group badge top-right; time rail on the left with start and end. |
-| Free-time block | Dashed border, "Free time", range, duration pill. |
+| Class card (Routine daily) | Compact (12 px padding), course-colour gradient; title, "code · Lab/Theory", small chips for teacher and room; lab-group badge top-right; status as a pill; time rail on the left: start, dotted line, end. |
+| Free-time block | Full width, accent dashed border on accent-soft, coffee icon, "Free time", range, accent duration pill. |
 | Segmented control | Daily / Weekly. |
 | Date strip | 7 day chips, today/selected filled accent. |
 | Info banner | Surface card with icon (amber for attention, accent for refresh/version). |
@@ -54,12 +56,14 @@ Radius: chips 10, buttons 16, cards 20, sheets 28, pills full. Screen padding 20
 | "Teaches you" card | Accent border, caption in accent. |
 | Week schedule rows | Day label + time/section pills; the student's own class highlighted in accent. |
 | Tabs with underline | Academics: Exams / Deadlines / Notices. |
-| Date tile | `[MON]` over `[DD]` in a raised square. |
+| Date tile | `[MON]` over `[DD]` in a raised square, or on a gradient (exams sunset, deadlines ocean). |
 | Status pills | Amber "In class time", neutral "Syllabus: …", room. |
 | Room card | Building small, number large (Space Grotesk), "Lab" info pill. |
-| Menu tiles | 2×2 tiles with tinted icon squares (amber, green, purple, blue). |
-| Settings list | Grouped rows with title, subtitle, chevron. |
-| Bottom nav | 5 tabs, icon + label, active in accent. |
+| Menu tiles / Quick tiles | Tinted tiles with gradient icon squares; Quick access is a 4-column grid of gradient icons over short labels. |
+| Empty state | Gradient round badge with icon, title, short body ("You have no classes today."). |
+| Profile card | Hero gradient, photo with white ring, name, department, batch line, translucent "View profile" button. |
+| Settings list | Grouped rows with an optional tinted icon square, title, subtitle, chevron. |
+| Bottom nav | 5 tabs, icon + label, active in accent with an accent-soft pill behind the icon. |
 | Admin | Desktop layout: top bar with app name ("NFE Schedule **Admin**"), section links, user at right; stepper; stat cards; data tables with inline inputs; right column panels ("Batches in this file", "Checks"); "New" green pill, count pills in amber. |
 
 ## 6. Course colours
@@ -68,7 +72,7 @@ Radius: chips 10, buttons 16, cards 20, sheets 28, pills full. Screen padding 20
 
 ## 7. Motion and feedback
 
-200 ms ease for sheets and tab changes; swipe between days follows the finger; skeletons instead of spinners on first load; toasts at the bottom above the nav; haptic tick on chip selection (mobile).
+Sections rise in (fade + 8 px, 320 ms; staggered on Home and Menu; `animate-rise` on the web, `<Rise>` on the phone); the next-class gradient drifts slowly on the web; cards lift 2 px on hover; everything is still when "reduce motion" is on. 200 ms ease for sheets and tab changes; swipe between days follows the finger; skeletons instead of spinners on first load; toasts at the bottom above the nav; haptic tick on chip selection (mobile).
 
 ## 8. Accessibility
 
