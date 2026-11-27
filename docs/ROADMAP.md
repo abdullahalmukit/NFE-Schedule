@@ -44,7 +44,7 @@ Status legend: ☐ to do · ◐ in progress · ☑ done (update this file in the
 | ☑ `cr-management` | N-7 apply, A-10 requests / assign / revoke, CR policy (CR-1…6) — CR phone from the application shown to that section (Contact: call, SMS, WhatsApp); manually assigned CRs have no phone; migration `20261122000001_cr_rules` must be pushed; phone test still to do |
 | ☑ `push-notifications` | push tokens, `push-dispatch` Edge Function, trigger + cron retry, in-app list N-13, Web Push (NT-2, NT-3) — texts in the reader's language from `notifications.templates`; Web Push sending is ready, the browser subscribe button comes with `pwa`; migration `20261123000001_push_dispatch` must be pushed, function deployed, Vault and FCM set up; phone test still to do |
 | ☑ `empty-rooms` | Screen 6, N-9 (RM-1, RM-2) — free rooms follow posted class changes and holidays; table view toggle in the title row; no schema change; phone test still to do |
-| ☐ `student-menu` | Screen 7, N-10 extra courses, N-14 settings, theme, language (ME-1, ME-7, ME-8) |
+| ☑ `student-menu` | Screen 7, N-10 extra courses, N-14 settings, theme, language (ME-1, ME-7, ME-8) — profile Edit changes the name; notes, attendance, calendar, reminders and "Check for updates" rows say "Coming soon" until their branches; no schema change; phone test still to do |
 | ☐ `attendance-notes` | N-11, N-12 (ME-2, ME-3) |
 | ☐ `pwa` | Student web pages, service worker, install prompt, iOS push (SYNC-5, UPD-4) |
 | ☐ `app-updates` | EAS profiles and channels, OTA banner, App releases page A-15, update sheet / blocking screen N-15 (UPD-1…3, ADM-REL-1) |
