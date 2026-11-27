@@ -174,3 +174,7 @@ See `.env.example`.
 | Soft deletes + global `sync_seq` | One cursor per phone for all tables; tombstones let phones delete local rows. |
 | Diff in TypeScript, publish in SQL | Same diff code for import and manual edits; publish stays one atomic transaction. |
 | Settings as validated JSON | Admin can change structure without a release; zod schemas in `packages/core` keep values safe. |
+
+## Faculty accounts (FAC-3)
+
+A profile with `account_type = 'faculty'` and `faculty_id` (linked at sign-up by the teacher's email) gets `teaching` from `buildRoutineLocal`: a `Student` with `teacher` set, so `routineFor` returns the teacher's own classes and makeups in every section, `eventForStudent` / `noticesFor` cover the sections and courses they have, and `viewer = own ?? teaching` drives Home, Routine, reminders and calendar export on the phone and the web. Quick alert (`QuickAlertCard` on N-6, `packages/core/src/faculty/quick-alert.ts`) and contact editing (`FacultyContactForm` on Profile, `facultySelfForm`) are phone-only; RLS (`can_post_to_section`, "faculty self read / update" with `guard_faculty_self_update`) decides.
