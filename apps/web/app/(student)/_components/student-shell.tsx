@@ -13,7 +13,13 @@ import { useStudent } from "@/lib/offline/student-context";
 import { AppUpdates } from "./app-updates";
 
 type NavTab = (typeof NAV_TABS)[number];
-const PATHS: Partial<Record<NavTab, string>> = { home: "/", routine: "/routine" };
+const PATHS: Partial<Record<NavTab, string>> = {
+  home: "/",
+  routine: "/routine",
+  academics: "/academics",
+  rooms: "/rooms",
+  menu: "/menu",
+};
 const ICONS = {
   home: "home",
   routine: "routine",

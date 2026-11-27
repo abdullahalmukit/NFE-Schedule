@@ -36,6 +36,7 @@ import {
   SectionHeader,
 } from "@nfe/ui/web";
 import { kvGet, kvSet } from "@/lib/offline/db";
+import { useNotifications } from "@/lib/offline/notifications";
 import { useStudent } from "@/lib/offline/student-context";
 import { useMe, useRoutineData, useSettings } from "@/lib/offline/use-local";
 import { useNow } from "@/lib/offline/use-now";
@@ -52,6 +53,7 @@ export function HomeView() {
   const setting = useSettings();
   const local = useRoutineData();
   const me = useMe();
+  const notifications = useNotifications();
   const now = useNow();
   const names = local.names;
 
@@ -244,6 +246,14 @@ export function HomeView() {
             <p className="truncate font-body text-small text-text-muted">{subtitle}</p>
           ) : null}
         </div>
+        {notifications.signedIn ? (
+          <IconButton
+            icon="bell"
+            label={tr("home.notifications")}
+            dot={notifications.unread > 0}
+            onClick={() => router.push("/notifications")}
+          />
+        ) : null}
         <IconButton
           icon="refresh"
           label={tr("pwa.refresh")}
