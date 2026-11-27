@@ -21,6 +21,7 @@ import { setMark } from "../personal/mark";
 import { useTables } from "../sync/use-tables";
 import { CoursePosts } from "./course-posts";
 import { DetailRows, type DetailRow } from "./detail-rows";
+import { ReportForm } from "./report-form";
 import { str, type RoutineLocal } from "./use-routine-data";
 
 export interface ClassSheetProps {
@@ -35,7 +36,7 @@ export interface ClassSheetProps {
  * N-3 class sheet: course details, teacher (tap → Teacher), room (tap → N-9
  * Room), section (tap → that section's routine), "Mark attended / missed" for
  * the student's own classes that took place (ME-2) and what was posted for the
- * course. "Report wrong information" comes with issue-reports.
+ * course, and "Report wrong information" (ME-6).
  */
 export function ClassSheet({ entry, date, local, locale, onClose }: ClassSheetProps) {
   const theme = useTheme();
@@ -143,6 +144,16 @@ export function ClassSheet({ entry, date, local, locale, onClose }: ClassSheetPr
           variant="secondary"
           onPress={() => go(`/course/${entry.courseId}`)}
         />
+        {userId ? (
+          <ReportForm
+            key={`${entry.key}|${date}`}
+            entry={entry}
+            date={date}
+            local={local}
+            locale={locale}
+            userId={userId}
+          />
+        ) : null}
       </>
     );
   };
