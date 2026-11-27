@@ -22,6 +22,8 @@ export const ICON_NAMES = [
   "notes",
   "check",
   "plus",
+  "grid",
+  "table",
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
