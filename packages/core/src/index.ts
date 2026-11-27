@@ -33,6 +33,8 @@ export * from "./routine/home";
 export * from "./routine/student";
 export * from "./routine/rooms";
 export * from "./routine/extra";
+export * from "./personal/attendance";
+export * from "./personal/notes";
 export * from "./faculty/directory";
 export * from "./academics/feed";
 export * from "./cr/requests";
