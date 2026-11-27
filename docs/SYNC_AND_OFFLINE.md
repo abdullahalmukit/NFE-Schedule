@@ -26,7 +26,7 @@ Local database: `expo-sqlite`. Every synced row is stored as JSON in one `rows` 
 3. In one SQLite transaction: upsert every row; delete rows whose `deleted_at` is set; replace `me`; save new `server_version` and `last_success_at`.
 4. Emit a "data changed" event; screens re-query.
 
-First run downloads everything (a few hundred KB). A full re-sync (reset `server_version` to 0) runs when the app's local schema version changes, from Settings → "Re-download data", or when the server reports a newer schema (`app_settings.sync.schema_version`).
+First run downloads everything (a few hundred KB). A full re-sync (reset `server_version` to 0) runs when the app's local schema version changes, from Settings → "Re-download data", or when the server reports a newer schema (`app_settings.sync.schema_version`). Every clear of the local data (another account or a guest on the phone, a re-download) raises an in-memory epoch; a pull that began before the clear is thrown away and the runner downloads everything again, also for a trigger that was waiting on that sync (`createSyncRunner`).
 
 **Push** (`pushOutbox()`): runs before every pull while online. Items are sent in creation order with `upsert` on the row's client-generated UUID, so retries are safe. On success the item is removed; on a permission or validation error it is dropped and the user sees a toast; on network error it stays and is retried with backoff.
 
