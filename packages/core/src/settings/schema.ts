@@ -318,10 +318,9 @@ export const SETTINGS = {
   "notifications.templates": define({
     key: "notifications.templates",
     schema: z.object(
-      Object.fromEntries(NOTIFICATION_TEMPLATE_KEYS.map((k) => [k, notificationTemplate])) as Record<
-        (typeof NOTIFICATION_TEMPLATE_KEYS)[number],
-        typeof notificationTemplate
-      >,
+      Object.fromEntries(
+        NOTIFICATION_TEMPLATE_KEYS.map((k) => [k, notificationTemplate]),
+      ) as Record<(typeof NOTIFICATION_TEMPLATE_KEYS)[number], typeof notificationTemplate>,
     ) as z.ZodType<NotificationTemplates>,
     default: DEFAULT_NOTIFICATION_TEMPLATES,
     isPublic: true,

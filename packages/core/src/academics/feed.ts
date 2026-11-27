@@ -69,6 +69,12 @@ export const QUIZ_LAB_KINDS: readonly EventKind[] = ["quiz", "lab_exam", "presen
 export const MID_FINAL_KINDS: readonly EventKind[] = ["mid", "final"];
 
 export function eventForStudent(e: AcademicEventRow, s: Student): boolean {
+  if (s.teacher) {
+    // FAC-3: exams and deadlines of the teacher's own courses in their sections.
+    return s.teacher.taught.some(
+      (t) => t.sectionId === e.section_id && (!e.course_id || e.course_id === t.courseId),
+    );
+  }
   if (e.section_id === s.sectionId) return !e.lab_group_id || e.lab_group_id === s.labGroupId;
   return (s.extra ?? []).some(
     (x) =>
