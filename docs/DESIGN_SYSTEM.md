@@ -68,7 +68,11 @@ Radius: chips 10, buttons 14, cards 18, sheets 26, pills full. Screen padding 16
 
 ## 6. Course colours
 
-`coursePalette` (8 colours per theme). Colour index = stable hash of the course code (`courseColorIndex` in `packages/core/src/format/course-color.ts`), so a course has the same colour on every screen and every device. Admin can override per course later if needed.
+`coursePalette.colors`: six colours, the same in both themes — `#AE335A` raspberry, `#F94A1B` orange-red, `#FC9907` amber, `#A2AB25` olive, `#2C767A` teal, `#3B4D9A` indigo (Mukit's RYB six-colour palette). Text on a colour is white or dark ink (`inkLight` / `inkDark`), whichever contrasts more; the card shades into a deeper (white text) or lighter (dark text) tone of the same colour; teacher / room chips get a matching translucent backing. AA is checked for every colour, shade and tint in `theme.test.ts`.
+
+Which colour a class gets (`packages/core/src/format/course-color.ts`):
+- **Routine and Home:** `sectionColorMap` gives every course of the section (all versions, plus the student's extra courses) its own colour while the six last, the same on both screens; `colorSequence` then makes sure two classes in a row never share a colour — even the same course twice — in the daily list, each weekly row and Home's today list.
+- **Other screens** (course, room, What changed): `courseColorIndex`, a stable hash of the course code.
 
 ## 7. Motion and feedback
 
