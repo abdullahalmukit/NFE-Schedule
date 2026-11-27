@@ -120,7 +120,7 @@ export default function SettingsPage() {
               <p className="font-body text-body font-semibold">
                 {bytes === null
                   ? "…"
-                  : fill(tr("st.dataSize"), { size: formatSize(bytes, locale) })}
+                  : fill(tr("st.dataSizeWeb"), { size: formatSize(bytes, locale) })}
               </p>
               <FreshnessLabel />
             </div>

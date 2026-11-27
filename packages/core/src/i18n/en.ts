@@ -1375,6 +1375,7 @@ export const en = {
   "st.langError": "Could not save the language. Try again when online.",
   "st.data": "Offline data",
   "st.dataSize": "{size} on this phone",
+  "st.dataSizeWeb": "{size} in this browser",
   "st.redownload": "Re-download data",
   "st.redownloadBody":
     "Clears the routine data on this phone and downloads it again. Unsent changes are kept.",
