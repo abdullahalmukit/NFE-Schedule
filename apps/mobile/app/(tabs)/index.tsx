@@ -69,6 +69,9 @@ export default function HomeScreen() {
   const dept = setting("department").code;
   const semester = local.semester;
   const own = local.own;
+  // FAC-3: a faculty account sees its own teaching classes.
+  const viewer = local.viewer;
+  const teaching = viewer?.teacher ?? null;
 
   const myClass = own
     ? [
@@ -77,12 +80,16 @@ export default function HomeScreen() {
       ]
         .filter(Boolean)
         .join(" · ")
-    : null;
+    : teaching
+      ? `${tr("home.teaching")} · ${names.teacherInitial(teaching.facultyId)}`
+      : null;
 
   const view = useMemo(
     () =>
-      local.data && own ? homeView(local.data, own, local.events, today, localTime(now)) : null,
-    [local.data, local.events, own, today, now],
+      local.data && viewer
+        ? homeView(local.data, viewer, local.events, today, localTime(now))
+        : null,
+    [local.data, local.events, viewer, today, now],
   );
 
   const banner = local.data
@@ -103,7 +110,7 @@ export default function HomeScreen() {
     [
       e.status === "cancelled" ? tr("home.cancelled") : null,
       names.courseCode(e.courseId),
-      names.teacherInitial(e.facultyId),
+      teaching ? names.section(e.sectionId) : names.teacherInitial(e.facultyId),
       roomLabel(e.roomId),
     ]
       .filter(Boolean)
@@ -138,7 +145,11 @@ export default function HomeScreen() {
           key="next_class"
           caption={`${tr("home.nextClass")} · ${when}`}
           title={courseTitle(n.entry.courseId)}
-          subtitle={[str(course?.code), type ? tr(`course.type.${type}` as MessageKey) : null]
+          subtitle={[
+            str(course?.code),
+            type ? tr(`course.type.${type}` as MessageKey) : null,
+            teaching ? names.section(n.entry.sectionId) : null,
+          ]
             .filter(Boolean)
             .join(" · ")}
           time={`${time(n.entry.start)} – ${time(n.entry.end)}`}
@@ -182,7 +193,7 @@ export default function HomeScreen() {
     exams: () => events("exams", view?.exams ?? []),
     deadlines: () => events("deadlines", view?.deadlines ?? []),
     version_banner: () => {
-      if (!banner || !myClass) return null;
+      if (!banner || !myClass || teaching) return null;
       return (
         <InfoBanner
           key="version_banner"

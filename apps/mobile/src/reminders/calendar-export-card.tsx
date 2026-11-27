@@ -20,13 +20,15 @@ export function CalendarExportCard(p: { locale: Locale }) {
   const tr = (key: MessageKey) => t(p.locale, key);
   if (!featureOn(local.flags, "calendar_export")) return null;
 
-  const own = local.own;
+  const own = local.viewer;
   const n = local.names;
-  const classLabel = own
-    ? [n.section(own.sectionId), own.labGroupId ? n.labGroup(own.labGroupId) : null]
-        .filter(Boolean)
-        .join(" · ")
-    : "";
+  const classLabel = own?.teacher
+    ? n.teacherInitial(own.teacher.facultyId)
+    : own
+      ? [n.section(own.sectionId), own.labGroupId ? n.labGroup(own.labGroupId) : null]
+          .filter(Boolean)
+          .join(" · ")
+      : "";
   const range = exportRange(local);
 
   const share = async () => {

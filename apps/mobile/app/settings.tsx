@@ -140,7 +140,13 @@ export default function SettingsScreen() {
 
       <ReminderPicker
         locale={locale}
-        hasClass={auth.stage === "ready" && Boolean(auth.profile?.section_id)}
+        hasClass={
+          auth.stage === "ready" &&
+          Boolean(
+            auth.profile?.section_id ||
+            (auth.profile?.account_type === "faculty" && auth.profile.faculty_id),
+          )
+        }
       />
 
       <CalendarExportCard locale={locale} />
