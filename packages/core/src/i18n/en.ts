@@ -1671,6 +1671,24 @@ export const en = {
   "crash.title": "Something went wrong",
   "crash.body": "The page stopped because of an error. It has been reported. Please reload.",
   "crash.reload": "Reload",
+  // A-13 Users (ADM-USR-1, AUTH-8)
+  "usr.title": "Users",
+  "usr.help": "Everyone who signed in. Approve new accounts here when automatic registration is off.",
+  "usr.tab.pending": "Pending",
+  "usr.tab.active": "Active",
+  "usr.tab.alumni": "Alumni",
+  "usr.tab.disabled": "Disabled",
+  "usr.search": "Search name or email",
+  "usr.searchButton": "Search",
+  "usr.none": "No accounts here.",
+  "usr.approve": "Approve",
+  "usr.reject": "Reject",
+  "usr.setStatus": "Change",
+  "usr.joined": "Joined {date}",
+  "usr.teacher": "Teacher",
+  "usr.student": "Student",
+  "usr.done": "Saved.",
+  "usr.err": "Could not change the account. Try again.",
 } as const;
 
 export type MessageKey = keyof typeof en;
