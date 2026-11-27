@@ -142,3 +142,13 @@ describe("profile form", () => {
     expect(profileForm.safeParse({ full_name: "x".repeat(81) }).success).toBe(false);
   });
 });
+
+describe("formatSize", () => {
+  it("shows KB below a megabyte and MB with one decimal above", async () => {
+    const { formatSize } = await import("../src/format/size");
+    expect(formatSize(900)).toBe("1 KB");
+    expect(formatSize(345_600)).toBe("346 KB");
+    expect(formatSize(2_400_000)).toBe("2.4 MB");
+    expect(formatSize(2_400_000, "bn")).toBe("২.৪ MB");
+  });
+});

@@ -114,3 +114,11 @@ export async function switchOwner(owner: string): Promise<boolean> {
   await kvSet("owner", owner);
   return previous !== null;
 }
+
+/** Size of the synced rows on this phone, in bytes (Settings → Offline data). */
+export async function localDataBytes(): Promise<number> {
+  const row = await (
+    await db()
+  ).getFirstAsync<{ n: number | null }>("select sum(length(data)) as n from rows");
+  return row?.n ?? 0;
+}
