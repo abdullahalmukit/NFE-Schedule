@@ -25,7 +25,6 @@ import {
 } from "@nfe/core";
 import {
   Avatar,
-  Button,
   Card,
   ClassRow,
   DateTile,
@@ -40,9 +39,7 @@ import { useNotifications } from "@/lib/offline/notifications";
 import { useStudent } from "@/lib/offline/student-context";
 import { useMe, useRoutineData, useSettings } from "@/lib/offline/use-local";
 import { useNow } from "@/lib/offline/use-now";
-import { signOut } from "../../actions";
 import { FreshnessLabel } from "./freshness-label";
-import { InstallCard } from "./install-card";
 
 /** Closed version banner (RT-8), kept in this browser. */
 const BANNER_KV = "home.version_banner_closed";
@@ -302,8 +299,6 @@ export function HomeView() {
 
       {view ? setting("home.cards").map((card) => cards[card]?.()) : null}
 
-      <InstallCard />
-
       {stage === "guest" ? (
         <div className="flex flex-col gap-3">
           <p className="font-body text-small text-text-muted">{tr("home.guest")}</p>
@@ -314,16 +309,7 @@ export function HomeView() {
             {tr("home.signIn")}
           </Link>
         </div>
-      ) : (
-        <div className="flex flex-col gap-3">
-          <p className="font-body text-small text-text-muted">
-            {fill(tr("home.signedInAs"), { email: me?.email ?? "" })}
-          </p>
-          <form action={signOut}>
-            <Button label={tr("auth.signOut")} variant="secondary" type="submit" />
-          </form>
-        </div>
-      )}
+      ) : null}
     </>
   );
 }
