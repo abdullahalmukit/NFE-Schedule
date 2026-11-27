@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createSyncRunner,
   freshness,
@@ -30,6 +30,9 @@ function memoryStore(outbox: OutboxItem[] = []) {
     outbox: OutboxItem[];
     me: () => Row | null;
     state: SyncState;
+    /** Like `resetData` on the phone. */
+    reset: () => void;
+    cleared: number;
   } = {
     tables,
     outbox,
@@ -38,7 +41,16 @@ function memoryStore(outbox: OutboxItem[] = []) {
     async getState() {
       return { ...state };
     },
-    async applyPull(changes: TableChanges[], newMe, version, at) {
+    epoch: () => store.cleared,
+    reset() {
+      store.cleared += 1;
+      tables.clear();
+      me = null;
+      Object.assign(state, { server_version: 0, last_success_at: null, last_attempt_at: null });
+    },
+    cleared: 0,
+    async applyPull(changes: TableChanges[], newMe, version, at, epoch) {
+      if (epoch !== undefined && epoch !== store.cleared) return false;
       for (const c of changes) {
         const t = tables.get(c.table) ?? new Map<string, Row>();
         for (const u of c.upserts) t.set(u.key, u.row);
@@ -201,6 +213,54 @@ describe("sync runner", () => {
     clock = new Date("2026-11-21T10:03:00Z");
     expect(await run("foreground")).toMatchObject({ ok: true });
     expect(pulls).toBe(2);
+  });
+
+  it("downloads everything again when the data is cleared during a pull", async () => {
+    // Guest synced once; then signs in: the data is cleared while a pull runs.
+    const store = memoryStore();
+    const since: number[] = [];
+    let release: () => void = () => {};
+    let gate: Promise<void> = Promise.resolve();
+    const remote: SyncRemote = {
+      write: async () => "ok",
+      pull: async (s) => {
+        since.push(s);
+        await gate;
+        return s === 0
+          ? { server_version: 50, me: null, batches: [{ id: "b1" }, { id: "b2" }] }
+          : { server_version: 50, me: null };
+      },
+    };
+    const run = createSyncRunner(store, remote);
+    await run("start");
+    expect(store.tables.get("batches")?.size).toBe(2);
+
+    gate = new Promise<void>((r) => (release = r));
+    const inFlight = run("refresh");
+    await vi.waitFor(() => expect(since).toHaveLength(2)); // pulling from 50
+    store.reset(); // sign-in: switchOwner clears the rows
+    const afterReset = run("start"); // waits for the running sync
+    release();
+    await Promise.all([inFlight, afterReset]);
+
+    expect(store.tables.get("batches")?.size).toBe(2);
+    expect(store.state.server_version).toBe(50);
+    expect(since).toEqual([0, 50, 0]); // the stale pull from 50 is thrown away
+  });
+
+  it("drops a pull begun before a clear", async () => {
+    const store = memoryStore();
+    store.state.server_version = 7;
+    const out = await syncOnce(store, {
+      write: async () => "ok",
+      pull: async () => {
+        store.reset();
+        return { server_version: 9, me: null, courses: [{ id: "k1" }] };
+      },
+    });
+    expect(out).toMatchObject({ ok: false, stale: true, error: null });
+    expect(store.state.server_version).toBe(0);
+    expect(store.tables.size).toBe(0);
   });
 });
 

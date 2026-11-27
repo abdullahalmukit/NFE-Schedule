@@ -110,13 +110,23 @@ export interface SyncState {
 
 export interface SyncStore {
   getState(): Promise<SyncState>;
-  /** One transaction: apply every change, replace `me`, save the new version and success time. */
+  /**
+   * Goes up every time the local data is cleared (another account, "Re-download
+   * data"). A pull that began before a clear must not be saved after it.
+   */
+  epoch?(): number;
+  /**
+   * One transaction: apply every change, replace `me`, save the new version and
+   * success time. With `epoch`, nothing is saved (returns false) when the data
+   * was cleared since that epoch.
+   */
   applyPull(
     changes: TableChanges[],
     me: Row | null,
     serverVersion: number,
     at: string,
-  ): Promise<void>;
+    epoch?: number,
+  ): Promise<boolean | void>;
   recordFailure(error: string, at: string): Promise<void>;
   /** Oldest first. */
   listOutbox(): Promise<OutboxItem[]>;
@@ -139,6 +149,8 @@ export interface SyncOutcome {
   /** Outbox items dropped because the server refused them (shown as a toast). */
   rejected: OutboxItem[];
   error: string | null;
+  /** The local data was cleared during this sync, so its pull was thrown away. */
+  stale?: boolean;
 }
 
 /** An item that failed this many times on the network is kept but no longer blocks the rest. */
@@ -155,6 +167,7 @@ export async function syncOnce(
   now: () => Date = () => new Date(),
 ): Promise<SyncOutcome> {
   const rejected: OutboxItem[] = [];
+  const epoch = store.epoch?.();
   try {
     for (const item of await store.listOutbox()) {
       const result = await remote.write(item);
@@ -171,12 +184,16 @@ export async function syncOnce(
     const state = await store.getState();
     const result = await remote.pull(state.server_version);
     const changes = splitPull(result);
-    await store.applyPull(
+    const applied = await store.applyPull(
       changes,
       result.me ?? null,
       Number(result.server_version),
       now().toISOString(),
+      epoch,
     );
+    if (applied === false) {
+      return { ok: false, changed: [], rejected, error: null, stale: true };
+    }
     return { ok: true, changed: changes.map((c) => c.table), rejected, error: null };
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
@@ -193,6 +210,8 @@ export const FOREGROUND_MIN_MS = 2 * 60 * 1000;
 /**
  * One sync at a time: a trigger while a sync runs waits for that sync instead
  * of starting another. "foreground" is skipped when the last success is recent.
+ * When the local data is cleared while a sync runs, that sync's pull is thrown
+ * away and everything is downloaded again, also for a trigger that was waiting.
  */
 export function createSyncRunner(
   store: SyncStore,
@@ -201,15 +220,32 @@ export function createSyncRunner(
   now: () => Date = () => new Date(),
 ) {
   let running: Promise<SyncOutcome> | null = null;
+  /** Epoch the last finished pull started in. */
+  let pulledEpoch: number | undefined;
+  const once = async () => {
+    pulledEpoch = store.epoch?.();
+    let outcome = await syncOnce(store, remote, now);
+    // A clear during the pull: start over from the cleared state (at most a few times).
+    for (let i = 0; outcome.stale && i < 3; i++) {
+      pulledEpoch = store.epoch?.();
+      outcome = await syncOnce(store, remote, now);
+    }
+    return outcome;
+  };
   return async function run(reason: SyncReason): Promise<SyncOutcome | null> {
-    if (running) return running;
+    if (running) {
+      const outcome = await running;
+      // Cleared after that sync's pull began: its result is not this caller's data.
+      if (store.epoch && store.epoch() !== pulledEpoch) return run(reason);
+      return outcome;
+    }
     if (reason === "foreground") {
       const { last_success_at } = await store.getState();
       if (last_success_at && now().getTime() - Date.parse(last_success_at) < FOREGROUND_MIN_MS) {
         return null;
       }
     }
-    running = syncOnce(store, remote, now).finally(() => {
+    running = once().finally(() => {
       running = null;
     });
     const outcome = await running;

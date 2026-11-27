@@ -8,7 +8,8 @@
 import * as SQLite from "expo-sqlite";
 
 /** Bump when the local layout changes; the app then clears the data and downloads everything again. */
-export const LOCAL_SCHEMA_VERSION = 1;
+// 2: phones that lost rows to the sync-during-reset race download everything again.
+export const LOCAL_SCHEMA_VERSION = 2;
 
 let opening: Promise<SQLite.SQLiteDatabase> | null = null;
 
@@ -58,8 +59,16 @@ async function open(): Promise<SQLite.SQLiteDatabase> {
   return d;
 }
 
+let epoch = 0;
+
+/** Goes up on every `resetData`; a pull begun before a reset is not saved (see `@nfe/core` sync engine). */
+export function dataEpoch(): number {
+  return epoch;
+}
+
 /** Forget synced rows so the next sync downloads everything (Settings → "Re-download data"). */
 export async function resetData(d?: SQLite.SQLiteDatabase): Promise<void> {
+  epoch += 1;
   const conn = d ?? (await db());
   await conn.withTransactionAsync(async () => {
     await conn.runAsync("delete from rows");

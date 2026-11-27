@@ -1,6 +1,6 @@
 /** `SyncStore` on expo-sqlite (see `@nfe/core` sync engine). */
 import type { OutboxItem, OutboxTable, Row, SyncState, SyncStore } from "@nfe/core";
-import { db } from "./db";
+import { dataEpoch, db } from "./db";
 
 interface OutboxRow {
   id: string;
@@ -24,9 +24,18 @@ export const sqliteStore: SyncStore = {
     );
   },
 
-  async applyPull(changes, me, serverVersion, at) {
+  epoch: dataEpoch,
+
+  async applyPull(changes, me, serverVersion, at, epoch) {
     const d = await db();
+    // The data was cleared (another account) while this pull ran: drop it.
+    if (epoch !== undefined && epoch !== dataEpoch()) return false;
+    let applied = true;
     await d.withTransactionAsync(async () => {
+      if (epoch !== undefined && epoch !== dataEpoch()) {
+        applied = false;
+        return;
+      }
       for (const c of changes) {
         for (const u of c.upserts) {
           await d.runAsync("insert or replace into rows (tbl, key, data) values (?, ?, ?)", [
@@ -51,6 +60,7 @@ export const sqliteStore: SyncStore = {
         [serverVersion, at, at],
       );
     });
+    return applied;
   },
 
   async recordFailure(error, at) {
