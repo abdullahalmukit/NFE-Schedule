@@ -30,9 +30,13 @@ export function DeveloperCard() {
             aria-hidden="true"
             className="pointer-events-none absolute -right-8 -bottom-10 h-32 w-32 rounded-full bg-white/10"
           />
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-white/70 bg-white/15 font-display text-title font-bold">
-            {DEVELOPER.initials}
-          </span>
+          <img
+            src="/icons/developer.jpg"
+            alt={DEVELOPER.name}
+            width={64}
+            height={64}
+            className="h-16 w-16 shrink-0 rounded-full border-2 border-white/80 object-cover"
+          />
           <div className="relative min-w-0">
             <p className="font-body text-caption font-semibold tracking-[0.06em] uppercase opacity-90">
               {tr("about.developer")}

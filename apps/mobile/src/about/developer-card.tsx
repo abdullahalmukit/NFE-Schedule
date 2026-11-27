@@ -1,4 +1,4 @@
-import { Linking, Pressable, View } from "react-native";
+import { Image, Linking, Pressable, View } from "react-native";
 import { DEVELOPER, t, type DeveloperLinkKind, type Locale, type MessageKey } from "@nfe/core";
 import { gradientStops, ON_GRADIENT, type GradientName, type IconName } from "@nfe/ui";
 import { GradientView, Icon, Text, useTheme } from "@nfe/ui/native";
@@ -11,6 +11,8 @@ const LINKS: Record<DeveloperLinkKind, { icon: IconName; label: MessageKey; bg: 
 };
 
 const WHITE = ON_GRADIENT;
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- Metro bundles images through require.
+const DEVELOPER_PHOTO = require("../../assets/developer.jpg") as number;
 
 /** Menu → About us: the developer's card; every link opens its app or the browser. */
 export function DeveloperCard({ locale }: { locale: Locale }) {
@@ -33,22 +35,17 @@ export function DeveloperCard({ locale }: { locale: Locale }) {
           colors={gradientStops("berry")}
           style={{ flexDirection: "row", alignItems: "center", gap: 14, padding: 16 }}
         >
-          <View
+          <Image
+            source={DEVELOPER_PHOTO}
+            accessibilityLabel={DEVELOPER.name}
             style={{
-              width: 56,
-              height: 56,
-              borderRadius: 28,
+              width: 64,
+              height: 64,
+              borderRadius: 32,
               borderWidth: 2,
-              borderColor: "rgba(255,255,255,0.7)",
-              backgroundColor: "rgba(255,255,255,0.15)",
-              alignItems: "center",
-              justifyContent: "center",
+              borderColor: "rgba(255,255,255,0.8)",
             }}
-          >
-            <Text variant="title" rawColor={WHITE}>
-              {DEVELOPER.initials}
-            </Text>
-          </View>
+          />
           <View style={{ flex: 1 }}>
             <Text variant="caption" rawColor={WHITE} style={{ opacity: 0.9 }}>
               {tr("about.developer")}
