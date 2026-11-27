@@ -1385,8 +1385,10 @@ export type Database = {
       }
       issue_reports: {
         Row: {
+          class_date: string | null
           class_slot_id: string | null
           created_at: string
+          exception_id: string | null
           id: string
           kind: string
           message: string | null
@@ -1396,8 +1398,10 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          class_date?: string | null
           class_slot_id?: string | null
           created_at?: string
+          exception_id?: string | null
           id?: string
           kind: string
           message?: string | null
@@ -1407,8 +1411,10 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          class_date?: string | null
           class_slot_id?: string | null
           created_at?: string
+          exception_id?: string | null
           id?: string
           kind?: string
           message?: string | null
@@ -1423,6 +1429,13 @@ export type Database = {
             columns: ["class_slot_id"]
             isOneToOne: false
             referencedRelation: "class_slots"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "issue_reports_exception_id_fkey"
+            columns: ["exception_id"]
+            isOneToOne: false
+            referencedRelation: "class_exceptions"
             referencedColumns: ["id"]
           },
           {
@@ -2446,6 +2459,7 @@ export type Database = {
         Args: { p_id: string; p_kind: string; p_name: string }
         Returns: undefined
       }
+      reports_enabled: { Args: never; Returns: boolean }
       retry_push_dispatch: { Args: never; Returns: undefined }
       review_cr_request: {
         Args: { p_approve: boolean; p_note?: string; p_request: string }
