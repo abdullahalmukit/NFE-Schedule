@@ -34,6 +34,7 @@ export * from "./routine/choices";
 export * from "./routine/home";
 export * from "./routine/student";
 export * from "./routine/rooms";
+export * from "./routine/rooms-week";
 export * from "./routine/extra";
 export * from "./routine/local";
 export * from "./personal/attendance";

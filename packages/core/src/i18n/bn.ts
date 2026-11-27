@@ -1572,4 +1572,5 @@ export const bn: Record<MessageKey, string> = {
   "prof.batch": "ব্যাচ",
   "prof.section": "সেকশন",
   "prof.lab": "ল্যাব গ্রুপ",
+  "rt.title": "ক্লাস রুটিন",
 };

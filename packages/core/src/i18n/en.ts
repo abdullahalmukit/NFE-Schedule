@@ -1590,6 +1590,7 @@ export const en = {
   "prof.batch": "Batch",
   "prof.section": "Section",
   "prof.lab": "Lab group",
+  "rt.title": "Class routine",
 } as const;
 
 export type MessageKey = keyof typeof en;
