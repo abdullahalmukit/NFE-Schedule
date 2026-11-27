@@ -131,3 +131,11 @@ export async function switchOwner(owner: string): Promise<boolean> {
   await kvSet("owner", owner);
   return previous !== null;
 }
+
+/** Size of the synced rows in this browser, in bytes (Settings → Offline data). */
+export async function localDataBytes(): Promise<number> {
+  const rows = (await tx(["rows"], "readonly", (t) =>
+    done(t.objectStore("rows").getAll()),
+  )) as StoredRow[];
+  return rows.reduce((n, r) => n + JSON.stringify(r.data).length, 0);
+}

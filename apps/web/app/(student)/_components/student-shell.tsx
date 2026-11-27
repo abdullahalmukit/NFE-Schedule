@@ -13,7 +13,28 @@ import { useStudent } from "@/lib/offline/student-context";
 import { AppUpdates } from "./app-updates";
 
 type NavTab = (typeof NAV_TABS)[number];
-const PATHS: Partial<Record<NavTab, string>> = { home: "/", routine: "/routine" };
+const PATHS: Partial<Record<NavTab, string>> = {
+  home: "/",
+  routine: "/routine",
+  academics: "/academics",
+  rooms: "/rooms",
+  menu: "/menu",
+};
+/** Inner pages light up the tab they belong to. */
+const SUB_PAGES: Partial<Record<NavTab, string[]>> = {
+  routine: ["/course/", "/teacher/", "/search", "/changes", "/choose-class"],
+  academics: [],
+  rooms: ["/room/"],
+  menu: [
+    "/settings",
+    "/profile",
+    "/faculty",
+    "/notes",
+    "/attendance",
+    "/extra-courses",
+    "/notifications",
+  ],
+};
 const ICONS = {
   home: "home",
   routine: "routine",
@@ -28,7 +49,10 @@ export function StudentShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const tabs = setting("nav.tabs").filter((tab) => PATHS[tab]);
-  const current = tabs.find((tab) => PATHS[tab] === pathname) ?? "home";
+  const current =
+    tabs.find((tab) => PATHS[tab] === pathname) ??
+    tabs.find((tab) => SUB_PAGES[tab]?.some((p) => pathname.startsWith(p))) ??
+    "home";
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-[480px] flex-col">

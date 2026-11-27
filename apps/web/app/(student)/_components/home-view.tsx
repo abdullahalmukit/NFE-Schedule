@@ -25,7 +25,6 @@ import {
 } from "@nfe/core";
 import {
   Avatar,
-  Button,
   Card,
   ClassRow,
   DateTile,
@@ -36,12 +35,11 @@ import {
   SectionHeader,
 } from "@nfe/ui/web";
 import { kvGet, kvSet } from "@/lib/offline/db";
+import { useNotifications } from "@/lib/offline/notifications";
 import { useStudent } from "@/lib/offline/student-context";
 import { useMe, useRoutineData, useSettings } from "@/lib/offline/use-local";
 import { useNow } from "@/lib/offline/use-now";
-import { signOut } from "../../actions";
 import { FreshnessLabel } from "./freshness-label";
-import { InstallCard } from "./install-card";
 
 /** Closed version banner (RT-8), kept in this browser. */
 const BANNER_KV = "home.version_banner_closed";
@@ -52,6 +50,7 @@ export function HomeView() {
   const setting = useSettings();
   const local = useRoutineData();
   const me = useMe();
+  const notifications = useNotifications();
   const now = useNow();
   const names = local.names;
 
@@ -217,10 +216,10 @@ export function HomeView() {
             section: myClass.split(" · ")[0]!,
           })}
           onClick={() => {
-            // "What changed" comes to the web with web-student-pages; until then the routine.
+            // RT-8: opens "What changed" and is not shown again for that version.
             setClosedBanner(banner.id);
             void kvSet(BANNER_KV, banner.id);
-            router.push("/routine");
+            router.push(`/changes?version=${banner.id}`);
           }}
         />
       );
@@ -244,6 +243,14 @@ export function HomeView() {
             <p className="truncate font-body text-small text-text-muted">{subtitle}</p>
           ) : null}
         </div>
+        {notifications.signedIn ? (
+          <IconButton
+            icon="bell"
+            label={tr("home.notifications")}
+            dot={notifications.unread > 0}
+            onClick={() => router.push("/notifications")}
+          />
+        ) : null}
         <IconButton
           icon="refresh"
           label={tr("pwa.refresh")}
@@ -264,6 +271,26 @@ export function HomeView() {
         </Link>
       ) : null}
 
+      {stage === "ready" && me?.account_type === "student" && !me.section_id ? (
+        <Link href="/choose-class">
+          {me.awaiting_routine ? (
+            <InfoBanner
+              icon="alert"
+              tone="warning"
+              title={tr("onb.waiting")}
+              body={tr("onb.waitingBody")}
+            />
+          ) : (
+            <InfoBanner
+              icon="user"
+              tone="warning"
+              title={tr("onb.title")}
+              body={tr("rt.pickSection")}
+            />
+          )}
+        </Link>
+      ) : null}
+
       {local.loaded && !local.data ? (
         <Card>
           <p className="font-body text-body text-text-muted">{tr("rt.noSemester")}</p>
@@ -271,8 +298,6 @@ export function HomeView() {
       ) : null}
 
       {view ? setting("home.cards").map((card) => cards[card]?.()) : null}
-
-      <InstallCard />
 
       {stage === "guest" ? (
         <div className="flex flex-col gap-3">
@@ -284,16 +309,7 @@ export function HomeView() {
             {tr("home.signIn")}
           </Link>
         </div>
-      ) : (
-        <div className="flex flex-col gap-3">
-          <p className="font-body text-small text-text-muted">
-            {fill(tr("home.signedInAs"), { email: me?.email ?? "" })}
-          </p>
-          <form action={signOut}>
-            <Button label={tr("auth.signOut")} variant="secondary" type="submit" />
-          </form>
-        </div>
-      )}
+      ) : null}
     </>
   );
 }

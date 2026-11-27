@@ -7,7 +7,8 @@
  * Choosing a section, search, the class sheet and "What changed" come with
  * web-student-pages.
  */
-import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
   addDays,
@@ -25,11 +26,13 @@ import {
   versionInEffectFor,
   weekDates,
   type MessageKey,
+  type RoutineEntry,
 } from "@nfe/core";
 import { Card, DateStrip, IconButton, SegmentedControl } from "@nfe/ui/web";
 import { useStudent } from "@/lib/offline/student-context";
 import { useRoutineData, useSettings } from "@/lib/offline/use-local";
 import { useNow } from "@/lib/offline/use-now";
+import { ClassSheet } from "./class-sheet";
 import { DayView } from "./day-view";
 import { FreshnessLabel } from "./freshness-label";
 import { WeekGrid } from "./week-grid";
@@ -39,6 +42,8 @@ type Mode = "daily" | "weekly";
 export function RoutineView() {
   const { locale, tr, refresh, syncing } = useStudent();
   const params = useSearchParams();
+  const router = useRouter();
+  const [open, setOpen] = useState<{ entry: RoutineEntry; date: string } | null>(null);
   const setting = useSettings();
   const local = useRoutineData();
   const now = useNow();
@@ -118,7 +123,15 @@ export function RoutineView() {
     if (!own) {
       return (
         <Card>
-          <p className="font-body text-body text-text-muted">{tr("rt.pickSection")}</p>
+          <div className="flex flex-col gap-3">
+            <p className="font-body text-body text-text-muted">{tr("rt.pickSection")}</p>
+            <Link
+              href="/choose-class?view=1"
+              className="inline-flex h-14 w-full items-center justify-center rounded-button bg-accent px-5 font-body text-body font-semibold text-on-accent hover:opacity-90"
+            >
+              {tr("rt.pickSectionButton")}
+            </Link>
+          </div>
         </Card>
       );
     }
@@ -139,6 +152,7 @@ export function RoutineView() {
           names={n}
           locale={locale}
           tr={tr}
+          onOpen={(entry, d) => setOpen({ entry, date: d })}
         />
       ) : (
         <Card>
@@ -156,6 +170,9 @@ export function RoutineView() {
         live={live}
         sectionId={own.sectionId}
         courseOfSlot={(id) => local.data?.slots.find((s) => s.id === id)?.course_id ?? null}
+        onOpen={(entry) => setOpen({ entry, date })}
+        onTeacher={(id) => router.push(`/teacher/${id}`)}
+        onRoom={(id) => router.push(`/room/${id}?date=${date}`)}
       />
     ) : null;
   };
@@ -183,6 +200,7 @@ export function RoutineView() {
           ) : null}
           <FreshnessLabel />
         </div>
+        <IconButton icon="search" label={tr("rt.search")} onClick={() => router.push("/search")} />
         <IconButton
           icon="refresh"
           label={tr("pwa.refresh")}
@@ -226,12 +244,34 @@ export function RoutineView() {
       </div>
 
       {showing ? (
-        <p className="truncate font-body text-body text-text-muted">
-          {tr("rt.showing")} <span className="font-semibold text-text">{showing}</span>
-        </p>
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-2">
+            <p className="min-w-0 flex-1 truncate font-body text-body text-text-muted">
+              {tr("rt.showing")} <span className="font-semibold text-text">{showing}</span>
+            </p>
+            <Link
+              href="/choose-class?view=1"
+              className="font-body text-body font-semibold text-accent"
+            >
+              {tr("rt.changeSection")}
+            </Link>
+          </div>
+          {local.own && sectionParam ? (
+            <Link href="/routine" className="font-body text-small font-semibold text-accent">
+              {tr("rt.myRoutine")}
+            </Link>
+          ) : null}
+        </div>
       ) : null}
 
       {body()}
+
+      <ClassSheet
+        entry={open?.entry ?? null}
+        date={open?.date ?? date}
+        local={local}
+        onClose={() => setOpen(null)}
+      />
     </>
   );
 }

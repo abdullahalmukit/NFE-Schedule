@@ -30,6 +30,9 @@ export interface DayViewProps {
   sectionId: string;
   /** Course of a class slot (for classes moved to another day). */
   courseOfSlot: (slotId: string) => string | null;
+  onOpen: (e: RoutineEntry) => void;
+  onTeacher: (id: string) => void;
+  onRoom: (id: string) => void;
 }
 
 export function DayView(p: DayViewProps) {
@@ -118,6 +121,9 @@ export function DayView(p: DayViewProps) {
               colorIndex={courseColorIndex(code)}
               status={status(e)}
               cancelled={e.status === "cancelled"}
+              onClick={() => p.onOpen(e)}
+              onTeacher={e.facultyId ? () => p.onTeacher(e.facultyId!) : undefined}
+              onRoom={e.roomId ? () => p.onRoom(e.roomId!) : undefined}
             />
           </Fragment>
         );
@@ -137,8 +143,10 @@ export function DayView(p: DayViewProps) {
         );
       })}
 
-      {hiddenNote ? (
-        <p className="text-center font-body text-small text-text-muted">{hiddenNote}</p>
+      {hiddenNote || p.day.entries.length ? (
+        <p className="text-center font-body text-small text-text-muted">
+          {[hiddenNote, p.day.entries.length ? tr("rt.tapHint") : null].filter(Boolean).join(" · ")}
+        </p>
       ) : null}
     </div>
   );

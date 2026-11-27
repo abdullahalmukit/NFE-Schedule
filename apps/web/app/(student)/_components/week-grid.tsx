@@ -11,6 +11,7 @@ import {
   type Locale,
   type MessageKey,
   type Names,
+  type RoutineEntry,
   type TimeSlotRow,
 } from "@nfe/core";
 import { courseVars } from "@nfe/ui/web";
@@ -40,6 +41,7 @@ export function WeekGrid(p: {
   names: Names;
   locale: Locale;
   tr: (key: MessageKey) => string;
+  onOpen: (e: RoutineEntry, date: string) => void;
 }) {
   const slots = [...p.timeSlots].sort((a, b) => a.position - b.position);
   const rows = p.days.filter((d) => p.workingDays.includes(dayIndexOfDate(d.date)));
@@ -88,10 +90,12 @@ export function WeekGrid(p: {
                   const tone = courseVars(courseColorIndex(code));
                   const cancelled = e.status === "cancelled";
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={e.key}
+                      onClick={() => p.onOpen(e, d.date)}
                       title={`${p.names.courseTitle(e.courseId)}, ${formatTime(e.start, "file", p.locale)}`}
-                      className="absolute overflow-hidden rounded-[10px] p-1.5"
+                      className="absolute overflow-hidden rounded-[10px] p-1.5 text-left"
                       style={{
                         left: cell.col * COL,
                         top: lane * LANE,
@@ -108,7 +112,7 @@ export function WeekGrid(p: {
                         {code}
                       </p>
                       <p className="truncate font-body text-caption">{p.names.room(e.roomId)}</p>
-                    </div>
+                    </button>
                   );
                 })}
               </div>

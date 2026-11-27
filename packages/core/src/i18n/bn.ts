@@ -1361,6 +1361,7 @@ export const bn: Record<MessageKey, string> = {
   "st.langError": "ভাষা সেভ করা যায়নি। অনলাইনে এসে আবার চেষ্টা করুন।",
   "st.data": "অফলাইন ডেটা",
   "st.dataSize": "এই ফোনে {size}",
+  "st.dataSizeWeb": "এই ব্রাউজারে {size}",
   "st.redownload": "ডেটা আবার নামান",
   "st.redownloadBody":
     "এই ফোনের রুটিন ডেটা মুছে আবার নামানো হবে। যে পরিবর্তন এখনো পাঠানো হয়নি, সেগুলো থাকবে।",
