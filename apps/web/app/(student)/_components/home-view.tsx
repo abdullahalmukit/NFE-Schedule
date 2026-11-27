@@ -264,6 +264,26 @@ export function HomeView() {
         </Link>
       ) : null}
 
+      {stage === "ready" && me?.account_type === "student" && !me.section_id ? (
+        <Link href="/choose-class">
+          {me.awaiting_routine ? (
+            <InfoBanner
+              icon="alert"
+              tone="warning"
+              title={tr("onb.waiting")}
+              body={tr("onb.waitingBody")}
+            />
+          ) : (
+            <InfoBanner
+              icon="user"
+              tone="warning"
+              title={tr("onb.title")}
+              body={tr("rt.pickSection")}
+            />
+          )}
+        </Link>
+      ) : null}
+
       {local.loaded && !local.data ? (
         <Card>
           <p className="font-body text-body text-text-muted">{tr("rt.noSemester")}</p>

@@ -61,6 +61,10 @@ export interface MeRow {
   batch_id: string | null;
   section_id: string | null;
   lab_group_id: string | null;
+  faculty_id: string | null;
+  /** Signed up before their batch's routine was published (ONB-2). */
+  awaiting_routine: boolean;
+  locale: string;
 }
 
 /** The signed-in user's profile from the last sync (`sync_pull` → `me`). */
