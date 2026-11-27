@@ -17,7 +17,14 @@ import {
   type RoutineData,
   type Student,
 } from "../src/routine/compute";
-import { courseColorIndex } from "../src/format/course-color";
+import {
+  colorOf,
+  colorSequence,
+  COURSE_COLOR_COUNT,
+  courseColorIndex,
+  courseColorMap,
+  sectionColorMap,
+} from "../src/format/course-color";
 import { formatDuration, formatRange, formatTime, toBanglaDigits } from "../src/format/time";
 
 interface FixtureClass {
@@ -263,7 +270,43 @@ describe("formatting", () => {
     expect(courseColorIndex("aol 0223-111")).toBe(courseColorIndex("AOL 0223-111"));
     const codes = [...new Set(fixture.classes.map((c) => c.courseCode))];
     const used = new Set(codes.map((c) => courseColorIndex(c)));
-    expect(used.size).toBeGreaterThanOrEqual(6); // 48 codes spread over the 8 colours
-    expect(codes.every((c) => courseColorIndex(c) >= 0 && courseColorIndex(c) < 8)).toBe(true);
+    expect(used.size).toBe(COURSE_COLOR_COUNT); // 48 codes spread over the 6 colours
+    expect(codes.every((c) => courseColorIndex(c) >= 0 && courseColorIndex(c) < 6)).toBe(true);
+  });
+
+  it("gives every course of a routine its own colour while colours last", () => {
+    const map = courseColorMap(["B-2", "A-1", "C-3", "a-1", "D-4", "E-5", "F-6"]);
+    expect(map.size).toBe(6);
+    expect(new Set(map.values()).size).toBe(6);
+    expect(courseColorMap(["F-6", "E-5", "D-4", "C-3", "B-2", "A-1"])).toEqual(map);
+    // A seventh course has to share a colour.
+    const seven = courseColorMap(["A", "B", "C", "D", "E", "F", "G"]);
+    expect(new Set(seven.values()).size).toBe(6);
+  });
+
+  it("builds one map per section, extra courses included", () => {
+    const slots = [
+      { section_id: "a", course_id: "c1" },
+      { section_id: "a", course_id: "c2" },
+      { section_id: "b", course_id: "c3" },
+    ];
+    const code = (id: string | null) => (id ? id.toUpperCase() : "");
+    const map = sectionColorMap(slots, { sectionId: "a", extra: [{ course_id: "c4" }] }, code);
+    expect([...map.keys()].sort()).toEqual(["C1", "C2", "C4"]);
+    expect(new Set(map.values()).size).toBe(3);
+    expect(sectionColorMap(slots, null, code).size).toBe(0);
+  });
+
+  it("never puts the same colour on two classes in a row", () => {
+    const day = ["0721-3207", "0721-3207", "0111-3209", "0111-3209", "0721-3208"];
+    const colors = colorSequence(day);
+    for (let i = 1; i < colors.length; i++) expect(colors[i]).not.toBe(colors[i - 1]);
+    expect(colors.every((c) => c >= 0 && c < COURSE_COLOR_COUNT)).toBe(true);
+    // Different courses keep their own colour from the map.
+    const map = courseColorMap(day);
+    expect(colorSequence(["0111-3209", "0721-3208"], map)).toEqual([
+      colorOf(map, "0111-3209"),
+      colorOf(map, "0721-3208"),
+    ]);
   });
 });

@@ -24,6 +24,18 @@ export const ICON_NAMES = [
   "plus",
   "grid",
   "table",
+  "info",
+  "globe",
+  "github",
+  "linkedin",
+  "trash",
+  "checkAll",
+  "coffee",
+  "sparkles",
+  "megaphone",
+  "clock",
+  "settings",
+  "calendar",
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

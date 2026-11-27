@@ -1,36 +1,44 @@
 "use client";
 /**
- * Screen 6 Empty rooms (RM-1): search, day chips (the next date of each
- * working day), slot dropdown, "N of M rooms", room cards with a Lab badge,
- * and a table view. Works from the local data (offline). Room → N-9.
+ * Screen 6 Empty rooms (RM-1): every working day on one page — each on its
+ * next date from today — with the rooms free in one time slot. Search, slot
+ * dropdown, room cards with a Lab badge, and a table view (rooms × days).
+ * Works from the local data (offline). Room → N-9.
  */
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
-  addDays,
-  dayIndexOfDate,
   defaultSlotId,
   fill,
   formatTime,
-  freeRoomIds,
   localDigits,
   localIsoDate,
   localTime,
   roomMatches,
-  roomUsesOn,
+  shortDate,
   toMinutes,
-  versionInEffectFor,
+  upcomingWorkingDays,
+  weekRoomAvailability,
   type MessageKey,
-  type RoomInfo,
   type RoomUse,
 } from "@nfe/core";
-import { Card, ChoiceChip, IconButton, Pill, RoomCard, SelectButton, TextField } from "@nfe/ui/web";
+import {
+  Card,
+  ChoiceChip,
+  cx,
+  gradientBg,
+  TEXT_GRADIENT,
+  IconButton,
+  SelectButton,
+  TextField,
+} from "@nfe/ui/web";
 import { useStudent } from "@/lib/offline/student-context";
 import { useRoutineData, useSettings } from "@/lib/offline/use-local";
 import { useNow } from "@/lib/offline/use-now";
 import { Sheet } from "../_components/sheet";
 
 type ViewMode = "list" | "table";
+const DAY_GRADIENTS = ["forest", "ocean", "berry", "sunset", "amber", "hero"] as const;
 
 export default function RoomsPage() {
   const { tr, locale, stage } = useStudent();
@@ -43,25 +51,19 @@ export default function RoomsPage() {
   const guestRooms = setting("guest.access").rooms;
   const today = localIsoDate(now);
   const nowTime = localTime(now);
+  const dayNames = locale === "bn" ? week.day_names_bn : week.day_names_en;
 
-  // Each working day, in week order, on its next date from today.
-  const days = useMemo(() => {
-    const order = [0, 1, 2, 3, 4, 5, 6].map((i) => (week.start_day + i) % 7);
-    return order
-      .filter((d) => week.working_days.includes(d))
-      .map((d) => ({ day: d, date: addDays(today, (d - dayIndexOfDate(today) + 7) % 7) }));
-  }, [week.start_day, week.working_days, today]);
+  const days = useMemo(
+    () => upcomingWorkingDays(today, week.start_day, week.working_days),
+    [today, week.start_day, week.working_days],
+  );
 
-  const [date, setDate] = useState<string | null>(null);
   const [slotId, setSlotId] = useState<string | null>(null);
+  const [dayFilter, setDayFilter] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [view, setView] = useState<ViewMode>("list");
   const [picking, setPicking] = useState(false);
 
-  const chosen =
-    date && days.some((d) => d.date === date)
-      ? date
-      : ([...days].sort((a, b) => a.date.localeCompare(b.date))[0]?.date ?? today);
   const timeSlots = useMemo(
     () =>
       [...(local.data?.timeSlots ?? [])]
@@ -69,51 +71,52 @@ export default function RoomsPage() {
         .map((s) => ({ id: s.id, start: s.start_time.slice(0, 5), end: s.end_time.slice(0, 5) })),
     [local.data],
   );
+  const todayWorks = days.some((d) => d.date === today);
   const autoSlot = local.data
-    ? defaultSlotId(local.data.timeSlots, chosen === today ? nowTime : null)
+    ? defaultSlotId(local.data.timeSlots, todayWorks ? nowTime : null)
     : null;
   const slot = timeSlots.find((s) => s.id === slotId) ?? timeSlots.find((s) => s.id === autoSlot);
 
-  const uses = useMemo(
-    () =>
-      local.data
-        ? roomUsesOn(local.data, chosen, (id) => local.names.batchOfSection(id))
-        : new Map<string, RoomUse[]>(),
-    [local.data, local.names, chosen],
-  );
   const matching = useMemo(
     () => (query.trim() ? local.rooms.filter((r) => roomMatches(r.label, query)) : local.rooms),
     [local.rooms, query],
   );
-  const free = useMemo(() => {
-    if (!slot) return [] as RoomInfo[];
-    const ids = new Set(
-      freeRoomIds(
-        uses,
-        matching.map((r) => r.id),
-        slot.start,
-        slot.end,
-      ),
-    );
-    return matching.filter((r) => ids.has(r.id));
-  }, [uses, matching, slot]);
+  const allWeekRooms = useMemo(
+    () =>
+      local.data && slot
+        ? weekRoomAvailability(
+            local.data,
+            days,
+            matching.map((r) => r.id),
+            slot,
+            (id) => local.names.batchOfSection(id),
+          )
+        : [],
+    [local.data, local.names, days, matching, slot],
+  );
+  const roomById = useMemo(() => new Map(local.rooms.map((r) => [r.id, r])), [local.rooms]);
 
-  const isNow =
+  const isNowSlot =
     Boolean(slot) &&
-    chosen === today &&
     toMinutes(nowTime) >= toMinutes(slot!.start) &&
     toMinutes(nowTime) < toMinutes(slot!.end);
-  const hasVersion = local.data
-    ? Boolean(versionInEffectFor(local.versions, local.data.semesterId, chosen))
-    : false;
   const blocked = stage === "guest" && !guestRooms;
+  const anyVersion = allWeekRooms.some((d) => d.hasVersion);
+  // Day chips: all days (default) or one day.
+  const weekRooms =
+    dayFilter === null ? allWeekRooms : allWeekRooms.filter((d) => d.day === dayFilter);
   const rangeText = (s: { start: string; end: string }) =>
     `${formatTime(s.start, "file", locale)} – ${formatTime(s.end, "file", locale)}`;
-  const openRoom = (id: string) => router.push(`/room/${id}?date=${chosen}`);
-  const userOf = (roomId: string, s: { start: string; end: string }) =>
-    (uses.get(roomId) ?? []).find(
-      (u) => toMinutes(u.start) < toMinutes(s.end) && toMinutes(s.start) < toMinutes(u.end),
-    ) ?? null;
+  const openRoom = (id: string, date: string) => router.push(`/room/${id}?date=${date}`);
+  const userOf = (uses: Map<string, RoomUse[]>, roomId: string) =>
+    slot
+      ? ((uses.get(roomId) ?? []).find(
+          (u) =>
+            toMinutes(u.start) < toMinutes(slot.end) && toMinutes(slot.start) < toMinutes(u.end),
+        ) ?? null)
+      : null;
+  const dayTitle = (d: { day: number; date: string }) =>
+    `${dayNames[d.day] ?? tr(`dayShort.${d.day}` as MessageKey)}`;
 
   const body = () => {
     if (!local.loaded) return null;
@@ -124,7 +127,7 @@ export default function RoomsPage() {
         </Card>
       );
     }
-    if (!local.data || !hasVersion || !slot) {
+    if (!local.data || !slot || !anyVersion) {
       return (
         <Card>
           <p className="font-body text-body text-text-muted">
@@ -135,47 +138,58 @@ export default function RoomsPage() {
     }
     if (view === "table") {
       return (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card bg-surface p-2 shadow-card">
           <table className="border-separate border-spacing-1">
             <thead>
               <tr>
                 <th />
-                {timeSlots.map((s) => (
+                {weekRooms.map((d) => (
                   <th
-                    key={s.id}
-                    className={`px-1 font-body text-small font-semibold ${s.id === slot.id ? "text-accent" : "text-text-muted"}`}
+                    key={d.date}
+                    className={cx(
+                      "px-1 font-body text-small font-semibold",
+                      d.date === today ? "text-accent" : "text-text-muted",
+                    )}
                   >
-                    {formatTime(s.start, "file", locale)}
+                    {tr(`dayShort.${d.day}` as MessageKey)}
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {matching.map((r) => (
-                <tr
-                  key={r.id}
-                  className="cursor-pointer hover:opacity-80"
-                  onClick={() => openRoom(r.id)}
-                >
-                  <th className="pr-3 text-left">
+                <tr key={r.id}>
+                  <th className="pr-2 text-left">
                     <span className="block font-body text-caption text-text-muted">
                       {r.building}
                     </span>
-                    <span className="font-body text-body font-semibold">{r.number}</span>
+                    <span className="font-body text-small font-semibold">{r.number}</span>
                   </th>
-                  {timeSlots.map((s) => {
-                    const use = userOf(r.id, s);
+                  {weekRooms.map((d) => {
+                    const use = d.hasVersion ? userOf(d.uses, r.id) : null;
                     return (
-                      <td
-                        key={s.id}
-                        className={`h-10 w-[72px] rounded-lg text-center font-body text-small font-semibold ${use ? "bg-surface text-text-muted" : "bg-accent-soft text-accent"} ${s.id === slot.id ? "outline-2 outline-accent" : ""}`}
-                      >
-                        {use
-                          ? local.names.slotGroup({
-                              section_id: use.sectionId,
-                              lab_group_id: use.labGroupId,
-                            })
-                          : tr("rm.free")}
+                      <td key={d.date} className="p-0">
+                        <button
+                          type="button"
+                          onClick={() => openRoom(r.id, d.date)}
+                          className={cx(
+                            "h-9 w-16 rounded-lg font-body text-[12px] font-semibold hover:opacity-80",
+                            !d.hasVersion
+                              ? "bg-surface-raised text-text-faint"
+                              : use
+                                ? "bg-surface-raised text-text-muted"
+                                : "bg-accent-soft text-accent",
+                          )}
+                        >
+                          {!d.hasVersion
+                            ? "—"
+                            : use
+                              ? local.names.slotGroup({
+                                  section_id: use.sectionId,
+                                  lab_group_id: use.labGroupId,
+                                })
+                              : tr("rm.free")}
+                        </button>
                       </td>
                     );
                   })}
@@ -186,36 +200,90 @@ export default function RoomsPage() {
         </div>
       );
     }
-    if (!free.length) {
-      return (
-        <Card>
-          <p className="font-body text-body text-text-muted">
-            {tr(query.trim() ? "rm.noMatch" : "rm.none")}
-          </p>
-        </Card>
-      );
-    }
     return (
-      <div className="grid grid-cols-2 gap-3">
-        {free.map((r) => (
-          <RoomCard
-            key={r.id}
-            building={r.building}
-            number={r.number}
-            badge={r.type === "lab" ? tr("rm.lab") : undefined}
-            onClick={() => openRoom(r.id)}
-          />
-        ))}
+      <div className="flex flex-col gap-4">
+        {weekRooms.map((d) => {
+          const i = days.findIndex((x) => x.day === d.day);
+          const isToday = d.date === today;
+          return (
+            <section
+              key={d.date}
+              className={cx(
+                "overflow-hidden rounded-card bg-surface shadow-card",
+                isToday && "ring-2 ring-accent",
+              )}
+            >
+              <div
+                className="flex items-center gap-2 px-3.5 py-2.5 text-white"
+                style={{ background: gradientBg(DAY_GRADIENTS[i % DAY_GRADIENTS.length]!) }}
+              >
+                <div className="min-w-0 flex-1">
+                  <h2 className="font-body text-body font-bold">
+                    {dayTitle(d)}
+                    {isToday ? ` · ${tr("home.when.today")}` : ""}
+                  </h2>
+                  <p className="font-body text-caption opacity-90">{shortDate(d.date, locale)}</p>
+                </div>
+                <span className="rounded-full bg-white/22 px-2.5 py-0.5 font-body text-small font-semibold">
+                  {!d.hasVersion
+                    ? tr("rm.dayOff")
+                    : d.free.length
+                      ? fill(tr("rm.dayCount"), { n: localDigits(d.free.length, locale) })
+                      : tr("rm.dayNone")}
+                </span>
+              </div>
+              {d.hasVersion && d.free.length ? (
+                <div className="grid grid-cols-4 gap-1.5 p-2.5">
+                  {d.free.map((id) => {
+                    const r = roomById.get(id);
+                    if (!r) return null;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => openRoom(id, d.date)}
+                        className="flex min-w-0 flex-col rounded-xl bg-surface-raised px-2 py-1.5 text-left transition-transform hover:-translate-y-0.5 hover:bg-accent-soft"
+                      >
+                        <span className="flex items-center gap-1 font-body text-[11px] text-text-muted">
+                          <span className="truncate">{r.building}</span>
+                          {r.type === "lab" ? (
+                            <span className="rounded bg-info-soft px-1 font-semibold text-info">
+                              {tr("rm.lab")}
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="truncate font-display text-body font-bold">
+                          {r.number}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : d.hasVersion && query.trim() ? (
+                <p className="px-3.5 py-3 font-body text-small text-text-muted">
+                  {tr("rm.noMatch")}
+                </p>
+              ) : null}
+            </section>
+          );
+        })}
       </div>
     );
   };
 
   return (
     <>
-      <div className="flex items-center gap-3">
+      <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-display font-bold">{tr("rm.title")}</h1>
-          <p className="font-body text-body text-text-muted">{fill(tr("rm.subtitle"), { dept })}</p>
+          <h1
+            className="bg-clip-text font-display text-display font-bold text-transparent"
+            style={{ backgroundImage: TEXT_GRADIENT }}
+          >
+            {tr("rm.title")}
+          </h1>
+          <p className="font-body text-small text-text-muted">
+            {fill(tr("rm.subtitle"), { dept })} · {tr("rm.allDays")}
+          </p>
         </div>
         <IconButton
           icon={view === "list" ? "table" : "grid"}
@@ -235,13 +303,19 @@ export default function RoomsPage() {
       />
 
       <div className="flex gap-2 overflow-x-auto">
+        <ChoiceChip
+          shape="pill"
+          label={tr("rm.dayAll")}
+          selected={dayFilter === null}
+          onClick={() => setDayFilter(null)}
+        />
         {days.map((d) => (
           <ChoiceChip
             key={d.day}
             shape="pill"
             label={tr(`dayShort.${d.day}` as MessageKey)}
-            selected={d.date === chosen}
-            onClick={() => setDate(d.date)}
+            selected={dayFilter === d.day}
+            onClick={() => setDayFilter(d.day)}
           />
         ))}
       </div>
@@ -254,18 +328,11 @@ export default function RoomsPage() {
         />
       ) : null}
 
-      {slot && hasVersion && !blocked ? (
+      {slot && anyVersion && !blocked ? (
         <div className="flex items-center justify-between">
           <h2 className="font-body text-heading font-semibold">
-            {tr(isNow ? "rm.availableNow" : "rm.available")}
+            {tr(isNowSlot && todayWorks ? "rm.availableNow" : "rm.available")}
           </h2>
-          <Pill
-            tone="accent"
-            label={fill(tr("rm.count"), {
-              n: localDigits(free.length, locale),
-              total: localDigits(matching.length, locale),
-            })}
-          />
         </div>
       ) : null}
 

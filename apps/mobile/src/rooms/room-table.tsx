@@ -5,11 +5,14 @@ import type { RoomInfo } from "../routine/use-routine-data";
 
 export interface RoomTableProps {
   rooms: RoomInfo[];
-  /** The day's time slots with their display label ("08:20"). */
+  /** Columns: the days of the week (or time slots) with their display label ("Sat"). */
   slots: { id: string; start: string; end: string; label: string }[];
+  /** Outlined column (today). */
   selectedSlot: string | null;
-  /** Who uses a room in a slot, or null when it is free. */
-  userOf: (roomId: string, slot: { start: string; end: string }) => RoomUse | null;
+  /** Who uses a room in a column, or null when it is free. */
+  userOf: (roomId: string, slot: { id: string; start: string; end: string }) => RoomUse | null;
+  /** Columns without a routine show "—". */
+  offColumn?: (id: string) => boolean;
   /** "263-A" for a use. */
   groupOf: (use: RoomUse) => string;
   locale: Locale;
@@ -21,8 +24,8 @@ const CELL_W = 72;
 const ROW_H = 48;
 
 /**
- * Table view of Empty rooms (RM-1): rooms down, the day's slots across;
- * a free cell is green, a used one shows the section. The selected slot's
+ * Table view of Empty rooms (RM-1): rooms down, the days of the week across
+ * for one slot; a free cell is green, a used one shows the section. Today's
  * column is outlined. Tap a row → N-9.
  */
 export function RoomTable({
@@ -33,6 +36,7 @@ export function RoomTable({
   groupOf,
   locale,
   onRoom,
+  offColumn,
 }: RoomTableProps) {
   const theme = useTheme();
   const cellStyle = (slotId: string) => ({
@@ -78,21 +82,22 @@ export function RoomTable({
               <Text variant="bodyStrong">{r.number}</Text>
             </View>
             {slots.map((s) => {
-              const use = userOf(r.id, s);
+              const off = offColumn?.(s.id) ?? false;
+              const use = off ? null : userOf(r.id, s);
               return (
                 <View
                   key={s.id}
                   style={{
                     ...cellStyle(s.id),
-                    backgroundColor: use ? theme.color.surface : theme.color.accentSoft,
+                    backgroundColor: use || off ? theme.color.surface : theme.color.accentSoft,
                   }}
                 >
                   <Text
                     variant="smallStrong"
-                    color={use ? "textMuted" : "accent"}
+                    color={off ? "textFaint" : use ? "textMuted" : "accent"}
                     numberOfLines={1}
                   >
-                    {use ? groupOf(use) : t(locale, "rm.free")}
+                    {off ? "—" : use ? groupOf(use) : t(locale, "rm.free")}
                   </Text>
                 </View>
               );

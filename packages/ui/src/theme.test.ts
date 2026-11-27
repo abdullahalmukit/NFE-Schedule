@@ -8,6 +8,9 @@ import {
   COURSE_TONE_COUNT,
   courseTone,
   getTheme,
+  GRADIENT_NAMES,
+  gradientStops,
+  ON_GRADIENT,
   resolveThemeName,
   toneColors,
   type ThemeName,
@@ -33,9 +36,9 @@ describe("theme", () => {
   });
 
   it("wraps course colours", () => {
-    expect(COURSE_TONE_COUNT).toBe(8);
-    expect(courseTone("dark", 9)).toEqual(courseTone("dark", 1));
-    expect(courseTone("dark", -1)).toEqual(courseTone("dark", 7));
+    expect(COURSE_TONE_COUNT).toBe(6);
+    expect(courseTone("dark", 7)).toEqual(courseTone("dark", 1));
+    expect(courseTone("dark", -1)).toEqual(courseTone("dark", 5));
   });
 
   // NF-6 / DESIGN_SYSTEM §8: contrast AA in both themes.
@@ -54,6 +57,7 @@ describe("theme", () => {
         const t = courseTone(name, i);
         expect(contrastRatio(t.onFill, t.fill), `fill ${i}`).toBeGreaterThanOrEqual(AA);
         expect(contrastRatio(t.onTint, t.tint), `tint ${i}`).toBeGreaterThanOrEqual(AA);
+        expect(contrastRatio(t.onFill, t.fill2), `fill2 ${i}`).toBeGreaterThanOrEqual(AA);
       }
     });
 
@@ -65,6 +69,27 @@ describe("theme", () => {
       }
     });
   }
+});
+
+describe("course palette", () => {
+  it("has six different colours, the same in both themes", () => {
+    const fills = Array.from({ length: COURSE_TONE_COUNT }, (_, i) => courseTone("dark", i).fill);
+    expect(new Set(fills).size).toBe(6);
+    expect(fills).toEqual(
+      Array.from({ length: COURSE_TONE_COUNT }, (_, i) => courseTone("light", i).fill),
+    );
+  });
+});
+
+describe("gradients", () => {
+  it("white text passes AA on every stop", () => {
+    expect(GRADIENT_NAMES.length).toBeGreaterThan(3);
+    for (const g of GRADIENT_NAMES) {
+      for (const stop of gradientStops(g)) {
+        expect(contrastRatio(ON_GRADIENT, stop), `${g} ${stop}`).toBeGreaterThanOrEqual(AA);
+      }
+    }
+  });
 });
 
 describe("generated files", () => {

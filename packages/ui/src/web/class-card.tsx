@@ -23,55 +23,70 @@ export interface ClassCardProps {
   onRoom?: () => void;
 }
 
-/** Routine daily card with the time rail on the left. */
+const CHIP =
+  "inline-flex h-7 min-w-11 items-center gap-1 rounded-full px-2.5 font-body text-[12px] font-semibold hover:opacity-85";
+
+/** Routine daily card: time rail (start · dotted line · end) and a gradient course card. */
 export function ClassCard(props: ClassCardProps) {
   const c = courseVars(props.colorIndex);
   return (
-    <div className="flex gap-3">
-      <div className="flex w-14 shrink-0 flex-col justify-between py-1 font-body text-small font-semibold text-text-muted">
-        <span>{props.start}</span>
-        <span>{props.end}</span>
+    <div className="flex gap-2.5">
+      <div className="flex w-[46px] shrink-0 flex-col items-center py-0.5 font-body text-small">
+        <span className="font-semibold text-text">{props.start}</span>
+        <span
+          aria-hidden="true"
+          className="my-1 w-0 flex-1 border-l-[3px] border-dotted"
+          style={{ borderColor: c.fill2 }}
+        />
+        <span className="text-text-muted">{props.end}</span>
       </div>
       <div
-        className="relative min-w-0 flex-1 rounded-card p-4"
-        style={{ background: c.fill, color: c.onFill }}
+        className={cx(
+          "relative min-w-0 flex-1 rounded-card p-3 shadow-card transition-transform hover:-translate-y-0.5",
+          props.cancelled && "opacity-70",
+        )}
+        style={{ background: c.gradient, color: c.onFill }}
       >
-        <button type="button" onClick={props.onClick} className="block w-full pr-10 text-left">
+        <button type="button" onClick={props.onClick} className="block w-full pr-9 text-left">
           <span
             className={cx(
-              "block font-display text-heading font-bold",
+              "line-clamp-2 font-body text-body font-bold",
               props.cancelled && "line-through",
             )}
           >
             {props.title}
           </span>
-          <span className="block font-body text-small opacity-80">{props.meta}</span>
+          <span className="block truncate font-body text-small opacity-85">{props.meta}</span>
         </button>
         {props.badge ? (
-          <span className="absolute right-4 top-4 rounded-md bg-text px-2 py-0.5 font-body text-caption font-bold text-bg">
+          <span className="absolute top-3 right-3 rounded-md bg-text px-1.5 py-px font-body text-caption font-bold text-bg">
             {props.badge}
           </span>
         ) : null}
         {props.status ? (
-          <p className="mt-2 font-body text-small font-semibold">{props.status}</p>
+          <p className="mt-1.5 inline-block rounded-full bg-white/20 px-2 py-0.5 font-body text-[12px] font-semibold">
+            {props.status}
+          </p>
         ) : null}
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-2 flex flex-wrap gap-1.5">
           <button
             type="button"
             aria-label={props.teacherLabel}
             onClick={props.onTeacher}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-black/20 px-3 font-body text-small font-semibold"
+            className={CHIP}
+            style={{ background: c.chip }}
           >
-            <Icon name="user" size={14} />
+            <Icon name="user" size={13} />
             {props.teacher}
           </button>
           <button
             type="button"
             aria-label={props.roomLabel}
             onClick={props.onRoom}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-black/20 px-3 font-body text-small font-semibold"
+            className={CHIP}
+            style={{ background: c.chip }}
           >
-            <Icon name="pin" size={14} />
+            <Icon name="pin" size={13} />
             {props.room}
           </button>
         </div>

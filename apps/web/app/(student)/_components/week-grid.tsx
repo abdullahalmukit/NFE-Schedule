@@ -1,11 +1,12 @@
 "use client";
 /** N-2 weekly view on the web: working days as rows × time slots (RT-3), like the phone. */
 import {
-  courseColorIndex,
+  colorSequence,
   dayIndexOfDate,
   formatTime,
   gridCells,
   localDigits,
+  type CourseColorMap,
   type DayRoutine,
   type GridCell,
   type Locale,
@@ -41,11 +42,21 @@ export function WeekGrid(p: {
   names: Names;
   locale: Locale;
   tr: (key: MessageKey) => string;
+  /** Course colours of the routine shown (`sectionColorMap`). */
+  colorMap?: CourseColorMap;
   onOpen: (e: RoutineEntry, date: string) => void;
 }) {
   const slots = [...p.timeSlots].sort((a, b) => a.position - b.position);
   const rows = p.days.filter((d) => p.workingDays.includes(dayIndexOfDate(d.date)));
   const width = slots.length * COL;
+  // Per day: each course its own colour, two classes in a row never the same.
+  const colorsOf = (d: DayRoutine) => {
+    const seq = colorSequence(
+      d.entries.map((e) => p.names.courseCode(e.courseId)),
+      p.colorMap,
+    );
+    return new Map(d.entries.map((e, i) => [e.key, seq[i] ?? 0]));
+  };
 
   return (
     <div className="overflow-x-auto">
@@ -87,7 +98,7 @@ export function WeekGrid(p: {
                 {placed.map(({ cell, lane }) => {
                   const e = cell.entry;
                   const code = p.names.courseCode(e.courseId);
-                  const tone = courseVars(courseColorIndex(code));
+                  const tone = courseVars(colorsOf(d).get(e.key) ?? 0);
                   const cancelled = e.status === "cancelled";
                   return (
                     <button

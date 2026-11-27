@@ -1,4 +1,4 @@
-import { mix } from "./color";
+import { contrastRatio, mix } from "./color";
 import { tokens } from "./tokens";
 
 export type ThemeName = "dark" | "light";
@@ -14,10 +14,14 @@ export type Tone = "neutral" | "accent" | "warning" | "info" | "danger" | "purpl
 export interface CourseTone {
   /** Card fill (routine class card). */
   fill: string;
+  /** Second gradient stop: the fill blended into the next course colour. */
+  fill2: string;
   onFill: string;
   /** Tinted tile on a surface (home time tile). */
   tint: string;
   onTint: string;
+  /** Background of the teacher / room chips on the card. */
+  chip: string;
 }
 
 const colors: Record<ThemeName, ThemeColors> = {
@@ -25,25 +29,68 @@ const colors: Record<ThemeName, ThemeColors> = {
   light: tokens.color.light,
 };
 
-export const COURSE_TONE_COUNT = tokens.color.coursePalette.dark.length;
+const coursePalette = tokens.color.coursePalette;
+export const COURSE_TONE_COUNT = coursePalette.colors.length;
 
-/** Colours for course `index` (wraps around the palette). */
+/**
+ * Colours for course `index` (wraps around the palette). The card is the
+ * palette colour a step darker (`cardShade`, same in both themes) shading
+ * into a deeper tone of itself; its text is white or dark ink, whichever
+ * contrasts more. Tints (Home time tiles) use the pure colour.
+ */
 export function courseTone(theme: ThemeName, index: number): CourseTone {
   const n = COURSE_TONE_COUNT;
   const i = ((Math.trunc(index) % n) + n) % n;
-  const dark = tokens.color.coursePalette.dark[i] ?? tokens.color.coursePalette.dark[0];
-  const light = tokens.color.coursePalette.light[i] ?? tokens.color.coursePalette.light[0];
+  const base = coursePalette.colors[i] ?? coursePalette.colors[0];
+  // Cards: the palette colour a step darker, so it does not glare.
+  const fill = mix(base, "#000000", coursePalette.cardShade);
+  const white = coursePalette.inkLight;
+  const ink = coursePalette.inkDark;
+  const lightText = contrastRatio(white, fill) >= contrastRatio(ink, fill);
+  const onFill = lightText ? white : ink;
+  // Shade away from the text colour, so the second stop reads even better.
+  const fill2 = mix(fill, lightText ? "#000000" : "#FFFFFF", 0.2);
+  const chip = lightText ? "rgba(0,0,0,0.18)" : "rgba(255,255,255,0.4)";
   const c = colors[theme];
   if (theme === "dark") {
     return {
-      fill: dark,
-      onFill: c.text,
-      tint: mix(dark, c.surface, 0.45),
-      onTint: mix(dark, "#FFFFFF", 0.6),
+      fill,
+      fill2,
+      onFill,
+      chip,
+      tint: mix(base, c.surface, 0.6),
+      onTint: mix(base, "#FFFFFF", 0.55),
     };
   }
-  return { fill: light, onFill: c.text, tint: light, onTint: mix(dark, "#000000", 0.25) };
+  return {
+    fill,
+    fill2,
+    onFill,
+    chip,
+    tint: mix(base, "#FFFFFF", 0.82),
+    onTint: mix(base, "#000000", 0.45),
+  };
 }
+
+export type GradientName = Exclude<keyof typeof tokens.gradient, "$comment">;
+export const GRADIENT_NAMES = Object.keys(tokens.gradient).filter(
+  (k) => k !== "$comment",
+) as GradientName[];
+
+/** Stops of a vibrant gradient (same in both themes; white text on top). */
+export function gradientStops(name: GradientName): string[] {
+  return [...tokens.gradient[name]];
+}
+
+/** Gradient of a tone's tile (quick access, menu). */
+export const TONE_GRADIENT: Record<Tone, GradientName> = {
+  neutral: "ocean",
+  accent: "forest",
+  warning: "amber",
+  info: "ocean",
+  danger: "sunset",
+  purple: "berry",
+};
 
 /** Background / foreground pair for a tone. */
 export function toneColors(theme: ThemeName, tone: Tone): { bg: string; fg: string } {
@@ -86,3 +133,6 @@ export function getTheme(name: ThemeName) {
 }
 
 export type Theme = ReturnType<typeof getTheme>;
+
+/** Text and icons on the vibrant gradients (AA on every stop, see theme.test.ts). */
+export const ON_GRADIENT = "#FFFFFF";

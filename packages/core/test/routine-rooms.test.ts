@@ -9,6 +9,7 @@ import {
   roomTimeline,
   roomUsesOn,
 } from "../src/routine/rooms";
+import { upcomingWorkingDays, weekRoomAvailability } from "../src/routine/rooms-week";
 
 interface FixtureClass {
   day: number;
@@ -250,5 +251,36 @@ describe("helpers", () => {
     expect(defaultSlotId(data.timeSlots, "06:00")).toBe("ts1");
     expect(defaultSlotId(data.timeSlots, ts(2).start)).toBe("ts2");
     expect(defaultSlotId(data.timeSlots, "23:59")).toBe("ts1");
+  });
+});
+
+describe("empty rooms for the whole week (RM-1, one page)", () => {
+  it("lists working days in week order from today on their next dates", () => {
+    // Friday 2026-11-27 (day 6) is not a working day; Saturday starts the week.
+    expect(upcomingWorkingDays(FRI, 0, [0, 1, 2, 3, 4, 5])).toEqual([
+      { day: 0, date: "2026-11-28" },
+      { day: 1, date: "2026-11-29" },
+      { day: 2, date: "2026-11-30" },
+      { day: 3, date: "2026-12-01" },
+      { day: 4, date: "2026-12-02" },
+      { day: 5, date: "2026-12-03" },
+    ]);
+    expect(upcomingWorkingDays(WED, 0, [0, 4])).toEqual([
+      { day: 0, date: "2026-11-28" },
+      { day: 4, date: WED },
+    ]);
+  });
+
+  it("matches the file for every day in one slot", () => {
+    const s = ts(1);
+    const days = upcomingWorkingDays("2026-11-21", 0, [0, 1, 2, 3, 4, 5]);
+    const week = weekRoomAvailability(data, days, allRooms, s);
+    expect(week).toHaveLength(6);
+    for (const d of week) {
+      expect(d.hasVersion).toBe(true);
+      expect(d.free.length).toBe(allRooms.length - busyAt(d.day, 1).size);
+    }
+    const before = weekRoomAvailability(data, [{ day: 0, date: "2026-10-24" }], allRooms, s);
+    expect(before[0]).toMatchObject({ hasVersion: false, free: [] });
   });
 });

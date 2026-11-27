@@ -1,5 +1,11 @@
 import { LOGO_CSS_URL } from "./logo";
-import { courseTone, COURSE_TONE_COUNT, type ThemeName } from "./theme";
+import {
+  courseTone,
+  COURSE_TONE_COUNT,
+  GRADIENT_NAMES,
+  gradientStops,
+  type ThemeName,
+} from "./theme";
 import { tokens } from "./tokens";
 
 const kebab = (s: string) => s.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
@@ -16,6 +22,8 @@ function themeVars(theme: ThemeName, indent: string): string {
     const t = courseTone(theme, i);
     lines.push(
       `${indent}--nfe-course-${i}-fill: ${t.fill};`,
+      `${indent}--nfe-course-${i}-fill-2: ${t.fill2};`,
+      `${indent}--nfe-course-${i}-chip: ${t.chip};`,
       `${indent}--nfe-course-${i}-on-fill: ${t.onFill};`,
       `${indent}--nfe-course-${i}-tint: ${t.tint};`,
       `${indent}--nfe-course-${i}-on-tint: ${t.onTint};`,
@@ -50,12 +58,44 @@ export function buildThemeCss(): string {
     "",
     ...sizes.flatMap(([k, v]) => [
       `  --text-${k}: ${v}px;`,
-      `  --text-${k}--line-height: ${v >= 24 ? "1.2" : "1.45"};`,
+      `  --text-${k}--line-height: ${v >= 20 ? "1.2" : "1.45"};`,
     ]),
     "",
     ...radii.map(([k, v]) => `  --radius-${k}: ${v}px;`),
     "",
     "  --shadow-card: var(--nfe-card-shadow);",
+    "",
+    `  --animate-rise: nfe-rise ${tokens.motion.slow}ms cubic-bezier(0.2, 0.8, 0.2, 1) both;`,
+    `  --animate-pop: nfe-pop ${tokens.motion.normal}ms cubic-bezier(0.2, 0.8, 0.2, 1) both;`,
+    "  --animate-shimmer: nfe-shimmer 8s ease-in-out infinite;",
+    "",
+    "  @keyframes nfe-rise {",
+    "    from { opacity: 0; transform: translateY(8px); }",
+    "    to { opacity: 1; transform: none; }",
+    "  }",
+    "  @keyframes nfe-pop {",
+    "    from { opacity: 0; transform: scale(0.96); }",
+    "    to { opacity: 1; transform: none; }",
+    "  }",
+    "  @keyframes nfe-shimmer {",
+    "    0%, 100% { background-position: 0% 50%; }",
+    "    50% { background-position: 100% 50%; }",
+    "  }",
+    "}",
+    "",
+    "/* Vibrant gradients, the same in both themes (white text on top). */",
+    ":root {",
+    ...GRADIENT_NAMES.map(
+      (g) => `  --nfe-gradient-${g}: linear-gradient(135deg, ${gradientStops(g).join(", ")});`,
+    ),
+    "}",
+    "",
+    "@media (prefers-reduced-motion: reduce) {",
+    "  *, ::before, ::after {",
+    "    animation-duration: 1ms !important;",
+    "    animation-iteration-count: 1 !important;",
+    "    transition-duration: 1ms !important;",
+    "  }",
     "}",
     "",
     "/* The single app logo; <html style> overrides it with the admin's logo. */",

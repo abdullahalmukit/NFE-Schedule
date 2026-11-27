@@ -3,11 +3,14 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  courseColorIndex,
+  classParts,
+  colorSequence,
   dayIndexOfDate,
   fill,
   formatTime,
+  homeCardOrder,
   homeView,
+  sectionColorMap,
   localDigits,
   localIsoDate,
   localTime,
@@ -22,15 +25,19 @@ import {
   Button,
   Card,
   ClassRow,
+  GradientView,
   IconButton,
   InfoBanner,
   NextClassCard,
+  Rise,
   SectionHeader,
   Text,
   useTheme,
 } from "@nfe/ui/native";
+import { gradientStops } from "@nfe/ui";
 import { useAuth } from "../../src/auth/auth-provider";
 import { EventRow } from "../../src/home/event-row";
+import { QuickAccess } from "../../src/home/quick-access";
 import { useNow } from "../../src/lib/use-now";
 import { useNotifications } from "../../src/notifications/notifications-provider";
 import { dateLine } from "../../src/routine/dates";
@@ -66,7 +73,8 @@ export default function HomeScreen() {
   const today = localIsoDate(now);
   const week = setting("week");
   const dayNames = locale === "bn" ? week.day_names_bn : week.day_names_en;
-  const dept = setting("department").code;
+  const department = setting("department");
+  const deptName = locale === "bn" ? department.name_bn : department.name_en;
   const semester = local.semester;
   const own = local.own;
 
@@ -136,7 +144,7 @@ export default function HomeScreen() {
       return (
         <NextClassCard
           key="next_class"
-          caption={`${tr("home.nextClass")} · ${when}`}
+          caption={`${tr("home.upcomingClass")} · ${when}`}
           title={courseTitle(n.entry.courseId)}
           subtitle={[str(course?.code), type ? tr(`course.type.${type}` as MessageKey) : null]
             .filter(Boolean)
@@ -150,6 +158,11 @@ export default function HomeScreen() {
     today: () => {
       const list = view?.list;
       if (!list || !list.entries.length) return null;
+      // Same colours as the Routine tab; two classes in a row never the same.
+      const colors = colorSequence(
+        list.entries.map((e) => names.courseCode(e.courseId)),
+        local.data ? sectionColorMap(local.data.slots, own, names.courseCode) : undefined,
+      );
       return (
         <View key="today" style={{ gap: 12 }}>
           <SectionHeader
@@ -171,7 +184,7 @@ export default function HomeScreen() {
                   time={time(e.start)}
                   title={courseTitle(e.courseId)}
                   meta={entryMeta(e)}
-                  colorIndex={courseColorIndex(names.courseCode(e.courseId))}
+                  colorIndex={colors[i] ?? 0}
                 />
               </View>
             ))}
@@ -179,6 +192,14 @@ export default function HomeScreen() {
         </View>
       );
     },
+    quick_access: () => (
+      <View key="quick_access" style={{ gap: 10 }}>
+        <SectionHeader title={tr("card.quick_access")} />
+        <Card>
+          <QuickAccess locale={locale} />
+        </Card>
+      </View>
+    ),
     exams: () => events("exams", view?.exams ?? []),
     deadlines: () => events("deadlines", view?.deadlines ?? []),
     version_banner: () => {
@@ -220,6 +241,7 @@ export default function HomeScreen() {
                 }
               >
                 <EventRow
+                  gradient={kind === "exams" ? "sunset" : "ocean"}
                   month={tr(`monthShort.${m}` as MessageKey).toUpperCase()}
                   day={localDigits(String(d).padStart(2, "0"), locale)}
                   title={e.title}
@@ -242,7 +264,17 @@ export default function HomeScreen() {
     : (off?.title ?? tr("home.noClassesToday"));
   const name =
     profile?.full_name || (auth.stage === "guest" ? tr("home.guestName") : (profile?.email ?? ""));
-  const subtitle = [dept, myClass].filter(Boolean).join(" · ");
+  const parts = classParts(names, own);
+  const classLine = parts
+    ? [
+        parts.batch
+          ? fill(tr("home.batchSection"), { b: parts.batch, s: parts.section })
+          : parts.section,
+        parts.lab ? fill(tr("home.lab"), { g: parts.lab }) : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
 
   return (
     <ScrollView
@@ -255,21 +287,30 @@ export default function HomeScreen() {
       }
       style={{ backgroundColor: theme.color.bg }}
       contentContainerStyle={{
-        gap: 24,
-        padding: theme.layout.screenPadding,
+        gap: 18,
+        padding: 16,
         paddingTop: insets.top + 16,
         paddingBottom: 24,
       }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <Avatar size={48} label={name} />
+        <GradientView colors={gradientStops("hero")} style={{ borderRadius: 24, padding: 2 }}>
+          <View style={{ borderRadius: 22, padding: 2, backgroundColor: theme.color.bg }}>
+            <Avatar size={40} imageUrl={profile?.avatar_url ?? undefined} label={name} />
+          </View>
+        </GradientView>
         <View style={{ flex: 1 }}>
           <Text variant="heading" numberOfLines={1}>
             {name}
           </Text>
-          {subtitle ? (
+          {deptName ? (
             <Text variant="small" color="textMuted" numberOfLines={1}>
-              {subtitle}
+              {deptName}
+            </Text>
+          ) : null}
+          {classLine ? (
+            <Text variant="smallStrong" color="accent" numberOfLines={1}>
+              {classLine}
             </Text>
           ) : null}
         </View>
@@ -281,13 +322,15 @@ export default function HomeScreen() {
         />
       </View>
 
-      <View style={{ gap: 4 }}>
-        <Text color="textMuted">{dateLine(today, locale, dayNames)}</Text>
-        {view ? (
-          <Text variant="display" header>
-            {headline}
-          </Text>
-        ) : null}
+      <View style={{ gap: 2 }}>
+        <Text variant="small" color="textMuted">
+          {dateLine(today, locale, dayNames)}
+          {view ? (
+            <Text variant="smallStrong" color="accent">
+              {` · ${headline}`}
+            </Text>
+          ) : null}
+        </Text>
         <FreshnessLabel />
       </View>
 
@@ -310,7 +353,14 @@ export default function HomeScreen() {
         />
       ) : null}
 
-      {view ? setting("home.cards").map((card) => cards[card]?.()) : null}
+      {homeCardOrder(setting("home.cards")).map((card, i) => {
+        const node = cards[card]?.();
+        return node ? (
+          <Rise key={card} delay={i * 60}>
+            {node}
+          </Rise>
+        ) : null;
+      })}
 
       {auth.stage === "guest" ? (
         <View style={{ gap: 12 }}>

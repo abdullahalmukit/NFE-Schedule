@@ -3,7 +3,8 @@
  * syncs when a push arrives, opens the related screen when one is tapped, and
  * keeps the in-app list (N-13) with its unread dot. The list is fetched with
  * `my_notifications` and saved on the phone, so it still shows offline; reads
- * made offline are kept and sent on the next fetch.
+ * made offline are kept and sent on the next fetch. "Clear all" hides the list
+ * up to now on this phone only (and marks it read).
  */
 import * as Notifications from "expo-notifications";
 import { router, type Href } from "expo-router";
@@ -18,6 +19,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  afterCleared,
   notificationTarget,
   REMINDER_PREFIX,
   unreadCount,
@@ -48,6 +50,8 @@ interface NotificationsContextValue {
   loading: boolean;
   refresh(): Promise<void>;
   markRead(ids: string[]): Promise<void>;
+  /** Hides every notification so far on this phone and marks them read. */
+  clearAll(): Promise<void>;
   isRead(item: NotificationItem): boolean;
   open(item: Pick<NotificationItem, "id" | "kind">): void;
 }
@@ -87,6 +91,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
   const listKey = owner ? `notifications.list:${owner}` : null;
   const readsKey = owner ? `notifications.reads:${owner}` : null;
+  const clearedKey = owner ? `notifications.cleared:${owner}` : null;
+  const [clearedAt, setClearedAt] = useState<string | null>(null);
 
   const savePending = useCallback(
     async (next: Set<string>) => {
@@ -159,8 +165,13 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         setPending(new Set());
         return;
       }
-      const [cached, reads] = await Promise.all([kvGet(listKey), kvGet(readsKey)]);
+      const [cached, reads, cleared] = await Promise.all([
+        kvGet(listKey),
+        kvGet(readsKey),
+        clearedKey ? kvGet(clearedKey) : Promise.resolve(null),
+      ]);
       if (!alive) return;
+      setClearedAt(cleared);
       setList(cached ? (JSON.parse(cached) as NotificationItem[]) : []);
       setPending(new Set(reads ? (JSON.parse(reads) as string[]) : []));
       await refresh();
@@ -168,7 +179,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     return () => {
       alive = false;
     };
-  }, [listKey, readsKey, refresh]);
+  }, [listKey, readsKey, clearedKey, refresh]);
 
   // Register this phone for push once the account (or guest) is known.
   useEffect(() => {
@@ -214,19 +225,30 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     open({ id: data.event_id, kind: data.kind });
   }, [lastResponse, stage, open]);
 
-  const value = useMemo<NotificationsContextValue>(
-    () => ({
-      list,
-      unread: unreadCount(list, pending),
+  const clearAll = useCallback(async () => {
+    if (!clearedKey) return;
+    const newest = list.reduce((m, n) => (n.created_at > m ? n.created_at : m), "");
+    const nowIso = new Date().toISOString();
+    const at = newest > nowIso ? newest : nowIso;
+    setClearedAt(at);
+    await kvSet(clearedKey, at);
+    await markRead(list.map((n) => n.id));
+  }, [clearedKey, list, markRead]);
+
+  const value = useMemo<NotificationsContextValue>(() => {
+    const visible = afterCleared(list, clearedAt);
+    return {
+      list: visible,
+      unread: unreadCount(visible, pending),
+      clearAll,
       saved,
       loading,
       refresh,
       markRead,
       isRead: (n) => n.read || pending.has(n.id),
       open,
-    }),
-    [list, pending, saved, loading, refresh, markRead, open],
-  );
+    };
+  }, [list, clearedAt, pending, saved, loading, refresh, markRead, clearAll, open]);
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>;
 }
 

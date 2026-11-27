@@ -1,31 +1,29 @@
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { RefreshControl, ScrollView, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  addDays,
-  dayIndexOfDate,
   defaultSlotId,
   fill,
   formatTime,
-  freeRoomIds,
   localDigits,
   localIsoDate,
   localTime,
   roomMatches,
-  roomUsesOn,
+  shortDate,
   t,
   toMinutes,
-  versionInEffectFor,
+  upcomingWorkingDays,
+  weekRoomAvailability,
   type MessageKey,
   type RoomUse,
 } from "@nfe/core";
+import { gradientStops, ON_GRADIENT, type GradientName } from "@nfe/ui";
 import {
   Card,
   ChoiceChip,
+  GradientView,
   IconButton,
-  Pill,
-  RoomCard,
   SelectButton,
   Text,
   TextField,
@@ -35,16 +33,19 @@ import { useAuth } from "../../src/auth/auth-provider";
 import { useNow } from "../../src/lib/use-now";
 import { RoomTable } from "../../src/rooms/room-table";
 import { SlotSheet } from "../../src/rooms/slot-sheet";
-import { useRoutineData, type RoomInfo } from "../../src/routine/use-routine-data";
+import { useRoutineData } from "../../src/routine/use-routine-data";
 import { useSettings } from "../../src/settings/use-settings";
 import { useSync } from "../../src/sync/sync-provider";
 
 type View_ = "list" | "table";
+const DAY_GRADIENTS: GradientName[] = ["forest", "ocean", "berry", "sunset", "amber", "hero"];
+const WHITE = ON_GRADIENT;
 
 /**
- * Screen 6 — Empty rooms (RM-1): search, day chips (the next date of each
- * working day), slot dropdown, "N of M rooms", room cards with a Lab badge,
- * and a table view. Works from the local routine (offline). Tap a room → N-9.
+ * Screen 6 — Empty rooms (RM-1): every working day on one page, each on its
+ * next date from today, with the rooms free in one time slot. Search, slot
+ * dropdown, compact room tiles with a Lab mark, and a table view (rooms ×
+ * days). Works from the local routine (offline). Tap a room → N-9.
  */
 export default function RoomsTab() {
   const auth = useAuth();
@@ -60,31 +61,20 @@ export default function RoomsTab() {
   const week = setting("week");
   const dept = setting("department").code;
   const guestRooms = setting("guest.access").rooms;
+  const dayNames = locale === "bn" ? week.day_names_bn : week.day_names_en;
   const today = localIsoDate(now);
   const nowTime = localTime(now);
 
-  // Each working day, in week order, on its next date from today.
-  const days = useMemo(() => {
-    const order = [0, 1, 2, 3, 4, 5, 6].map((i) => (week.start_day + i) % 7);
-    return order
-      .filter((d) => week.working_days.includes(d))
-      .map((d) => {
-        const offset = (d - dayIndexOfDate(today) + 7) % 7;
-        return { day: d, date: addDays(today, offset) };
-      });
-  }, [week.start_day, week.working_days, today]);
+  const days = useMemo(
+    () => upcomingWorkingDays(today, week.start_day, week.working_days),
+    [today, week.start_day, week.working_days],
+  );
 
-  const [date, setDate] = useState<string | null>(null);
   const [slotId, setSlotId] = useState<string | null>(null);
+  const [dayFilter, setDayFilter] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [view, setView] = useState<View_>("list");
   const [picking, setPicking] = useState(false);
-
-  // Nearest working day first.
-  const chosen =
-    date && days.some((d) => d.date === date)
-      ? date
-      : ([...days].sort((a, b) => a.date.localeCompare(b.date))[0]?.date ?? today);
 
   const timeSlots = useMemo(
     () =>
@@ -97,61 +87,66 @@ export default function RoomsTab() {
         })),
     [local.data],
   );
+  const todayWorks = days.some((d) => d.date === today);
   const autoSlot = local.data
-    ? defaultSlotId(local.data.timeSlots, chosen === today ? nowTime : null)
+    ? defaultSlotId(local.data.timeSlots, todayWorks ? nowTime : null)
     : null;
   const slot = timeSlots.find((s) => s.id === slotId) ?? timeSlots.find((s) => s.id === autoSlot);
-
-  const uses = useMemo(
-    () =>
-      local.data
-        ? roomUsesOn(local.data, chosen, (id) => local.names.batchOfSection(id))
-        : new Map<string, RoomUse[]>(),
-    [local.data, local.names, chosen],
-  );
 
   const matching = useMemo(
     () => (query.trim() ? local.rooms.filter((r) => roomMatches(r.label, query)) : local.rooms),
     [local.rooms, query],
   );
-  const free = useMemo(() => {
-    if (!slot) return [] as RoomInfo[];
-    const ids = new Set(
-      freeRoomIds(
-        uses,
-        matching.map((r) => r.id),
-        slot.start,
-        slot.end,
-      ),
-    );
-    return matching.filter((r) => ids.has(r.id));
-  }, [uses, matching, slot]);
+  const allWeekRooms = useMemo(
+    () =>
+      local.data && slot
+        ? weekRoomAvailability(
+            local.data,
+            days,
+            matching.map((r) => r.id),
+            slot,
+            (id) => local.names.batchOfSection(id),
+          )
+        : [],
+    [local.data, local.names, days, matching, slot],
+  );
+  const roomById = useMemo(() => new Map(local.rooms.map((r) => [r.id, r])), [local.rooms]);
 
-  const isNow =
+  const isNowSlot =
     Boolean(slot) &&
-    chosen === today &&
+    todayWorks &&
     toMinutes(nowTime) >= toMinutes(slot!.start) &&
     toMinutes(nowTime) < toMinutes(slot!.end);
-  const hasVersion = local.data
-    ? Boolean(versionInEffectFor(local.versions, local.data.semesterId, chosen))
-    : false;
+  const blocked = auth.stage === "guest" && !guestRooms;
+  const anyVersion = allWeekRooms.some((d) => d.hasVersion);
+  // Day chips: all days (default) or one day.
+  const weekRooms =
+    dayFilter === null ? allWeekRooms : allWeekRooms.filter((d) => d.day === dayFilter);
 
   const rangeText = (s: { start: string; end: string }) =>
     `${formatTime(s.start, "file", locale)} – ${formatTime(s.end, "file", locale)}`;
 
-  const openRoom = (id: string) =>
-    router.push({ pathname: "/room/[id]", params: { id, date: chosen } });
+  const openRoom = (id: string, date: string) =>
+    router.push({ pathname: "/room/[id]", params: { id, date } });
+
+  const overlapping = (uses: Map<string, RoomUse[]>, roomId: string) =>
+    slot
+      ? ((uses.get(roomId) ?? []).find(
+          (u) =>
+            toMinutes(u.start) < toMinutes(slot.end) && toMinutes(slot.start) < toMinutes(u.end),
+        ) ?? null)
+      : null;
 
   const body = () => {
     if (!local.loaded) return null;
-    if (auth.stage === "guest" && !guestRooms) {
+    if (blocked) {
       return (
         <Card>
           <Text color="textMuted">{tr("rm.guestOff")}</Text>
         </Card>
       );
     }
-    if (!local.data || !hasVersion || !slot) {
+    if (!local.data || !anyVersion || !slot) {
       return (
         <Card>
           <Text color="textMuted">{tr(local.data ? "rt.noVersion" : "rt.noSemester")}</Text>
@@ -159,49 +154,145 @@ export default function RoomsTab() {
       );
     }
     if (view === "table") {
+      const byDate = new Map(weekRooms.map((d) => [d.date, d]));
       return (
-        <RoomTable
-          rooms={matching}
-          slots={timeSlots.map((s) => ({ ...s, label: formatTime(s.start, "file", locale) }))}
-          selectedSlot={slot.id}
-          userOf={(roomId, s) =>
-            (uses.get(roomId) ?? []).find(
-              (u) => toMinutes(u.start) < toMinutes(s.end) && toMinutes(s.start) < toMinutes(u.end),
-            ) ?? null
-          }
-          groupOf={(u) =>
-            local.names.slotGroup({ section_id: u.sectionId, lab_group_id: u.labGroupId })
-          }
-          locale={locale}
-          onRoom={openRoom}
-        />
-      );
-    }
-    if (!free.length) {
-      return (
-        <Card>
-          <Text color="textMuted">{tr(query.trim() ? "rm.noMatch" : "rm.none")}</Text>
+        <Card padding="md">
+          <RoomTable
+            rooms={matching}
+            slots={weekRooms.map((d) => ({
+              id: d.date,
+              start: slot.start,
+              end: slot.end,
+              label: tr(`dayShort.${d.day}` as MessageKey),
+            }))}
+            selectedSlot={todayWorks ? today : null}
+            offColumn={(date) => !byDate.get(date)?.hasVersion}
+            userOf={(roomId, col) => {
+              const d = byDate.get(col.id);
+              return d ? overlapping(d.uses, roomId) : null;
+            }}
+            groupOf={(u) =>
+              local.names.slotGroup({ section_id: u.sectionId, lab_group_id: u.labGroupId })
+            }
+            locale={locale}
+            onRoom={(id) => openRoom(id, weekRooms[0]?.date ?? today)}
+          />
         </Card>
       );
     }
-    const rows: RoomInfo[][] = [];
-    for (let i = 0; i < free.length; i += 2) rows.push(free.slice(i, i + 2));
     return (
-      <View style={{ gap: 12 }}>
-        {rows.map((pair) => (
-          <View key={pair[0]!.id} style={{ flexDirection: "row", gap: 12 }}>
-            {pair.map((r) => (
-              <RoomCard
-                key={r.id}
-                building={r.building}
-                number={r.number}
-                badge={r.type === "lab" ? tr("rm.lab") : undefined}
-                onPress={() => openRoom(r.id)}
-              />
-            ))}
-            {pair.length === 1 ? <View style={{ flex: 1 }} /> : null}
-          </View>
-        ))}
+      <View style={{ gap: 14 }}>
+        {weekRooms.map((d) => {
+          const i = days.findIndex((x) => x.day === d.day);
+          const isToday = d.date === today;
+          const cells = d.free.map((id) => roomById.get(id)).filter((r) => r !== undefined);
+          const rows: (typeof cells)[] = [];
+          for (let k = 0; k < cells.length; k += 4) rows.push(cells.slice(k, k + 4));
+          return (
+            <View
+              key={d.date}
+              style={{
+                borderRadius: theme.radius.card,
+                overflow: "hidden",
+                backgroundColor: theme.color.surface,
+                borderWidth: isToday ? 2 : 0,
+                borderColor: theme.color.accent,
+              }}
+            >
+              <GradientView
+                colors={gradientStops(DAY_GRADIENTS[i % DAY_GRADIENTS.length]!)}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 8,
+                  paddingHorizontal: 14,
+                  paddingVertical: 10,
+                }}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text variant="bodyBold" rawColor={WHITE}>
+                    {dayNames[d.day] ?? tr(`dayShort.${d.day}` as MessageKey)}
+                    {isToday ? ` · ${tr("home.when.today")}` : ""}
+                  </Text>
+                  <Text variant="small" rawColor={WHITE} style={{ opacity: 0.9 }}>
+                    {shortDate(d.date, locale)}
+                  </Text>
+                </View>
+                <View
+                  style={{
+                    borderRadius: 999,
+                    paddingHorizontal: 10,
+                    paddingVertical: 2,
+                    backgroundColor: "rgba(255,255,255,0.22)",
+                  }}
+                >
+                  <Text variant="smallStrong" rawColor={WHITE}>
+                    {!d.hasVersion
+                      ? tr("rm.dayOff")
+                      : d.free.length
+                        ? fill(tr("rm.dayCount"), { n: localDigits(d.free.length, locale) })
+                        : tr("rm.dayNone")}
+                  </Text>
+                </View>
+              </GradientView>
+              {d.hasVersion && cells.length ? (
+                <View style={{ padding: 10, gap: 6 }}>
+                  {rows.map((row) => (
+                    <View key={row[0]!.id} style={{ flexDirection: "row", gap: 6 }}>
+                      {row.map((r) => (
+                        <Pressable
+                          key={r.id}
+                          accessibilityRole="button"
+                          accessibilityLabel={r.label}
+                          onPress={() => openRoom(r.id, d.date)}
+                          style={({ pressed }) => ({
+                            flex: 1,
+                            borderRadius: 12,
+                            paddingHorizontal: 8,
+                            paddingVertical: 6,
+                            backgroundColor: pressed
+                              ? theme.color.accentSoft
+                              : theme.color.surfaceRaised,
+                          })}
+                        >
+                          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                            <Text
+                              variant="small"
+                              color="textMuted"
+                              numberOfLines={1}
+                              style={{ fontSize: 11, lineHeight: 15, flexShrink: 1 }}
+                            >
+                              {r.building}
+                            </Text>
+                            {r.type === "lab" ? (
+                              <Text
+                                variant="smallStrong"
+                                color="info"
+                                style={{ fontSize: 10, lineHeight: 14 }}
+                              >
+                                {tr("rm.lab")}
+                              </Text>
+                            ) : null}
+                          </View>
+                          <Text variant="bodyBold" numberOfLines={1}>
+                            {r.number}
+                          </Text>
+                        </Pressable>
+                      ))}
+                      {Array.from({ length: 4 - row.length }, (_, k) => (
+                        <View key={k} style={{ flex: 1 }} />
+                      ))}
+                    </View>
+                  ))}
+                </View>
+              ) : d.hasVersion && query.trim() ? (
+                <Text variant="small" color="textMuted" style={{ padding: 12 }}>
+                  {tr("rm.noMatch")}
+                </Text>
+              ) : null}
+            </View>
+          );
+        })}
       </View>
     );
   };
@@ -219,18 +310,20 @@ export default function RoomsTab() {
         }
         style={{ backgroundColor: theme.color.bg }}
         contentContainerStyle={{
-          gap: 20,
-          padding: theme.layout.screenPadding,
+          gap: 16,
+          padding: 16,
           paddingTop: insets.top + 16,
           paddingBottom: 24,
         }}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
           <View style={{ flex: 1 }}>
-            <Text variant="display" header>
+            <Text variant="display" color="info" header>
               {tr("rm.title")}
             </Text>
-            <Text color="textMuted">{fill(tr("rm.subtitle"), { dept })}</Text>
+            <Text variant="small" color="textMuted">
+              {fill(tr("rm.subtitle"), { dept })} · {tr("rm.allDays")}
+            </Text>
           </View>
           <IconButton
             icon={view === "list" ? "table" : "grid"}
@@ -253,13 +346,19 @@ export default function RoomsTab() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={{ gap: 8 }}
         >
+          <ChoiceChip
+            shape="pill"
+            label={tr("rm.dayAll")}
+            selected={dayFilter === null}
+            onPress={() => setDayFilter(null)}
+          />
           {days.map((d) => (
             <ChoiceChip
               key={d.day}
               shape="pill"
               label={tr(`dayShort.${d.day}` as MessageKey)}
-              selected={d.date === chosen}
-              onPress={() => setDate(d.date)}
+              selected={dayFilter === d.day}
+              onPress={() => setDayFilter(d.day)}
             />
           ))}
         </ScrollView>
@@ -272,21 +371,10 @@ export default function RoomsTab() {
           />
         ) : null}
 
-        {slot && hasVersion && !(auth.stage === "guest" && !guestRooms) ? (
-          <View
-            style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
-          >
-            <Text variant="heading" header>
-              {tr(isNow ? "rm.availableNow" : "rm.available")}
-            </Text>
-            <Pill
-              tone="accent"
-              label={fill(tr("rm.count"), {
-                n: localDigits(free.length, locale),
-                total: localDigits(matching.length, locale),
-              })}
-            />
-          </View>
+        {slot && anyVersion && !blocked ? (
+          <Text variant="heading" header>
+            {tr(isNowSlot ? "rm.availableNow" : "rm.available")}
+          </Text>
         ) : null}
 
         {body()}

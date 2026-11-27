@@ -9,8 +9,15 @@ export interface SectionHeaderProps {
 
 export function SectionHeader({ title, actionLabel, onAction, meta }: SectionHeaderProps) {
   return (
-    <div className="flex items-baseline justify-between gap-3">
-      <h2 className="font-body text-heading font-semibold text-text">{title}</h2>
+    <div className="flex items-center justify-between gap-3">
+      <h2 className="flex min-w-0 items-center gap-2 font-body text-heading font-semibold text-text">
+        <span
+          aria-hidden="true"
+          className="h-4 w-1 shrink-0 rounded-full"
+          style={{ background: "var(--nfe-gradient-hero)" }}
+        />
+        <span className="truncate">{title}</span>
+      </h2>
       {actionLabel ? (
         <button
           type="button"

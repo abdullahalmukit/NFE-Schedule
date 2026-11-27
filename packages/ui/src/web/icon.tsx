@@ -1,33 +1,44 @@
 import {
   ArrowLeft,
   Bell,
+  CalendarCheck,
   CalendarDays,
+  CheckCheck,
   ChevronDown,
   ChevronRight,
   CircleAlert,
   CircleCheck,
+  Clock,
+  Coffee,
   DoorOpen,
   Download,
   FileText,
+  Globe,
   GraduationCap,
   House,
+  Info,
   LayoutGrid,
   Mail,
   MapPin,
+  Megaphone,
   Menu,
   Phone,
   Plus,
   RefreshCw,
   Search,
+  Settings,
+  Sparkles,
   SquareUser,
   Table,
+  Trash2,
   User,
   Users,
   type LucideIcon,
 } from "lucide-react";
+import { BRAND_ICON_PATHS, type BrandIconName } from "../brand-icons";
 import type { IconName } from "../icon-names";
 
-const icons: Record<IconName, LucideIcon> = {
+const icons: Record<Exclude<IconName, BrandIconName>, LucideIcon> = {
   home: House,
   routine: CalendarDays,
   academics: GraduationCap,
@@ -52,6 +63,16 @@ const icons: Record<IconName, LucideIcon> = {
   plus: Plus,
   grid: LayoutGrid,
   table: Table,
+  info: Info,
+  globe: Globe,
+  trash: Trash2,
+  checkAll: CheckCheck,
+  coffee: Coffee,
+  sparkles: Sparkles,
+  megaphone: Megaphone,
+  clock: Clock,
+  settings: Settings,
+  calendar: CalendarCheck,
 };
 
 export interface IconProps {
@@ -62,6 +83,26 @@ export interface IconProps {
 
 /** Decorative icon; give the surrounding control an accessible label. */
 export function Icon({ name, size = 20, className }: IconProps) {
+  if (name === "github" || name === "linkedin") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        aria-hidden="true"
+      >
+        {BRAND_ICON_PATHS[name].map((d) => (
+          <path key={d} d={d} />
+        ))}
+      </svg>
+    );
+  }
   const Cmp = icons[name];
   return <Cmp size={size} strokeWidth={2} className={className} aria-hidden="true" />;
 }

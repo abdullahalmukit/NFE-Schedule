@@ -47,10 +47,20 @@ export function BottomNav<T extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             onPress={() => onChange(it.value)}
-            style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 4 }}
+            style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 3 }}
           >
-            <Icon name={it.icon} size={22} color={color} />
-            <Text variant="smallStrong" rawColor={color} style={{ fontSize: 12, lineHeight: 16 }}>
+            <View
+              style={{
+                paddingHorizontal: 16,
+                paddingVertical: 4,
+                borderRadius: 14,
+                overflow: "hidden",
+                backgroundColor: active ? t.color.accentSoft : "transparent",
+              }}
+            >
+              <Icon name={it.icon} size={20} color={color} />
+            </View>
+            <Text variant="smallStrong" rawColor={color} style={{ fontSize: 11, lineHeight: 14 }}>
               {it.label}
             </Text>
           </Pressable>

@@ -1,11 +1,12 @@
 import { Pressable, ScrollView, View } from "react-native";
 import {
-  courseColorIndex,
+  colorSequence,
   dayIndexOfDate,
   formatTime,
   gridCells,
   localDigits,
   t,
+  type CourseColorMap,
   type DayRoutine,
   type GridCell,
   type Locale,
@@ -28,6 +29,8 @@ export interface WeekGridProps {
   today: string;
   names: Names;
   locale: Locale;
+  /** Course colours of the routine shown (`sectionColorMap`). */
+  colorMap?: CourseColorMap;
   onOpen: (e: RoutineEntry, date: string) => void;
 }
 
@@ -50,6 +53,14 @@ export function WeekGrid(p: WeekGridProps) {
   const slots = [...p.timeSlots].sort((a, b) => a.position - b.position);
   const rows = p.days.filter((d) => p.workingDays.includes(dayIndexOfDate(d.date)));
   const width = slots.length * COL;
+  // Per day: each course its own colour, two classes in a row never the same.
+  const colorsOf = (d: DayRoutine) => {
+    const seq = colorSequence(
+      d.entries.map((e) => p.names.courseCode(e.courseId)),
+      p.colorMap,
+    );
+    return new Map(d.entries.map((e, i) => [e.key, seq[i] ?? 0]));
+  };
 
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -92,7 +103,7 @@ export function WeekGrid(p: WeekGridProps) {
                 {placed.map(({ cell, lane }) => {
                   const e = cell.entry;
                   const code = p.names.courseCode(e.courseId);
-                  const tone = courseTone(theme.name, courseColorIndex(code));
+                  const tone = courseTone(theme.name, colorsOf(d).get(e.key) ?? 0);
                   const cancelled = e.status === "cancelled";
                   return (
                     <Pressable

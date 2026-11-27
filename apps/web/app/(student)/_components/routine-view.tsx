@@ -21,14 +21,21 @@ import {
   localIsoDate,
   localTime,
   routineFor,
+  sectionColorMap,
   shortDate,
   str,
-  versionInEffectFor,
   weekDates,
   type MessageKey,
   type RoutineEntry,
 } from "@nfe/core";
-import { Card, DateStrip, IconButton, SegmentedControl } from "@nfe/ui/web";
+import {
+  Card,
+  DateStrip,
+  gradientBg,
+  IconButton,
+  SegmentedControl,
+  TEXT_GRADIENT,
+} from "@nfe/ui/web";
 import { useStudent } from "@/lib/offline/student-context";
 import { useRoutineData, useSettings } from "@/lib/offline/use-local";
 import { useNow } from "@/lib/offline/use-now";
@@ -52,6 +59,8 @@ export function RoutineView() {
   const [mode, setMode] = useState<Mode>(params.get("view") === "weekly" ? "weekly" : "daily");
 
   const week = setting("week");
+  const department = setting("department");
+  const deptName = locale === "bn" ? department.name_bn : department.name_en;
   const dayNames = locale === "bn" ? week.day_names_bn : week.day_names_en;
   const n = local.names;
   // RT-4: `?section=&lab=` shows another section without changing one's own.
@@ -77,6 +86,11 @@ export function RoutineView() {
     [local.data, own, date, week.start_day],
   );
   const day = days.find((d) => d.date === date);
+  const colorMap = useMemo(
+    () =>
+      local.data ? sectionColorMap(local.data.slots, own, n.courseCode) : new Map<string, number>(),
+    [local.data, own, n],
+  );
 
   const badgeDays = setting("changed_badge_days");
   const changed = useMemo(
@@ -89,9 +103,6 @@ export function RoutineView() {
     [day, date, today, now],
   );
 
-  const version = local.data
-    ? versionInEffectFor(local.versions, local.data.semesterId, date)
-    : null;
   const scheduled = local.data
     ? local.versions
         .filter(
@@ -152,6 +163,7 @@ export function RoutineView() {
           names={n}
           locale={locale}
           tr={tr}
+          colorMap={colorMap}
           onOpen={(entry, d) => setOpen({ entry, date: d })}
         />
       ) : (
@@ -168,6 +180,8 @@ export function RoutineView() {
         tr={tr}
         changed={changed}
         live={live}
+        isToday={date === today}
+        colorMap={colorMap}
         sectionId={own.sectionId}
         courseOfSlot={(id) => local.data?.slots.find((s) => s.id === id)?.course_id ?? null}
         onOpen={(entry) => setOpen({ entry, date })}
@@ -179,35 +193,39 @@ export function RoutineView() {
 
   return (
     <>
-      <div className="flex items-center gap-3">
+      <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-display font-bold">{tr("tab.routine")}</h1>
-          {version ? (
-            <p className="font-body text-body text-text-muted">
-              {fill(tr("rt.versionLine"), {
-                semester: str(local.semester?.name),
-                v: localDigits(version.label, locale),
-              })}
+          <h1
+            className="bg-clip-text font-display text-display font-bold text-transparent"
+            style={{ backgroundImage: TEXT_GRADIENT }}
+          >
+            {tr("rt.title")}
+          </h1>
+          {local.semester ? (
+            <p className="font-body text-small font-semibold text-text">
+              {str(local.semester.name)}
             </p>
           ) : null}
-          {scheduled?.effective_from ? (
-            <p className="font-body text-small text-warning">
-              {fill(tr("rt.scheduled"), {
-                v: localDigits(scheduled.label, locale),
-                date: shortDate(scheduled.effective_from, locale),
-              })}
-            </p>
-          ) : null}
+          <p className="font-body text-small text-text-muted">{deptName}</p>
           <FreshnessLabel />
         </div>
         <IconButton icon="search" label={tr("rt.search")} onClick={() => router.push("/search")} />
         <IconButton
           icon="refresh"
-          label={tr("pwa.refresh")}
+          label={tr("rt.sync")}
           onClick={() => void refresh()}
           className={syncing ? "animate-spin" : undefined}
         />
       </div>
+
+      {scheduled?.effective_from ? (
+        <p className="-mt-2 font-body text-small text-warning">
+          {fill(tr("rt.scheduled"), {
+            v: localDigits(scheduled.label, locale),
+            date: shortDate(scheduled.effective_from, locale),
+          })}
+        </p>
+      ) : null}
 
       <SegmentedControl<Mode>
         options={[
@@ -245,17 +263,15 @@ export function RoutineView() {
 
       {showing ? (
         <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <p className="min-w-0 flex-1 truncate font-body text-body text-text-muted">
-              {tr("rt.showing")} <span className="font-semibold text-text">{showing}</span>
-            </p>
-            <Link
-              href="/choose-class?view=1"
-              className="font-body text-body font-semibold text-accent"
+          <p className="flex min-w-0 items-center gap-2 font-body text-small text-text-muted">
+            {tr("rt.showing")}
+            <span
+              className="truncate rounded-full px-2.5 py-0.5 font-semibold text-white"
+              style={{ background: gradientBg("ocean") }}
             >
-              {tr("rt.changeSection")}
-            </Link>
-          </div>
+              {showing}
+            </span>
+          </p>
           {local.own && sectionParam ? (
             <Link href="/routine" className="font-body text-small font-semibold text-accent">
               {tr("rt.myRoutine")}

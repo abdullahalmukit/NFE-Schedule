@@ -1,19 +1,20 @@
 import { Fragment } from "react";
 import { View } from "react-native";
 import {
-  courseColorIndex,
+  colorSequence,
   fill,
   formatDuration,
   formatTime,
   freeGaps,
   t,
+  type CourseColorMap,
   type DayRoutine,
   type LiveState,
   type Locale,
   type MessageKey,
   type RoutineEntry,
 } from "@nfe/core";
-import { Card, ClassCard, FreeTimeBlock, Text } from "@nfe/ui/native";
+import { ClassCard, EmptyState, FreeTimeBlock, Text } from "@nfe/ui/native";
 import { shortDate } from "./dates";
 import type { Names } from "./use-routine-data";
 
@@ -25,6 +26,10 @@ export interface DayViewProps {
   changed: Set<string>;
   /** Live states, only for today (RT-6). */
   live: Map<string, LiveState>;
+  /** The day shown is today (the empty message says "today"). */
+  isToday?: boolean;
+  /** Course colours of the routine shown (`sectionColorMap`). */
+  colorMap?: CourseColorMap;
   /** Section shown, to label classes from another section (extra courses). */
   sectionId: string;
   /** Course of a class slot (for classes moved to another day). */
@@ -42,15 +47,21 @@ export function DayView(p: DayViewProps) {
 
   if (p.day.off) {
     return (
-      <Card>
-        <Text variant="heading">
-          {p.day.off.title || tr(`rt.off.${p.day.off.type}` as MessageKey)}
-        </Text>
-      </Card>
+      <EmptyState
+        icon="sparkles"
+        gradient="sunset"
+        title={p.day.off.title || tr(`rt.off.${p.day.off.type}` as MessageKey)}
+        body={tr(p.isToday ? "rt.offDayBody" : "rt.freeDayBody")}
+      />
     );
   }
 
   const gaps = freeGaps(p.day.entries, 1);
+  // Each course its own colour; two classes in a row never share one.
+  const colors = colorSequence(
+    p.day.entries.map((e) => n.courseCode(e.courseId)),
+    p.colorMap,
+  );
   const status = (e: RoutineEntry) => {
     const parts: string[] = [];
     const l = p.live.get(e.key);
@@ -82,14 +93,16 @@ export function DayView(p: DayViewProps) {
         : null;
 
   return (
-    <View style={{ gap: 16 }}>
+    <View style={{ gap: 12 }}>
       {p.day.entries.length === 0 ? (
-        <Card>
-          <Text color="textMuted">{tr("rt.noClassesDay")}</Text>
-        </Card>
+        <EmptyState
+          icon="coffee"
+          title={tr(p.isToday ? "rt.offDayTitle" : "rt.noClassesDay")}
+          body={tr(p.isToday ? "rt.offDayBody" : "rt.freeDayBody")}
+        />
       ) : null}
 
-      {p.day.entries.map((e) => {
+      {p.day.entries.map((e, idx) => {
         const gap = gaps.find((g) => g.end === e.start);
         const code = n.courseCode(e.courseId);
         const type = String(n.course(e.courseId)?.type ?? "");
@@ -98,13 +111,11 @@ export function DayView(p: DayViewProps) {
         return (
           <Fragment key={e.key}>
             {gap ? (
-              <View style={{ marginLeft: 68 }}>
-                <FreeTimeBlock
-                  label={tr("rt.freeTime")}
-                  range={`${time(gap.start)} – ${time(gap.end)}`}
-                  duration={formatDuration(gap.minutes, p.locale)}
-                />
-              </View>
+              <FreeTimeBlock
+                label={tr("rt.freeTime")}
+                range={`${time(gap.start)} – ${time(gap.end)}`}
+                duration={formatDuration(gap.minutes, p.locale)}
+              />
             ) : null}
             <ClassCard
               start={time(e.start)}
@@ -118,7 +129,7 @@ export function DayView(p: DayViewProps) {
               teacherLabel={fill(tr("rt.teacherA11y"), { x: teacher })}
               roomLabel={fill(tr("rt.roomA11y"), { x: room })}
               badge={e.labGroupId ? n.labGroup(e.labGroupId) : undefined}
-              colorIndex={courseColorIndex(code)}
+              colorIndex={colors[idx] ?? 0}
               status={status(e)}
               cancelled={e.status === "cancelled"}
               onPress={() => p.onOpen(e)}

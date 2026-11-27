@@ -41,6 +41,8 @@ interface Profile {
   faculty_id: string | null;
   /** Signed up before their batch's routine was published (ONB-2). */
   awaiting_routine: boolean;
+  /** Photo from the Google account (set at sign-up). */
+  avatar_url: string | null;
 }
 
 interface AuthContextValue {
@@ -81,7 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data } = await supabase
       .from("profiles")
       .select(
-        "email, full_name, status, locale, account_type, batch_id, section_id, lab_group_id, faculty_id, awaiting_routine",
+        "email, full_name, status, locale, account_type, batch_id, section_id, lab_group_id, faculty_id, awaiting_routine, avatar_url",
       )
       .eq("id", userId)
       .maybeSingle();
