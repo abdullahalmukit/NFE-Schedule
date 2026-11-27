@@ -65,11 +65,14 @@ export default function AcademicsTab() {
   const [open, setOpen] = useState<string | null>(null);
 
   const semesterId = str(local.semester?.id);
-  const student = own ? { ...own, batchId: own.batchId ?? n.batchOfSection(own.sectionId) } : null;
+  // FAC-3: a teacher sees exams, deadlines and notices of the sections they have.
+  const student = own
+    ? { ...own, batchId: own.batchId ?? n.batchOfSection(own.sectionId) }
+    : local.teaching;
   const lists = useMemo(
     () => (student ? academicLists(local.events, student, today) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [local.events, own, today],
+    [local.events, own, local.teaching, today],
   );
   const notices = useMemo(
     () =>
@@ -77,7 +80,7 @@ export default function AcademicsTab() {
         ? noticesFor(local.notices as unknown as NoticeRow[], student, new Date().toISOString())
         : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [local.notices, own],
+    [local.notices, own, local.teaching],
   );
   const targets = useMemo(
     () =>
@@ -163,7 +166,7 @@ export default function AcademicsTab() {
         </Card>
       );
     }
-    if (!own || !lists) {
+    if (!student || !lists) {
       return (
         <Card>
           <Text color="textMuted">{tr("ac.pickSection")}</Text>

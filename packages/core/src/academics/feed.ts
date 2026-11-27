@@ -28,14 +28,29 @@ export interface NoticeRow {
   deleted_at?: string | null;
 }
 
-/** NT-1: department and own-batch notices, own section / lab group / course, and those of extra courses. Pinned first, newest first. */
+/**
+ * NT-1: department and own-batch notices, own section / lab group / course, and
+ * those of extra courses; for a teacher, those of the batches and sections they
+ * have. Pinned first, newest first.
+ */
 export function noticesFor<T extends NoticeRow>(
   notices: readonly T[],
   student: Student,
   nowIso: string,
 ): T[] {
   const extra = student.extra ?? [];
+  const teacher = student.teacher;
+  const taughtSections = new Set(teacher?.taught.map((x) => x.sectionId));
+  const taughtBatches = new Set(
+    [...taughtSections].map((id) => teacher?.batchOfSection[id]).filter(Boolean),
+  );
   const mine = (n: T) => {
+    if (teacher) {
+      // FAC-3: department notices and those of the batches and sections the teacher has.
+      if (n.scope === "department") return true;
+      if (n.scope === "batch") return n.batch_id !== null && taughtBatches.has(n.batch_id);
+      return n.section_id !== null && taughtSections.has(n.section_id);
+    }
     switch (n.scope) {
       case "department":
         return true;

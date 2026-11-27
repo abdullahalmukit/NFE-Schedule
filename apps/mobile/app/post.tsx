@@ -2,13 +2,14 @@ import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { fill, localIsoDate, postTargets, t, type MessageKey } from "@nfe/core";
+import { featureOn, fill, localIsoDate, postTargets, t, type MessageKey } from "@nfe/core";
 import { Card, IconButton, InfoBanner, SegmentedControl, Text, useTheme } from "@nfe/ui/native";
 import { useAuth } from "../src/auth/auth-provider";
 import { ChangeForm } from "../src/post/change-form";
 import type { PostContext } from "../src/post/context";
 import { EventForm } from "../src/post/event-form";
 import { NoticeForm } from "../src/post/notice-form";
+import { QuickAlertCard } from "../src/post/quick-alert-card";
 import { Chips, Field } from "../src/post/pickers";
 import { useRoutineData } from "../src/routine/use-routine-data";
 import { useSettings } from "../src/settings/use-settings";
@@ -19,7 +20,8 @@ type Mode = "notice" | "event" | "change";
 
 /**
  * N-6 Post for CRs and teachers (CR-5, AC-2, NT-1): Notice · Exam / deadline ·
- * Class change, to a section they are CR or teacher of. Needs internet; the
+ * Class change, to a section they are CR or teacher of; teachers also get the
+ * one-tap quick alert (FAC-3, flag `faculty_quick_alert`). Needs internet; the
  * server checks the right again (RLS) and notifies the section.
  */
 export default function PostScreen() {
@@ -129,6 +131,14 @@ export default function PostScreen() {
           ) : null
         ) : (
           <>
+            {local.teaching && featureOn(local.flags, "faculty_quick_alert") ? (
+              <QuickAlertCard
+                local={local}
+                locale={locale}
+                userId={ctx.userId}
+                online={sync.online}
+              />
+            ) : null}
             <SegmentedControl<Mode>
               options={[
                 { value: "notice", label: tr("post.notice") },

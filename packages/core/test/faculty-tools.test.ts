@@ -2,7 +2,12 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { eventForStudent, type AcademicEventRow } from "../src/academics/feed";
+import {
+  eventForStudent,
+  noticesFor,
+  type AcademicEventRow,
+  type NoticeRow,
+} from "../src/academics/feed";
 import { quickAlertClasses, quickCancelRow, quickLateNotice } from "../src/faculty/quick-alert";
 import { facultySelfForm, facultySelfValues } from "../src/faculty/self";
 import {
@@ -207,6 +212,40 @@ describe("teacher routine (FAC-3)", () => {
     expect(eventForStudent(ev({ course_id: null }), teacher)).toBe(true);
     expect(eventForStudent(ev({ course_id: "OTHER" }), teacher)).toBe(false);
     expect(eventForStudent(ev({ section_id: "999-Z" }), teacher)).toBe(false);
+  });
+});
+
+describe("teacher notices (FAC-3)", () => {
+  it("shows department notices and those of the batches and sections taught", () => {
+    const sec = wedSlots[0]!.section_id;
+    const notice = (id: string, over: Partial<NoticeRow>): NoticeRow => ({
+      id,
+      title: id,
+      body: "",
+      scope: "section",
+      batch_id: null,
+      section_id: null,
+      lab_group_id: null,
+      course_id: null,
+      pinned: false,
+      author_role: "cr",
+      published_at: "2026-11-20T00:00:00Z",
+      expires_at: null,
+      ...over,
+    });
+    const list = noticesFor(
+      [
+        notice("dept", { scope: "department" }),
+        notice("batch", { scope: "batch", batch_id: batchOf(sec) }),
+        notice("otherBatch", { scope: "batch", batch_id: "b999" }),
+        notice("section", { scope: "section", section_id: sec }),
+        notice("lab", { scope: "lab_group", section_id: sec, lab_group_id: `${sec}/A1` }),
+        notice("otherSection", { scope: "section", section_id: "999-Z" }),
+      ],
+      teacher,
+      "2026-11-25T00:00:00Z",
+    );
+    expect(list.map((x) => x.id).sort()).toEqual(["batch", "dept", "lab", "section"]);
   });
 });
 
