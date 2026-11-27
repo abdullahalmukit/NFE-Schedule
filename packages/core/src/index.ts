@@ -45,3 +45,4 @@ export * from "./notifications/texts";
 export * from "./notifications/push";
 export * from "./updates/releases";
 export * from "./personal/reminders";
+export * from "./sync/serial";
