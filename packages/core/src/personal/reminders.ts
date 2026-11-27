@@ -72,8 +72,8 @@ export interface Reminder {
   at: Date;
   title: string;
   body: string;
-  /** Route the notification opens. */
-  url: string;
+  /** The class date; tapping the reminder opens that day's routine. */
+  date: string;
 }
 
 export const REMINDER_PREFIX = "reminder:";
@@ -114,7 +114,7 @@ export function upcomingReminders(opts: {
       ]
         .filter(Boolean)
         .join(" · "),
-      url: `/routine?date=${c.date}`,
+      date: c.date,
     });
   }
   return out;

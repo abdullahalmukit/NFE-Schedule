@@ -131,7 +131,7 @@ describe("upcoming reminders (NT-4)", () => {
     ]);
     expect(r[0]).toMatchObject({
       title: "0531-1104 Food Chemistry, Lab in 15 min",
-      url: `/routine?date=${WED}`,
+      date: WED,
     });
     expect(r[0]!.id.startsWith("reminder:")).toBe(true);
     expect(r[0]!.body).toContain("08:20");
