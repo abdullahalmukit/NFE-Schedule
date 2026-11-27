@@ -75,7 +75,7 @@ export function Text({
   const v = VARIANTS[variant];
   const size = theme.size[v.size];
   const bangla = locale === "bn";
-  const lineHeight = Math.round(size * (size >= 24 ? 1.2 : 1.45) * (bangla ? 1.1 : 1));
+  const lineHeight = Math.round(size * (size >= 20 ? 1.2 : 1.45) * (bangla ? 1.1 : 1));
   return (
     <RNText
       numberOfLines={numberOfLines}

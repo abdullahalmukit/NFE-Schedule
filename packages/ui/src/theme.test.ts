@@ -8,6 +8,8 @@ import {
   COURSE_TONE_COUNT,
   courseTone,
   getTheme,
+  GRADIENT_NAMES,
+  gradientStops,
   resolveThemeName,
   toneColors,
   type ThemeName,
@@ -54,6 +56,7 @@ describe("theme", () => {
         const t = courseTone(name, i);
         expect(contrastRatio(t.onFill, t.fill), `fill ${i}`).toBeGreaterThanOrEqual(AA);
         expect(contrastRatio(t.onTint, t.tint), `tint ${i}`).toBeGreaterThanOrEqual(AA);
+        expect(contrastRatio(t.onFill, t.fill2), `fill2 ${i}`).toBeGreaterThanOrEqual(AA);
       }
     });
 
@@ -65,6 +68,17 @@ describe("theme", () => {
       }
     });
   }
+});
+
+describe("gradients", () => {
+  it("white text passes AA on every stop", () => {
+    expect(GRADIENT_NAMES.length).toBeGreaterThan(3);
+    for (const g of GRADIENT_NAMES) {
+      for (const stop of gradientStops(g)) {
+        expect(contrastRatio("#FFFFFF", stop), `${g} ${stop}`).toBeGreaterThanOrEqual(AA);
+      }
+    }
+  });
 });
 
 describe("generated files", () => {

@@ -14,6 +14,8 @@ export type Tone = "neutral" | "accent" | "warning" | "info" | "danger" | "purpl
 export interface CourseTone {
   /** Card fill (routine class card). */
   fill: string;
+  /** Second gradient stop: the fill blended into the next course colour. */
+  fill2: string;
   onFill: string;
   /** Tinted tile on a surface (home time tile). */
   tint: string;
@@ -31,19 +33,48 @@ export const COURSE_TONE_COUNT = tokens.color.coursePalette.dark.length;
 export function courseTone(theme: ThemeName, index: number): CourseTone {
   const n = COURSE_TONE_COUNT;
   const i = ((Math.trunc(index) % n) + n) % n;
-  const dark = tokens.color.coursePalette.dark[i] ?? tokens.color.coursePalette.dark[0];
-  const light = tokens.color.coursePalette.light[i] ?? tokens.color.coursePalette.light[0];
+  const next = (i + 1) % n;
+  const palette = tokens.color.coursePalette;
+  const dark = palette.dark[i] ?? palette.dark[0];
+  const light = palette.light[i] ?? palette.light[0];
   const c = colors[theme];
   if (theme === "dark") {
     return {
       fill: dark,
+      fill2: mix(dark, palette.dark[next] ?? dark, 0.45),
       onFill: c.text,
       tint: mix(dark, c.surface, 0.45),
       onTint: mix(dark, "#FFFFFF", 0.6),
     };
   }
-  return { fill: light, onFill: c.text, tint: light, onTint: mix(dark, "#000000", 0.25) };
+  return {
+    fill: light,
+    fill2: mix(light, palette.light[next] ?? light, 0.55),
+    onFill: c.text,
+    tint: light,
+    onTint: mix(dark, "#000000", 0.25),
+  };
 }
+
+export type GradientName = Exclude<keyof typeof tokens.gradient, "$comment">;
+export const GRADIENT_NAMES = Object.keys(tokens.gradient).filter(
+  (k) => k !== "$comment",
+) as GradientName[];
+
+/** Stops of a vibrant gradient (same in both themes; white text on top). */
+export function gradientStops(name: GradientName): string[] {
+  return [...tokens.gradient[name]];
+}
+
+/** Gradient of a tone's tile (quick access, menu). */
+export const TONE_GRADIENT: Record<Tone, GradientName> = {
+  neutral: "ocean",
+  accent: "forest",
+  warning: "amber",
+  info: "ocean",
+  danger: "sunset",
+  purple: "berry",
+};
 
 /** Background / foreground pair for a tone. */
 export function toneColors(theme: ThemeName, tone: Tone): { bg: string; fg: string } {
