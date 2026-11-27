@@ -32,5 +32,6 @@ export * from "./stepper";
 export * from "./teacher-header";
 export * from "./teaches-you-card";
 export * from "./text-field";
+export { courseVars } from "./tone";
 export * from "./underline-tabs";
 export * from "./week-schedule-row";
