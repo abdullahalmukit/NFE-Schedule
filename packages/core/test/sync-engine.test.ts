@@ -297,3 +297,37 @@ describe("freshness (SYNC-4)", () => {
     ).toEqual({ kind: "offline", since: "2026-11-21T09:12:00Z" });
   });
 });
+
+describe("supabase remote", () => {
+  it("keeps network failures, drops refused writes", async () => {
+    const { classifyWrite, supabaseSyncRemote } = await import("../src/sync/supabase-remote");
+    expect(classifyWrite(null)).toBe("ok");
+    expect(classifyWrite({ code: "42501", message: "rls" }, 403)).toBe("rejected");
+    expect(classifyWrite({ message: "fetch failed" })).toBe("retry");
+    expect(classifyWrite({ code: "XX", message: "boom" }, 503)).toBe("retry");
+
+    const calls: string[] = [];
+    const remote = supabaseSyncRemote({
+      rpc: async (_fn, args) => ({
+        data: { server_version: args.p_since + 1, me: null },
+        error: null,
+      }),
+      from: (t) => ({
+        upsert: async () => {
+          calls.push(`upsert ${t}`);
+          return { error: null, status: 201 };
+        },
+        update: () => ({
+          eq: async (_c, v) => {
+            calls.push(`delete ${t} ${String(v)}`);
+            return { error: null, status: 204 };
+          },
+        }),
+      }),
+    });
+    expect(await remote.pull(4)).toMatchObject({ server_version: 5 });
+    expect(await remote.write(item("1"))).toBe("ok");
+    expect(await remote.write({ ...item("2"), op: "delete", payload: { id: "2" } })).toBe("ok");
+    expect(calls).toEqual(["upsert notes", "delete notes 2"]);
+  });
+});

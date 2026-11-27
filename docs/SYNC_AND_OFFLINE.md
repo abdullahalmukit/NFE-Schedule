@@ -48,6 +48,6 @@ Local class reminders are scheduled with `expo-notifications` after every succes
 
 ## 6. Web / PWA (SYNC-5)
 
-- Signed-in web pages query Supabase directly through TanStack Query, with persisted cache (IndexedDB) so the last data shows offline.
-- Service worker (`apps/web/public/sw.js`, built with Serwist): precaches the app shell, caches GET requests to the Supabase REST endpoints for published routine data with stale-while-revalidate, and handles Web Push.
+- The student web pages use the same sync engine as the phone (`createSyncRunner` from `@nfe/core`), with the rows, sync state and outbox kept in the browser's IndexedDB (`apps/web/lib/offline/`). Pages read only local data and compute with the shared `@nfe/core` functions, so the web shows exactly what the phone shows, and the last data shows offline. Triggers: page load, the tab regaining focus, the network coming back, pull-to-refresh button.
+- Service worker (`apps/web/public/sw.js`, hand-written, no build step): keeps the app shell (student pages, `/_next/static` files, icons) so the pages open offline, answers page loads network-first with the cached copy as fallback, and handles Web Push (`push`, `notificationclick`). Data never goes through the service worker cache: it lives in IndexedDB.
 - The student PWA on iPhone uses the same pages; push needs iOS 16.4+ and "Add to Home Screen".
