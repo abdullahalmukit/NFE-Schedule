@@ -2,12 +2,8 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import {
-  eventForStudent,
-  noticesFor,
-  type AcademicEventRow,
-  type NoticeRow,
-} from "../src/academics/feed";
+import { eventForStudent, noticesFor, type NoticeRow } from "../src/academics/feed";
+import type { AcademicEventRow } from "../src/routine/home";
 import { quickAlertClasses, quickCancelRow, quickLateNotice } from "../src/faculty/quick-alert";
 import { facultySelfForm, facultySelfValues } from "../src/faculty/self";
 import {
