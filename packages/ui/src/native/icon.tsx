@@ -17,10 +17,12 @@ import Mail from "lucide-react-native/icons/mail";
 import MapPin from "lucide-react-native/icons/map-pin";
 import Menu from "lucide-react-native/icons/menu";
 import Phone from "lucide-react-native/icons/phone";
+import LayoutGrid from "lucide-react-native/icons/layout-grid";
 import Plus from "lucide-react-native/icons/plus";
 import RefreshCw from "lucide-react-native/icons/refresh-cw";
 import Search from "lucide-react-native/icons/search";
 import SquareUser from "lucide-react-native/icons/square-user";
+import Table from "lucide-react-native/icons/table";
 import User from "lucide-react-native/icons/user";
 import Users from "lucide-react-native/icons/users";
 import type { IconName } from "../icon-names";
@@ -48,6 +50,8 @@ const icons: Record<IconName, LucideIcon> = {
   notes: FileText,
   check: CircleCheck,
   plus: Plus,
+  grid: LayoutGrid,
+  table: Table,
 };
 
 export interface IconProps {

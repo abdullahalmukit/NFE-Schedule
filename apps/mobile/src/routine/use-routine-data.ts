@@ -81,6 +81,19 @@ export function facultyPhotoUrl(row: Row | undefined): string | undefined {
   return `${url}?v=${encodeURIComponent(str(row?.updated_at))}`;
 }
 
+export interface RoomInfo {
+  id: string;
+  /** "AB-1: 304" */
+  label: string;
+  /** Building code, "AB-1". */
+  building: string;
+  buildingName: string;
+  number: string;
+  floor: number | null;
+  type: "classroom" | "lab" | "gym" | "other";
+  capacity: number | null;
+}
+
 export interface RoutineLocal {
   loaded: boolean;
   semester: Row | undefined;
@@ -103,6 +116,8 @@ export interface RoutineLocal {
   labGroupsOf: (sectionId: string | null | undefined) => { id: string; name: string }[];
   /** Every room as "AB-1: 304", A–Z. */
   roomList: { id: string; label: string }[];
+  /** Active rooms with their building and details, in `roomList` order. */
+  rooms: RoomInfo[];
   searchItems: SearchItem[];
 }
 
@@ -194,6 +209,24 @@ export function useRoutineData(): RoutineLocal {
         }
       : null;
 
+    const num = (v: unknown) => (typeof v === "number" ? v : null);
+    const roomInfos: RoomInfo[] = [...rooms.values()]
+      .filter((r) => r.is_active !== false)
+      .map((r) => {
+        const b = buildings.get(str(r.building_id));
+        return {
+          id: str(r.id),
+          label: names.room(str(r.id)),
+          building: str(b?.code),
+          buildingName: str(b?.name),
+          number: str(r.number),
+          floor: num(r.floor),
+          type: (str(r.type) || "classroom") as RoomInfo["type"],
+          capacity: num(r.capacity),
+        };
+      })
+      .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+
     const searchItems: SearchItem[] = [
       ...[...faculty.values()].map((f) => ({
         kind: "teacher" as const,
@@ -239,10 +272,8 @@ export function useRoutineData(): RoutineLocal {
           .filter((g) => sectionId && g.section_id === sectionId && g.status === "active")
           .map((g) => ({ id: str(g.id), name: str(g.name) }))
           .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })),
-      roomList: [...rooms.values()]
-        .filter((r) => r.is_active !== false)
-        .map((r) => ({ id: str(r.id), label: names.room(str(r.id)) }))
-        .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true })),
+      roomList: roomInfos.map((r) => ({ id: r.id, label: r.label })),
+      rooms: roomInfos,
       searchItems,
     };
   }, [local, locale, workingKey, profile, homeCode, homeName]);

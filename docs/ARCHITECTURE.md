@@ -93,6 +93,12 @@ Manual edits (ADM-RT-5) skip steps 1–4: the editor creates a draft version cop
 - Faculty / course import (A-7): Courses and Faculty have "Import from a file" (→ `/admin/<kind>/import`) and template downloads (CSV, Excel, JSON). The flow is in `MASTER_DATA_IMPORT.md`; readers live in `@nfe/parser/master` (server only), matching and preview in `packages/core/master/import.ts`, the write in the SQL function `apply_master_import` (security invoker, so RLS and the audit triggers apply).
 - Opening the panel (and every sign-in) calls `claim_main_admin()`, so a main admin whose email was set after they signed up gets the role.
 
+### 3.7 Empty rooms on the phone (RM-1, RM-2)
+
+- `packages/core/src/routine/rooms.ts`: `roomUsesOn(data, date, batchOf)` lists who uses each room on a date — the version in effect plus the posted class changes (a cancelled or moved class frees its room; a room change, a class moved here or a makeup takes one; a holiday frees the rooms of the batches it applies to). `freeRoomIds` checks time overlap, so a makeup at a custom time counts too. `roomTimeline` gives N-9 its classes and free stretches (free slots in a row join across the lunch break). The post form (N-6) still uses the simpler `freeRoomsAt`.
+- Screen 6 (`app/(tabs)/rooms.tsx`): day chips are the working days from `week`, each on its next date from today; the slot starts at the running or next slot today (`defaultSlotId`) and stays when the day changes. List view = room cards; table view (`src/rooms/room-table.tsx`) = rooms × the day's slots. Guests see it only while `guest.access.rooms` is on. Everything is local, so it works offline.
+- N-9 (`app/room/[id].tsx`, `?date=`): building, number, floor, type, capacity; that day's timeline; this week's classes. Opened from Empty rooms, the class sheet, the daily routine and search.
+
 ### 3.5 Sign-in (AUTH-1…3, AUTH-6, AUTH-8, AUTH-9)
 
 - **Who may register** is decided only on the server: the "Before User Created" hook (`hook_before_user_created`) applies `auth.signup` (restricted domains or any email, blocked emails; invited people always allowed). The apps read the public `auth.signup` setting just to show the right buttons, the domain hint and the admin's rejection message in Bangla or English (`packages/core/settings/auth-signup.ts`).

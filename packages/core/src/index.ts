@@ -29,6 +29,7 @@ export * from "./sync/engine";
 export * from "./routine/choices";
 export * from "./routine/home";
 export * from "./routine/student";
+export * from "./routine/rooms";
 export * from "./faculty/directory";
 export * from "./academics/feed";
 export * from "./cr/requests";

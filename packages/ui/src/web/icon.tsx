@@ -11,6 +11,7 @@ import {
   FileText,
   GraduationCap,
   House,
+  LayoutGrid,
   Mail,
   MapPin,
   Menu,
@@ -19,6 +20,7 @@ import {
   RefreshCw,
   Search,
   SquareUser,
+  Table,
   User,
   Users,
   type LucideIcon,
@@ -48,6 +50,8 @@ const icons: Record<IconName, LucideIcon> = {
   notes: FileText,
   check: CircleCheck,
   plus: Plus,
+  grid: LayoutGrid,
+  table: Table,
 };
 
 export interface IconProps {
