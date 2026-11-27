@@ -12,6 +12,7 @@ import {
   localIsoDate,
   localTime,
   routineFor,
+  sectionColorMap,
   t,
   weekDates,
   type MessageKey,
@@ -106,6 +107,15 @@ export default function RoutineTab() {
     [local.data, viewing?.sectionId, viewing?.labGroupId, viewing?.extra, date, week.start_day],
   );
   const day = days.find((d) => d.date === date);
+  const colorMap = useMemo(
+    () =>
+      local.data
+        ? sectionColorMap(local.data.slots, viewing, n.courseCode)
+        : new Map<string, number>(),
+    // `viewing` is rebuilt every render; its section and extra courses are what count.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [local.data, viewing?.sectionId, viewing?.extra, n],
+  );
 
   const badgeDays = setting("changed_badge_days");
   const changed = useMemo(
@@ -183,6 +193,7 @@ export default function RoutineTab() {
           today={today}
           names={n}
           locale={locale}
+          colorMap={colorMap}
           onOpen={(entry, d) => setOpen({ entry, date: d })}
         />
       ) : (
@@ -200,6 +211,7 @@ export default function RoutineTab() {
           changed={changed}
           live={live}
           isToday={date === today}
+          colorMap={colorMap}
           sectionId={viewing.sectionId}
           courseOfSlot={(id) => local.data?.slots.find((s) => s.id === id)?.course_id ?? null}
           onOpen={(entry) => setOpen({ entry, date })}

@@ -2,12 +2,13 @@
 /** Screen 3 body on the web: class cards with free time between them (RT-2), like the phone. */
 import { Fragment } from "react";
 import {
-  courseColorIndex,
+  colorSequence,
   fill,
   formatDuration,
   formatTime,
   freeGaps,
   shortDate,
+  type CourseColorMap,
   type DayRoutine,
   type LiveState,
   type Locale,
@@ -28,6 +29,8 @@ export interface DayViewProps {
   live: Map<string, LiveState>;
   /** The day shown is today (the empty message says "today"). */
   isToday?: boolean;
+  /** Course colours of the routine shown (`sectionColorMap`). */
+  colorMap?: CourseColorMap;
   /** Section shown, to label classes from another section (extra courses). */
   sectionId: string;
   /** Course of a class slot (for classes moved to another day). */
@@ -54,6 +57,11 @@ export function DayView(p: DayViewProps) {
   }
 
   const gaps = freeGaps(p.day.entries, 1);
+  // Each course its own colour; two classes in a row never share one.
+  const colors = colorSequence(
+    p.day.entries.map((e) => n.courseCode(e.courseId)),
+    p.colorMap,
+  );
   const status = (e: RoutineEntry) => {
     const parts: string[] = [];
     const l = p.live.get(e.key);
@@ -94,7 +102,7 @@ export function DayView(p: DayViewProps) {
         />
       ) : null}
 
-      {p.day.entries.map((e) => {
+      {p.day.entries.map((e, idx) => {
         const gap = gaps.find((g) => g.end === e.start);
         const code = n.courseCode(e.courseId);
         const type = String(n.course(e.courseId)?.type ?? "");
@@ -121,7 +129,7 @@ export function DayView(p: DayViewProps) {
               teacherLabel={fill(tr("rt.teacherA11y"), { x: teacher })}
               roomLabel={fill(tr("rt.roomA11y"), { x: room })}
               badge={e.labGroupId ? n.labGroup(e.labGroupId) : undefined}
-              colorIndex={courseColorIndex(code)}
+              colorIndex={colors[idx] ?? 0}
               status={status(e)}
               cancelled={e.status === "cancelled"}
               onClick={() => p.onOpen(e)}

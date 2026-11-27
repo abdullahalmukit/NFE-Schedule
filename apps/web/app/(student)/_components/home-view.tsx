@@ -9,13 +9,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   classParts,
-  courseColorIndex,
+  colorSequence,
   dateLine,
   dayIndexOfDate,
   fill,
   formatTime,
   homeCardOrder,
   homeView,
+  sectionColorMap,
   localDigits,
   localIsoDate,
   localTime,
@@ -197,6 +198,11 @@ export function HomeView() {
     today: () => {
       const list = view?.list;
       if (!list || !list.entries.length) return null;
+      // Same colours as the Routine tab; two classes in a row never the same.
+      const colors = colorSequence(
+        list.entries.map((e) => names.courseCode(e.courseId)),
+        local.data ? sectionColorMap(local.data.slots, own, names.courseCode) : undefined,
+      );
       return (
         <section key="today" className="flex flex-col gap-3">
           <SectionHeader
@@ -211,7 +217,7 @@ export function HomeView() {
                   time={time(e.start)}
                   title={names.courseTitle(e.courseId)}
                   meta={entryMeta(e)}
-                  colorIndex={courseColorIndex(names.courseCode(e.courseId))}
+                  colorIndex={colors[i] ?? 0}
                 />
               </div>
             ))}

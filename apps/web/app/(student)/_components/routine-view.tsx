@@ -21,6 +21,7 @@ import {
   localIsoDate,
   localTime,
   routineFor,
+  sectionColorMap,
   shortDate,
   str,
   weekDates,
@@ -85,6 +86,11 @@ export function RoutineView() {
     [local.data, own, date, week.start_day],
   );
   const day = days.find((d) => d.date === date);
+  const colorMap = useMemo(
+    () =>
+      local.data ? sectionColorMap(local.data.slots, own, n.courseCode) : new Map<string, number>(),
+    [local.data, own, n],
+  );
 
   const badgeDays = setting("changed_badge_days");
   const changed = useMemo(
@@ -157,6 +163,7 @@ export function RoutineView() {
           names={n}
           locale={locale}
           tr={tr}
+          colorMap={colorMap}
           onOpen={(entry, d) => setOpen({ entry, date: d })}
         />
       ) : (
@@ -174,6 +181,7 @@ export function RoutineView() {
         changed={changed}
         live={live}
         isToday={date === today}
+        colorMap={colorMap}
         sectionId={own.sectionId}
         courseOfSlot={(id) => local.data?.slots.find((s) => s.id === id)?.course_id ?? null}
         onOpen={(entry) => setOpen({ entry, date })}

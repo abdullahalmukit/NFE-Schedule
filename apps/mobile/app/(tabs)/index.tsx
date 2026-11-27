@@ -4,12 +4,13 @@ import { RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   classParts,
-  courseColorIndex,
+  colorSequence,
   dayIndexOfDate,
   fill,
   formatTime,
   homeCardOrder,
   homeView,
+  sectionColorMap,
   localDigits,
   localIsoDate,
   localTime,
@@ -157,6 +158,11 @@ export default function HomeScreen() {
     today: () => {
       const list = view?.list;
       if (!list || !list.entries.length) return null;
+      // Same colours as the Routine tab; two classes in a row never the same.
+      const colors = colorSequence(
+        list.entries.map((e) => names.courseCode(e.courseId)),
+        local.data ? sectionColorMap(local.data.slots, own, names.courseCode) : undefined,
+      );
       return (
         <View key="today" style={{ gap: 12 }}>
           <SectionHeader
@@ -178,7 +184,7 @@ export default function HomeScreen() {
                   time={time(e.start)}
                   title={courseTitle(e.courseId)}
                   meta={entryMeta(e)}
-                  colorIndex={courseColorIndex(names.courseCode(e.courseId))}
+                  colorIndex={colors[i] ?? 0}
                 />
               </View>
             ))}
