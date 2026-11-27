@@ -46,7 +46,8 @@ Status legend: ☐ to do · ◐ in progress · ☑ done (update this file in the
 | ☑ `empty-rooms` | Screen 6, N-9 (RM-1, RM-2) — free rooms follow posted class changes and holidays; table view toggle in the title row; no schema change; phone test still to do |
 | ☑ `student-menu` | Screen 7, N-10 extra courses, N-14 settings, theme, language (ME-1, ME-7, ME-8) — profile Edit changes the name; notes, attendance, calendar, reminders and "Check for updates" rows say "Coming soon" until their branches; no schema change; phone test still to do |
 | ☑ `attendance-notes` | N-11, N-12 (ME-2, ME-3) — marks also from the class sheet; one fixed id per class and date (re-marking after removal); DB check `22-personal.sql` passes live; no schema change; phone test still to do |
-| ☐ `pwa` | Student web pages, service worker, install prompt, iOS push (SYNC-5, UPD-4) |
+| ☐ `pwa-shell` | Web offline data (the phone sync engine on IndexedDB), service worker, manifest, install prompt, Web Push subscribe (iOS 16.4+ from the home screen), "New version — Reload" banner, web Home and Routine (SYNC-5, UPD-4, HOME-1, RT-2, RT-3) |
+| ☐ `web-student-pages` | The other student screens on the web: academics, rooms, menu, settings, extra courses, attendance, notes, teacher / course / room, search, notifications, choose class |
 | ☐ `app-updates` | EAS profiles and channels, OTA banner, App releases page A-15, update sheet / blocking screen N-15 (UPD-1…3, ADM-REL-1) |
 | ☐ `reminders-calendar` | Local reminders, .ics / Google Calendar export (NT-4, ME-4) |
 | ☐ `faculty-tools` | Faculty routine, quick alerts, self profile edit (FAC-3) |
