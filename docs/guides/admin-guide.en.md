@@ -13,7 +13,7 @@ Do these once per semester, in this order.
 1. **Settings → Semesters & time slots**: add the semester (start and end dates) and check the class time slots.
 2. **Settings → Week**: the working days and the day names.
 3. **Settings → Sign-in → Who can sign up**: the email domains that may register (or any email).
-   - During the pilot keep **"New accounts are active at once"** switched **on**. The Users page for approving new accounts is not ready yet, so with this switch off new students cannot get in.
+   - **"New accounts are active at once"**: on = anyone allowed can sign in at once; off = new accounts wait in **Users → Pending** until you **Approve** them. **Users** also sets an account to Active, Alumni or Disabled.
 4. **Batches**: each batch with its sections and lab groups.
 5. **Rooms**: every room with its type, floor and capacity.
 6. **Faculty** and **Courses**: see the next section.

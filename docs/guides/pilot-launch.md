@@ -38,7 +38,7 @@ With no DSN set, nothing is sent (local development stays silent). No cookies, I
 
 Follow `docs/guides/admin-guide.en.md` sections 1–3:
 
-- [ ] Settings: semester, time slots, week, sign-in domains. Keep **"New accounts are active at once" on**: there is no Users page for approving accounts yet.
+- [ ] Settings: semester, time slots, week, sign-in domains. If **"New accounts are active at once"** is off, approve new accounts in **Users → Pending**.
 - [ ] Batches, rooms.
 - [ ] Faculty and courses from the department's lists (Import from a file → Download template → Apply). Teacher emails must be the ones they sign in with.
 - [ ] Upload the current routine `.docx` → review → **Publish to students**.
