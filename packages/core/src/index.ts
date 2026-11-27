@@ -45,3 +45,7 @@ export * from "./notifications/texts";
 export * from "./notifications/push";
 export * from "./updates/releases";
 export * from "./personal/reminders";
+export * from "./academics/cr-directory";
+export * from "./notifications/inbox";
+export * from "./format/class-label";
+export * from "./about/developer";

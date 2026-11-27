@@ -26,7 +26,27 @@ const notificationTemplate = z.object({
 });
 
 export const NAV_TABS = ["home", "routine", "academics", "rooms", "menu"] as const;
-export const HOME_CARDS = ["next_class", "today", "exams", "deadlines", "version_banner"] as const;
+export const HOME_CARDS = [
+  "version_banner",
+  "next_class",
+  "exams",
+  "deadlines",
+  "quick_access",
+  "today",
+] as const;
+export type HomeCard = (typeof HOME_CARDS)[number];
+
+/**
+ * Home cards in the admin's order. A list saved before Quick Access existed
+ * gets it right after the deadlines (or at the end).
+ */
+export function homeCardOrder(cards: readonly HomeCard[]): HomeCard[] {
+  if (cards.includes("quick_access")) return [...cards];
+  const at = cards.indexOf("deadlines");
+  const out = [...cards];
+  out.splice(at === -1 ? out.length : at + 1, 0, "quick_access");
+  return out;
+}
 
 /** One editable field of a setting, addressed by a path inside the JSON value. */
 export type SettingField =
@@ -318,10 +338,9 @@ export const SETTINGS = {
   "notifications.templates": define({
     key: "notifications.templates",
     schema: z.object(
-      Object.fromEntries(NOTIFICATION_TEMPLATE_KEYS.map((k) => [k, notificationTemplate])) as Record<
-        (typeof NOTIFICATION_TEMPLATE_KEYS)[number],
-        typeof notificationTemplate
-      >,
+      Object.fromEntries(
+        NOTIFICATION_TEMPLATE_KEYS.map((k) => [k, notificationTemplate]),
+      ) as Record<(typeof NOTIFICATION_TEMPLATE_KEYS)[number], typeof notificationTemplate>,
     ) as z.ZodType<NotificationTemplates>,
     default: DEFAULT_NOTIFICATION_TEMPLATES,
     isPublic: true,
