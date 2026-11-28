@@ -178,6 +178,15 @@ export default async function NoticesPage({ searchParams }: { searchParams: Prom
         <Panel title={tr("ant.new")}>
           <ActionForm action={createNotice} submitLabel={tr("ant.save")} resetOnSuccess>
             <SelectField
+              name="show_in"
+              label={tr("ant.showIn")}
+              defaultValue="notice"
+              options={(["notice", "notification"] as const).map((s) => ({
+                value: s,
+                label: tr(`ant.showIn.${s}`),
+              }))}
+            />
+            <SelectField
               name="scope"
               label={tr("ant.scope")}
               defaultValue="department"

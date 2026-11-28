@@ -307,6 +307,8 @@ const optionalDate = z
 export const adminNoticeForm = z
   .object({
     scope: z.enum(NOTICE_SCOPES),
+    /** "notice" = notice board (Department tab for whole-department) + notification; "notification" = inbox only. */
+    show_in: z.enum(["notice", "notification"]).default("notice"),
     batch_id: optionalId,
     section_id: optionalId,
     lab_group_id: optionalId,
@@ -330,6 +332,7 @@ export const adminNoticeForm = z
   })
   .transform((v) => ({
     scope: v.scope,
+    show_in: v.show_in,
     batch_id: v.scope === "batch" ? v.batch_id : null,
     section_id: v.scope === "section" || v.scope === "course" ? v.section_id : null,
     lab_group_id: v.scope === "lab_group" ? v.lab_group_id : null,
