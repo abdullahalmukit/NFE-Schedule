@@ -4,12 +4,12 @@
  * profile), Quick access, then every menu entry grouped — Academic (extra
  * courses, change class, calendar, My CR sections), Preferences
  * (notifications, reminders, settings, language, theme), More (all CRs,
- * about & updates) — and About us (developer) at the bottom. Reminders and
- * applying as CR are on the phone app.
+ * about & updates) — and About us (developer) at the bottom; Apply as CR
+ * when applications are open. Reminders are on the phone app.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { classParts, fill, localDigits } from "@nfe/core";
+import { classParts, crApplyRules, featureOn, fill, localDigits } from "@nfe/core";
 import {
   Card,
   ON_GRADIENT_BUTTON,
@@ -55,6 +55,8 @@ export default function MenuPage() {
         .join(" · ")
     : "";
   const myCrSections = profile ? local.sectionCrs.filter((c) => c.user_id === userId) : [];
+  const canApply =
+    student && crApplyRules(setting("cr.policy"), featureOn(local.flags, "cr_apply")) !== null;
   const extraCount = local.extra.length;
   const name = guest
     ? tr("home.guestName")
@@ -129,6 +131,14 @@ export default function MenuPage() {
           subtitle={tr("ics.export")}
           onClick={() => router.push("/settings")}
         />
+        {canApply ? (
+          <SettingsRow
+            icon="sparkles"
+            tone="warning"
+            title={tr("cra.title")}
+            onClick={() => router.push("/apply-cr")}
+          />
+        ) : null}
         {myCrSections.length ? (
           <SettingsRow
             icon="sparkles"
