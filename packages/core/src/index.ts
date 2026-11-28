@@ -41,6 +41,7 @@ export * from "./personal/attendance";
 export * from "./personal/notes";
 export * from "./faculty/directory";
 export * from "./academics/feed";
+export * from "./academics/post";
 export * from "./cr/requests";
 export * from "./notifications/texts";
 export * from "./notifications/push";

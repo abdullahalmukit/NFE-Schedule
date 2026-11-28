@@ -1,9 +1,16 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { noticeForm, t, type MessageKey, type NoticeRow } from "@nfe/core";
+import {
+  coursesOfSection,
+  noticeForm,
+  oneRow,
+  t,
+  type MessageKey,
+  type NoticeRow,
+} from "@nfe/core";
 import { Button, TextField } from "@nfe/ui/native";
 import { supabase } from "../lib/supabase";
-import { coursesOfSection, oneRow, type PostContext } from "./context";
+import type { PostContext } from "./context";
 import { Chips, Field } from "./pickers";
 
 type Target = "section" | "lab_group" | "course";

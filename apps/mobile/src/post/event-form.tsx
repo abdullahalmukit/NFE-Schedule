@@ -2,15 +2,17 @@ import { useState } from "react";
 import { View } from "react-native";
 import {
   academicEventForm,
+  coursesOfSection,
   EVENT_KINDS,
   formatTime,
+  oneRow,
   t,
   type AcademicEventRow,
   type MessageKey,
 } from "@nfe/core";
 import { Button, TextField } from "@nfe/ui/native";
 import { supabase } from "../lib/supabase";
-import { coursesOfSection, oneRow, type PostContext } from "./context";
+import type { PostContext } from "./context";
 import { Chips, DatePicker, Field, RoomPicker } from "./pickers";
 
 type Kind = (typeof EVENT_KINDS)[number];
