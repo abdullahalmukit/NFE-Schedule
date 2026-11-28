@@ -31,6 +31,7 @@ import {
 import { useAuth } from "../../src/auth/auth-provider";
 import { EventRow } from "../../src/home/event-row";
 import { CrContactSheet } from "../../src/academics/cr-contact-sheet";
+import { PostActions } from "../../src/academics/post-actions";
 import { shortDate } from "../../src/routine/dates";
 import { str, useRoutineData } from "../../src/routine/use-routine-data";
 import { useSettings } from "../../src/settings/use-settings";
@@ -97,6 +98,12 @@ export default function AcademicsTab() {
         : [],
     [auth.stage, auth.session, auth.profile, local.data, local.sectionCrs, anySemester],
   );
+  // Edit / delete: the author's own notices; exams of sections the user posts to (RLS decides again).
+  const userId = auth.session?.user.id ?? null;
+  const postsTo = new Set(targets.map((x) => x.sectionId));
+  const ownNotice = (x: NoticeRow) =>
+    userId !== null && (x as unknown as { author_id?: string }).author_id === userId;
+
   const crs =
     own && semesterId ? crsOf(local.sectionCrs, own.sectionId, semesterId, anySemester) : [];
 
@@ -113,7 +120,8 @@ export default function AcademicsTab() {
     const syllabus = str((e as unknown as Record<string, unknown>).syllabus);
     if (syllabus) pills.push({ label: fill(tr("ac.syllabus"), { s: syllabus }) });
     if (e.room_id) pills.push({ label: n.room(e.room_id) });
-    return (
+    const manage = postsTo.has(e.section_id);
+    const card = (
       <Card key={e.id} padding="md">
         <EventRow
           month={tr(`monthShort.${m}` as MessageKey).toUpperCase()}
@@ -131,7 +139,26 @@ export default function AcademicsTab() {
             .join(" · ")}
           pills={pills}
         />
+        {manage && open === e.id ? (
+          <PostActions
+            table="academic_events"
+            id={e.id}
+            canEdit
+            online={sync.online}
+            locale={locale}
+          />
+        ) : null}
       </Card>
+    );
+    if (!manage) return card;
+    return (
+      <Pressable
+        key={e.id}
+        accessibilityRole="button"
+        onPress={() => setOpen(open === e.id ? null : e.id)}
+      >
+        {card}
+      </Pressable>
     );
   };
 
@@ -230,6 +257,15 @@ export default function AcademicsTab() {
                         .join(" · ")}
                     </Text>
                     <Text numberOfLines={open === x.id ? undefined : 3}>{x.body}</Text>
+                    {open === x.id && ownNotice(x) ? (
+                      <PostActions
+                        table="notices"
+                        id={x.id}
+                        canEdit={x.section_id !== null && postsTo.has(x.section_id)}
+                        online={sync.online}
+                        locale={locale}
+                      />
+                    ) : null}
                   </View>
                 </Card>
               </Pressable>

@@ -1,21 +1,26 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { noticeForm, t, type MessageKey } from "@nfe/core";
+import { noticeForm, t, type MessageKey, type NoticeRow } from "@nfe/core";
 import { Button, TextField } from "@nfe/ui/native";
 import { supabase } from "../lib/supabase";
-import { coursesOfSection, type PostContext } from "./context";
+import { coursesOfSection, oneRow, type PostContext } from "./context";
 import { Chips, Field } from "./pickers";
 
 type Target = "section" | "lab_group" | "course";
 
-/** N-6 Notice: to the whole section, one lab group or one course of the section (NT-1). */
-export function NoticeForm({ ctx }: { ctx: PostContext }) {
+/**
+ * N-6 Notice: to the whole section, one lab group or one course of the section
+ * (NT-1). With `initial`, the author edits that notice (no new notification).
+ */
+export function NoticeForm({ ctx, initial }: { ctx: PostContext; initial?: NoticeRow }) {
   const tr = (key: MessageKey) => t(ctx.locale, key);
-  const [target, setTarget] = useState<Target>("section");
-  const [labGroupId, setLabGroupId] = useState("");
-  const [courseId, setCourseId] = useState("");
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
+  const [target, setTarget] = useState<Target>(
+    initial?.scope === "lab_group" || initial?.scope === "course" ? initial.scope : "section",
+  );
+  const [labGroupId, setLabGroupId] = useState(initial?.lab_group_id ?? "");
+  const [courseId, setCourseId] = useState(initial?.course_id ?? "");
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [body, setBody] = useState(initial?.body ?? "");
 
   const groups = ctx.local.labGroupsOf(ctx.sectionId);
   const courses = coursesOfSection(ctx.local, ctx.sectionId, ctx.today);
@@ -31,11 +36,13 @@ export function NoticeForm({ ctx }: { ctx: PostContext }) {
     });
     if (!parsed.success) return ctx.fail(parsed.error.issues[0]?.message ?? "generic");
     const ok = await ctx.send(() =>
-      supabase
-        .from("notices")
-        .insert({ ...parsed.data, author_id: ctx.userId, author_role: ctx.role }),
+      initial
+        ? oneRow(supabase.from("notices").update(parsed.data).eq("id", initial.id).select("id"))
+        : supabase
+            .from("notices")
+            .insert({ ...parsed.data, author_id: ctx.userId, author_role: ctx.role }),
     );
-    if (ok) {
+    if (ok && !initial) {
       setTitle("");
       setBody("");
     }
@@ -81,7 +88,9 @@ export function NoticeForm({ ctx }: { ctx: PostContext }) {
       </Field>
       <Button
         label={
-          ctx.online ? tr(ctx.saving ? "post.saving" : "post.submit") : tr("sync.needsInternet")
+          ctx.online
+            ? tr(ctx.saving ? "post.saving" : initial ? "post.save" : "post.submit")
+            : tr("sync.needsInternet")
         }
         disabled={!ctx.online || ctx.saving}
         onPress={() => void submit()}

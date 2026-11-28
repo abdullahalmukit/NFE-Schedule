@@ -15,8 +15,20 @@ export interface PostContext {
   saving: boolean;
   /** Shows a validation message ("post.err.<code>"). */
   fail: (code: string) => void;
-  /** Runs one insert; true when it worked (the screen shows the result). */
-  send: (insert: () => PromiseLike<{ error: { code?: string } | null }>) => Promise<boolean>;
+  /** Runs one insert or update; true when it worked (the screen shows the result). */
+  send: (write: () => PromiseLike<{ error: { code?: string } | null }>) => Promise<boolean>;
+}
+
+/**
+ * Result of an update that should change one row (`.select("id")`). RLS hides a
+ * row the user may not change, so "no row updated" is reported as not allowed.
+ */
+export async function oneRow(
+  update: PromiseLike<{ data: unknown[] | null; error: { code?: string } | null }>,
+): Promise<{ error: { code?: string } | null }> {
+  const { data, error } = await update;
+  if (error) return { error };
+  return data?.length ? { error: null } : { error: { code: "42501" } };
 }
 
 /** Courses the section has in the version in effect on `date`, by code. */
