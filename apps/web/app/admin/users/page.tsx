@@ -5,14 +5,15 @@ import { formatDate, getAdminContext } from "@/lib/admin";
 import { createClient } from "@/lib/supabase/server";
 import { ActionForm } from "../_components/action-form";
 import { Hidden, inputClass, SelectField } from "../_components/fields";
-import { reviewSignup, setUserStatus } from "./actions";
+import { reviewSignup, setUserStatus, updateUser } from "./actions";
 
 type Search = { tab?: string; q?: string };
 
 /**
  * A-13 Users (ADM-USR-1, AUTH-8): accounts by status. Pending accounts (when
  * automatic registration is off) are approved or rejected; others can be set
- * active, alumni or disabled.
+ * active, alumni or disabled, and edited: account type, section / lab group,
+ * faculty link.
  */
 export default async function UsersPage({ searchParams }: { searchParams: Promise<Search> }) {
   const { access, tr, locale } = await getAdminContext();
@@ -31,13 +32,61 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const supabase = await createClient();
   let query = supabase
     .from("profiles")
-    .select("id, full_name, email, account_type, status, created_at, sections(name, batches(code))")
+    .select(
+      "id, full_name, email, account_type, status, created_at, section_id, lab_group_id, faculty_id, sections(name, batches(code)), faculty(initial)",
+    )
     .eq("status", tab)
     .is("deleted_at", null)
     .order("created_at", { ascending: tab === "pending" })
     .limit(200);
   if (q) query = query.or(`full_name.ilike.*${q}*,email.ilike.*${q}*`);
-  const { data: users } = await query;
+  const [{ data: users }, { data: sections }, { data: labs }, { data: faculty }] =
+    await Promise.all([
+      query,
+      supabase
+        .from("sections")
+        .select("id, name, batches(code)")
+        .eq("status", "active")
+        .is("deleted_at", null),
+      supabase
+        .from("lab_groups")
+        .select("id, name, section_id")
+        .eq("status", "active")
+        .is("deleted_at", null),
+      supabase
+        .from("faculty")
+        .select("id, initial, full_name")
+        .is("deleted_at", null)
+        .order("initial"),
+    ]);
+
+  const sectionLabel = (x: { name: string; batches: { code: string } | null }) =>
+    `${x.batches?.code ?? ""}-${x.name}`;
+  const none = { value: "", label: tr("usr.noneOption") };
+  const sectionOptions = [
+    none,
+    ...(sections ?? [])
+      .map((x) => ({ value: x.id, label: sectionLabel(x) }))
+      .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true })),
+  ];
+  const sectionName = new Map(sectionOptions.map((o) => [o.value, o.label]));
+  const labOptions = [
+    none,
+    ...(labs ?? [])
+      .map((x) => ({ value: x.id, label: `${sectionName.get(x.section_id) ?? ""} · ${x.name}` }))
+      .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true })),
+  ];
+  const facultyOptions = [
+    none,
+    ...(faculty ?? []).map((x) => ({
+      value: x.id,
+      label: x.full_name ? `${x.initial} — ${x.full_name}` : x.initial,
+    })),
+  ];
+  const typeOptions = (["student", "faculty", "staff"] as const).map((t) => ({
+    value: t,
+    label: tr(`usr.type.${t}`),
+  }));
 
   const href = (s: UserStatus) => `/admin/users?tab=${s}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
   const statusOptions = (["active", "alumni", "disabled"] as const).map((s) => ({
@@ -98,8 +147,9 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   <p className="font-body text-caption text-text-muted">
                     {[
                       u.email,
-                      tr(u.account_type === "faculty" ? "usr.teacher" : "usr.student"),
-                      u.sections ? `${u.sections.batches?.code ?? ""}-${u.sections.name}` : null,
+                      tr(`usr.type.${u.account_type}`),
+                      u.sections ? sectionLabel(u.sections) : null,
+                      u.faculty ? fill(tr("usr.linked"), { initial: u.faculty.initial }) : null,
                       fill(tr("usr.joined"), { date: formatDate(u.created_at, locale) }),
                     ]
                       .filter(Boolean)
@@ -135,6 +185,47 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                       options={statusOptions}
                     />
                   </ActionForm>
+                )}
+                {tab === "pending" ? null : (
+                  <details className="w-full">
+                    <summary className="cursor-pointer font-body text-small font-semibold text-accent">
+                      {tr("usr.edit")}
+                    </summary>
+                    <div className="mt-3">
+                      <ActionForm action={updateUser} submitLabel={tr("usr.save")}>
+                        <Hidden name="id" value={u.id} />
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <SelectField
+                            name="account_type"
+                            label={tr("usr.type")}
+                            defaultValue={u.account_type}
+                            options={typeOptions}
+                          />
+                          <SelectField
+                            name="faculty_id"
+                            label={tr("usr.faculty")}
+                            defaultValue={u.faculty_id}
+                            options={facultyOptions}
+                          />
+                          <SelectField
+                            name="section_id"
+                            label={tr("usr.section")}
+                            defaultValue={u.section_id}
+                            options={sectionOptions}
+                          />
+                          <SelectField
+                            name="lab_group_id"
+                            label={tr("usr.lab")}
+                            defaultValue={u.lab_group_id}
+                            options={labOptions}
+                          />
+                        </div>
+                        <p className="font-body text-caption text-text-muted">
+                          {tr("usr.editHelp")}
+                        </p>
+                      </ActionForm>
+                    </div>
+                  </details>
                 )}
               </li>
             ))}

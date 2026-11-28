@@ -1715,6 +1715,22 @@ export const en = {
   "usr.student": "Student",
   "usr.done": "Saved.",
   "usr.err": "Could not change the account. Try again.",
+  "usr.err.faculty": "A teacher account needs a faculty record.",
+  "usr.err.lab": "The lab group must belong to the chosen section.",
+  "usr.err.facultyTaken": "Another account is already linked to this faculty record.",
+  "usr.edit": "Edit account",
+  "usr.save": "Save",
+  "usr.type": "Account type",
+  "usr.type.student": "Student",
+  "usr.type.faculty": "Teacher",
+  "usr.type.staff": "Staff",
+  "usr.section": "Section",
+  "usr.lab": "Lab group",
+  "usr.faculty": "Faculty record",
+  "usr.noneOption": "—",
+  "usr.linked": "Linked: {initial}",
+  "usr.editHelp":
+    "Students keep a section and lab group; teachers need their faculty record (their own classes then show); staff has neither. The change reaches the person's phone on the next sync.",
 } as const;
 
 export type MessageKey = keyof typeof en;
