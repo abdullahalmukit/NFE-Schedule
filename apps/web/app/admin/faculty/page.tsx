@@ -81,7 +81,7 @@ async function Teachers({ sp }: { sp: Search }) {
   const editing = faculty?.find((f) => f.id === sp.edit);
   const visibility = (editing?.contact_visibility ?? {
     email: true,
-    phone: false,
+    phone: true,
     office_room: true,
   }) as Record<string, boolean>;
   const deptCode = (id: string | null) => departments?.find((d) => d.id === id)?.code ?? "";
