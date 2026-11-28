@@ -9,8 +9,6 @@
 // - Native libraries are stored compressed in the APK ("legacy packaging"):
 //   a much smaller download; Android unpacks them once at install, so the app
 //   runs the same (it only takes a little more space after install).
-// Unused native modules (reanimated, worklets, gesture handler) are kept out
-// by react-native.config.js.
 const { withGradleProperties } = require("expo/config-plugins");
 
 const PROPERTIES = {
