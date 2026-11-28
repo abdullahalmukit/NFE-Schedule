@@ -9,7 +9,7 @@
  */
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   addDays,
   changedSlotIds,
@@ -56,8 +56,25 @@ export function RoutineView() {
   const now = useNow();
   const today = localIsoDate(now);
   const [date, setDate] = useState(params.get("date") || today);
-  const touch = useRef<{ x: number; y: number } | null>(null);
+  // RT-10: swipe (touch) or drag (mouse) the day sideways to move a day, as on
+  // the phone; a drag never opens the class under the pointer.
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const dragged = useRef(false);
   const [mode, setMode] = useState<Mode>(params.get("view") === "weekly" ? "weekly" : "daily");
+
+  // ← / → on a keyboard: a day (Daily) or a week (Weekly), not while typing or a sheet is open.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (open || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      const step = mode === "weekly" ? 7 : 1;
+      setDate((d) => addDays(d, e.key === "ArrowRight" ? step : -step));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, mode]);
 
   const week = setting("week");
   const department = setting("department");
@@ -177,21 +194,30 @@ export function RoutineView() {
       );
     }
     return day ? (
-      // RT-10: swipe left / right between days on a touch screen, as on the phone.
       <div
-        className="touch-pan-y"
-        onTouchStart={(e) => {
-          const t = e.touches[0];
-          touch.current = t ? { x: t.clientX, y: t.clientY } : null;
+        className="touch-pan-y select-none"
+        onPointerDown={(e) => {
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          swipe.current = { x: e.clientX, y: e.clientY };
+          dragged.current = false;
         }}
-        onTouchEnd={(e) => {
-          const start = touch.current;
-          const t = e.changedTouches[0];
-          touch.current = null;
-          if (!start || !t) return;
-          const dx = t.clientX - start.x;
-          if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(t.clientY - start.y)) return;
+        onPointerUp={(e) => {
+          const start = swipe.current;
+          swipe.current = null;
+          if (!start) return;
+          const dx = e.clientX - start.x;
+          if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(e.clientY - start.y)) return;
+          dragged.current = true;
           setDate(addDays(date, dx < 0 ? 1 : -1));
+        }}
+        onPointerCancel={() => {
+          swipe.current = null;
+        }}
+        onClickCapture={(e) => {
+          if (!dragged.current) return;
+          dragged.current = false;
+          e.preventDefault();
+          e.stopPropagation();
         }}
       >
         <DayView
