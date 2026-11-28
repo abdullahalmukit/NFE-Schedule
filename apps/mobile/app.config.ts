@@ -50,6 +50,8 @@ const config: ExpoConfig = {
     "expo-updates",
     // Calendar export (.ics) through the share sheet (reminders-calendar, ME-4).
     "expo-sharing",
+    // Phone CPUs only (no emulator x86 libraries) and R8: a much smaller APK.
+    "./plugins/with-small-android-build",
     // Error tracking (pilot-readiness): the plugin uploads source maps during
     // EAS builds, so it is added only when the Sentry EAS variables are set;
     // without them errors are still reported (minified stack traces).
