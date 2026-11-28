@@ -92,6 +92,57 @@ create or replace view public.faculty_directory as
              order by p.created_at limit 1) end as account_photo
   from public.faculty f left join public.departments d on d.id = f.department_id;
 
+-- New accounts: the same photo rule as below (Google: avatar_url or picture).
+-- Copied from 20261113000003_functions.sql; only the avatar_url value changed.
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  v_email   citext := new.email;
+  v_fac     uuid;
+  v_inv     admin_invites%rowtype;
+  v_trusted boolean;
+begin
+  select id into v_fac from faculty
+   where email = v_email and status <> 'left' and deleted_at is null limit 1;
+
+  -- Invited people are active at once; others wait for approval when auto_register is off.
+  v_trusted := v_fac is not null
+    or exists (select 1 from admin_invites where email = v_email and accepted_at is null)
+    or exists (select 1 from cr_assignments where invited_email = v_email and revoked_at is null)
+    or v_email = (select value #>> '{}' from app_settings where key = 'auth.main_admin_email')::citext;
+
+  insert into profiles (id, email, full_name, avatar_url, account_type, faculty_id, status, locale)
+  values (new.id, v_email,
+          coalesce(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name'),
+          nullif(coalesce(new.raw_user_meta_data->>'avatar_url', new.raw_user_meta_data->>'picture'), ''),
+          case when v_fac is not null then 'faculty'::account_type else 'student'::account_type end,
+          v_fac,
+          case when v_trusted or coalesce((signup_settings()->>'auto_register')::boolean, true)
+               then 'active'::user_status else 'pending'::user_status end,
+          -- language for new users: admin setting i18n.default_locale, English otherwise
+          coalesce((select value #>> '{}' from app_settings
+                     where key = 'i18n.default_locale' and deleted_at is null
+                       and value #>> '{}' in ('en', 'bn')), 'en'))
+  on conflict (id) do nothing;
+
+  if v_email = (select value #>> '{}' from app_settings where key = 'auth.main_admin_email')::citext
+     and not exists (select 1 from admin_permissions where is_main and revoked_at is null) then
+    insert into admin_permissions (user_id, is_main, areas) values (new.id, true, '{}');
+  end if;
+
+  select * into v_inv from admin_invites where email = v_email and accepted_at is null;
+  if found then
+    insert into admin_permissions (user_id, areas, granted_by) values (new.id, v_inv.areas, v_inv.invited_by)
+    on conflict (user_id) do update set areas = excluded.areas, revoked_at = null;
+    update admin_invites set accepted_at = now() where email = v_email;
+  end if;
+
+  update cr_assignments set user_id = new.id, invited_email = null
+   where invited_email = v_email and user_id is null and revoked_at is null;
+  return new;
+end $$;
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+
 -- The account's photo (Google: avatar_url or picture) fills an empty profile photo.
 create or replace function public.fill_profile_photo() returns trigger
 language plpgsql security definer set search_path = public as $$
