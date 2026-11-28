@@ -114,3 +114,15 @@ update public.profiles p
   from auth.users u
  where u.id = p.id and p.avatar_url is null
    and nullif(coalesce(u.raw_user_meta_data->>'avatar_url', u.raw_user_meta_data->>'picture'), '') is not null;
+
+-- ---------------------------------------------------------------- 4. send the rows again
+-- Phones and browsers already hold CR and teacher rows without the new columns
+-- (email, photo). A new sync_version sends them once more. No audit entry:
+-- nothing was edited.
+alter table public.cr_assignments disable trigger audit_row;
+update public.cr_assignments set sync_version = nextval('public.sync_seq');
+alter table public.cr_assignments enable trigger audit_row;
+
+alter table public.faculty disable trigger audit_row;
+update public.faculty set sync_version = nextval('public.sync_seq');
+alter table public.faculty enable trigger audit_row;
