@@ -25,7 +25,8 @@ import { ChangeForm } from "../_components/post/change-form";
 import type { PostContext } from "../_components/post/context";
 import { EventForm, type EditableEvent } from "../_components/post/event-form";
 import { NoticeForm } from "../_components/post/notice-form";
-import { Chips, Field } from "../_components/post/pickers";
+import { Chips } from "../_components/post/chips";
+import { Field } from "../_components/post/field";
 import { QuickAlertCard } from "../_components/post/quick-alert-card";
 
 type Mode = "notice" | "event" | "change";
@@ -120,7 +121,8 @@ function Post() {
             }
             void runSync("refresh");
             if (editing) {
-              router.back();
+              // Always Academics: a link or a new tab may have nothing to go back to.
+              router.replace("/academics");
               return true;
             }
             setMessage({

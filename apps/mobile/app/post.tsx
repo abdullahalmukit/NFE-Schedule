@@ -120,7 +120,9 @@ export default function PostScreen() {
             }
             void runSync("refresh");
             if (editing) {
-              router.back();
+              // Opened from a link with nothing behind it: go to Academics.
+              if (router.canGoBack()) router.back();
+              else router.replace("/academics");
               return true;
             }
             setMessage({
