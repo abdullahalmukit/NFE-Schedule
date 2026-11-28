@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From design/tokens.json (color.light): accent = live, info = upcoming and the time chip. -->
+<resources>
+  <color name="class_alert_live">#1E7A43</color>
+  <color name="class_alert_soon">#2A66A8</color>
+  <color name="class_alert_chip">#2A66A8</color>
+  <color name="class_alert_on_chip">#FFFFFF</color>
+  <color name="class_alert_track">#33808080</color>
+</resources>
