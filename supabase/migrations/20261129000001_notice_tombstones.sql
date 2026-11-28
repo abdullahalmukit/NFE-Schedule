@@ -9,3 +9,8 @@
 
 alter policy "notices read" on public.notices
   using (public.is_active_member());
+
+-- Notices deleted before this fix: phones synced past them, so they get a new
+-- sync_version (touch trigger) and arrive once more, now as tombstones.
+-- Nothing else changes; deleted_at keeps its value.
+update public.notices set deleted_at = deleted_at where deleted_at is not null;
