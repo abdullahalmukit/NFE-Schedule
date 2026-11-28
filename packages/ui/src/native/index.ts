@@ -19,6 +19,7 @@ export * from "./info-banner";
 export * from "./logo";
 export * from "./menu-tile";
 export * from "./next-class-card";
+export * from "./progress-bar";
 export * from "./pill";
 export * from "./profile-card";
 export * from "./quick-grid";

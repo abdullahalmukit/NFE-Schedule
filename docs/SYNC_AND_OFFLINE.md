@@ -46,6 +46,8 @@ Conflicts: personal rows have one writer (the owner), so last write wins by `upd
 
 Local class reminders are scheduled with `expo-notifications` after every successful pull (cancel all, schedule the next 7 days from the computed routine). The Android widget reads the same local data and refreshes after each pull.
 
+On Android the reminder is the app's own class card (local native module `apps/mobile/modules/class-alerts`, list from core `classAlerts`): the chosen minutes before a class an "upcoming" card with a countdown chip, at the start the live card ("class in progress", progress bar, time-left chip) until the class ends. The app saves the next 7 days' classes on the phone; the native side shows what is due and sets one alarm for the next change (every minute while a class runs; boot, app update and clock changes set it again), so it works offline with the app closed. A swiped-away card stays away. Reminder choice "Off" turns both cards off. Builds without the module (iOS, older APKs) keep the plain notification.
+
 ## 6. Web / PWA (SYNC-5)
 
 - The student web pages use the same sync engine as the phone (`createSyncRunner` from `@nfe/core`), with the rows, sync state and outbox kept in the browser's IndexedDB (`apps/web/lib/offline/`). Pages read only local data and compute with the shared `@nfe/core` functions, so the web shows exactly what the phone shows, and the last data shows offline. Triggers: page load, the tab regaining focus, the network coming back, pull-to-refresh button.

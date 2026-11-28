@@ -3,12 +3,18 @@
  * pull, in the foreground or the background task, and when the user changes
  * the choice, cancel this app's reminders and schedule the next 7 days from
  * the computed routine. Everything is local, so reminders also fire offline.
+ *
+ * On Android builds with the class-alerts module the reminder is the app's own
+ * card ("upcoming" with a countdown, then live with a progress bar until the
+ * class ends); elsewhere it is a plain notification. "Off" turns both off.
  */
+import * as Linking from "expo-linking";
 import * as Notifications from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import {
   buildRoutineLocal,
+  classAlerts,
   DEFAULT_LOCALE,
   isLocale,
   localIsoDate,
@@ -24,6 +30,7 @@ import {
   type SettingKey,
   type SettingValue,
 } from "@nfe/core";
+import { classAlertsAvailable, clearClassAlerts, setClassAlerts } from "../../modules/class-alerts";
 import { readGuestLocale } from "../lib/locale";
 import { kvGet, loadTable } from "../sync/db";
 
@@ -72,7 +79,7 @@ async function schedule(): Promise<void> {
   const me = meRaw ? (JSON.parse(meRaw) as Row) : null;
 
   await cancelReminders();
-  if (minutes <= 0 || !me) return;
+  if (minutes <= 0 || !me) return clearClassAlerts();
 
   const locale: Locale = isLocale(me.locale)
     ? me.locale
@@ -95,9 +102,41 @@ async function schedule(): Promise<void> {
     },
   });
   // A student's class, or a teacher's own classes (FAC-3).
-  if (!local.data || !local.viewer) return;
+  if (!local.data || !local.viewer) return clearClassAlerts();
 
   const now = new Date();
+  if (Platform.OS === "android" && classAlertsAvailable) {
+    const alerts = classAlerts({
+      data: local.data,
+      student: local.viewer,
+      names: local.names,
+      now,
+      today: localIsoDate(now),
+      minutes,
+      locale,
+    });
+    setClassAlerts(
+      alerts.map((a) => ({
+        id: a.id,
+        course: a.course,
+        meta: a.meta,
+        startMs: a.startMs,
+        endMs: a.endMs,
+        remindMs: a.remindMs,
+        url: Linking.createURL("/routine", { queryParams: { date: a.date } }),
+      })),
+      {
+        live: t(locale, "rem.alert.live"),
+        soon: t(locale, "rem.alert.soon"),
+        left: t(locale, "rem.alert.left"),
+        in: t(locale, "rem.alert.in"),
+        liveChannel: t(locale, "rem.liveChannel"),
+        soonChannel: t(locale, "rem.channel"),
+      },
+    );
+    return;
+  }
+
   const reminders = upcomingReminders({
     data: local.data,
     student: local.viewer,
@@ -118,7 +157,12 @@ async function schedule(): Promise<void> {
   for (const r of reminders) {
     await Notifications.scheduleNotificationAsync({
       identifier: r.id,
-      content: { title: r.title, body: r.body, data: { reminder: true, date: r.date } },
+      content: {
+        title: r.title,
+        subtitle: r.subtitle,
+        body: r.body,
+        data: { reminder: true, date: r.date },
+      },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: r.at,

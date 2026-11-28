@@ -1,13 +1,21 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { featureOn, fill, localIsoDate, postTargets, t, type MessageKey } from "@nfe/core";
+import {
+  featureOn,
+  fill,
+  localIsoDate,
+  postTargets,
+  t,
+  type MessageKey,
+  type NoticeRow,
+} from "@nfe/core";
 import { Card, IconButton, InfoBanner, SegmentedControl, Text, useTheme } from "@nfe/ui/native";
 import { useAuth } from "../src/auth/auth-provider";
 import { ChangeForm } from "../src/post/change-form";
 import type { PostContext } from "../src/post/context";
-import { EventForm } from "../src/post/event-form";
+import { EventForm, type EditableEvent } from "../src/post/event-form";
 import { NoticeForm } from "../src/post/notice-form";
 import { QuickAlertCard } from "../src/post/quick-alert-card";
 import { Chips, Field } from "../src/post/pickers";
@@ -23,6 +31,9 @@ type Mode = "notice" | "event" | "change";
  * Class change, to a section they are CR or teacher of; teachers also get the
  * one-tap quick alert (FAC-3, flag `faculty_quick_alert`). Needs internet; the
  * server checks the right again (RLS) and notifies the section.
+ *
+ * `?edit=notice:<id>` / `?edit=event:<id>` edits an existing post from the
+ * Academics tab: same form, filled in, its section fixed; saving goes back.
  */
 export default function PostScreen() {
   const auth = useAuth();
@@ -52,12 +63,27 @@ export default function PostScreen() {
     [auth.stage, auth.session, auth.profile, local.data, local.sectionCrs, anySemester],
   );
 
-  const [mode, setMode] = useState<Mode>("notice");
+  const params = useLocalSearchParams<{ edit?: string }>();
+  const [editKind, editId] = (params.edit ?? "").split(":");
+  const editNotice =
+    editKind === "notice"
+      ? (local.notices.find((x) => x.id === editId) as unknown as NoticeRow | undefined)
+      : undefined;
+  const editEvent =
+    editKind === "event"
+      ? (local.events.find((x) => x.id === editId) as EditableEvent | undefined)
+      : undefined;
+  const editing = Boolean(params.edit);
+  const editSection = editNotice?.section_id ?? editEvent?.section_id ?? null;
+
+  const [mode, setMode] = useState<Mode>(editKind === "event" ? "event" : "notice");
   const [chosen, setChosen] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const target = targets.find((x) => x.sectionId === chosen) ?? targets[0];
+  const target = editing
+    ? targets.find((x) => x.sectionId === editSection)
+    : (targets.find((x) => x.sectionId === chosen) ?? targets[0]);
   const userId = auth.session?.user.id;
 
   const ctx: PostContext | null =
@@ -92,11 +118,15 @@ export default function PostScreen() {
               });
               return false;
             }
+            void runSync("refresh");
+            if (editing) {
+              router.back();
+              return true;
+            }
             setMessage({
               ok: true,
               text: fill(tr("post.done"), { section: local.names.section(target.sectionId) }),
             });
-            void runSync("refresh");
             return true;
           },
         }
@@ -119,16 +149,26 @@ export default function PostScreen() {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <IconButton icon="back" label={tr("rt.back")} onPress={() => router.back()} />
           <Text variant="heading" header>
-            {tr("post.title")}
+            {tr(editing ? "post.editTitle" : "post.title")}
           </Text>
         </View>
 
-        {!ctx ? (
+        {!ctx || (editing && !editNotice && !editEvent) ? (
           local.loaded ? (
             <Card>
-              <Text color="textMuted">{tr("post.noTargets")}</Text>
+              <Text color="textMuted">{tr(editing ? "post.editGone" : "post.noTargets")}</Text>
             </Card>
           ) : null
+        ) : editing ? (
+          <>
+            <Text color="textMuted">
+              {tr("post.section")}{" "}
+              <Text variant="bodyStrong">{local.names.section(ctx.sectionId)}</Text>
+            </Text>
+            {message ? <InfoBanner icon="alert" tone="warning" title={message.text} /> : null}
+            {editNotice ? <NoticeForm ctx={ctx} initial={editNotice} /> : null}
+            {editEvent ? <EventForm ctx={ctx} initial={editEvent} /> : null}
+          </>
         ) : (
           <>
             {local.teaching && featureOn(local.flags, "faculty_quick_alert") ? (

@@ -17,6 +17,7 @@
     "@nfe/ui": "workspace:^",
     "@react-native-community/netinfo": "12.0.1",
     "@react-native-google-signin/google-signin": "^17.0.0",
+    "@sentry/react-native": "~8.28.1",
     "@supabase/supabase-js": "^2.119.0",
     "expo": "^58.0.25",
     "expo-application": "~58.1.2",

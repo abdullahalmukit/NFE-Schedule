@@ -51,8 +51,10 @@ begin
   perform pg_temp.logout();
 
   perform pg_temp.login(st);
-  select count(*) into n from notices where id in (cr_notice, dept);
+  select count(*) into n from notices where id in (cr_notice, dept) and deleted_at is null;
   perform pg_temp.ok('students see the department notice but not the deleted one', n = 1, format('visible=%s', n));
+  perform pg_temp.ok('students get the deleted notice as a tombstone, so phones remove it',
+    exists (select 1 from notices where id = cr_notice and deleted_at is not null));
   select count(*) into n from notices where title = 'Batch meeting';
   perform pg_temp.ok('students read the batch notice', n = 1, format('visible=%s', n));
   perform pg_temp.logout();

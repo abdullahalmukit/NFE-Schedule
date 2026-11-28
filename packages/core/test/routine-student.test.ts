@@ -227,12 +227,26 @@ describe("live state (RT-6)", () => {
   it("marks the running class and counts down to the next", () => {
     const entries = routineFor(data, a1, WED).entries;
     const at9 = liveStates(entries, "09:00");
-    expect(at9.get(entries[0]!.key)).toEqual({ kind: "now", minutesLeft: 50 });
+    expect(at9.get(entries[0]!.key)).toEqual({
+      kind: "now",
+      minutesLeft: 50,
+      minutesPassed: 40,
+      total: 90,
+    });
     expect(at9.get(entries[1]!.key)).toEqual({ kind: "next", minutesTo: 340 });
     expect(liveStates(entries, "07:20").get(entries[0]!.key)).toEqual({
       kind: "next",
       minutesTo: 60,
     });
     expect(liveStates(entries, "20:00").size).toBe(0);
+  });
+
+  it("marks finished classes ended while the day still has classes", () => {
+    const entries = routineFor(data, a1, WED).entries;
+    const between = liveStates(entries, "10:00");
+    expect(between.get(entries[0]!.key)).toEqual({ kind: "ended" });
+    expect(between.get(entries[1]!.key)?.kind).toBe("next");
+    const last = entries[entries.length - 1]!;
+    expect(liveStates(entries, last.end).size).toBe(0);
   });
 });

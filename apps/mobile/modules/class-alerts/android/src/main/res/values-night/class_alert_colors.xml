@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From design/tokens.json (color.dark). -->
+<resources>
+  <color name="class_alert_live">#34E39A</color>
+  <color name="class_alert_soon">#62B0FF</color>
+  <color name="class_alert_chip">#2A66A8</color>
+  <color name="class_alert_on_chip">#FFFFFF</color>
+  <color name="class_alert_track">#40FFFFFF</color>
+</resources>

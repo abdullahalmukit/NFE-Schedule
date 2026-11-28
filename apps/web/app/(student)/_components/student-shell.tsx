@@ -23,7 +23,7 @@ const PATHS: Partial<Record<NavTab, string>> = {
 /** Inner pages light up the tab they belong to. */
 const SUB_PAGES: Partial<Record<NavTab, string[]>> = {
   routine: ["/course/", "/teacher/", "/search", "/changes", "/choose-class"],
-  academics: [],
+  academics: ["/post", "/apply-cr"],
   rooms: ["/room/"],
   menu: [
     "/settings",

@@ -1,34 +1,50 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { academicEventForm, EVENT_KINDS, formatTime, t, type MessageKey } from "@nfe/core";
+import {
+  academicEventForm,
+  coursesOfSection,
+  EVENT_KINDS,
+  formatTime,
+  oneRow,
+  t,
+  type AcademicEventRow,
+  type MessageKey,
+} from "@nfe/core";
 import { Button, TextField } from "@nfe/ui/native";
 import { supabase } from "../lib/supabase";
-import { coursesOfSection, type PostContext } from "./context";
+import type { PostContext } from "./context";
 import { Chips, DatePicker, Field, RoomPicker } from "./pickers";
 
 type Kind = (typeof EVENT_KINDS)[number];
 
-/** N-6 Exam / deadline (AC-2): type, title, course, lab group, date, time or "in class time", room, syllabus. */
-export function EventForm({ ctx }: { ctx: PostContext }) {
+/** An exam / deadline as stored, with the optional texts the form edits. */
+export type EditableEvent = AcademicEventRow & { syllabus?: string | null; note?: string | null };
+
+/**
+ * N-6 Exam / deadline (AC-2): type, title, course, lab group, date, time or
+ * "in class time", room, syllabus. With `initial`, edits that post.
+ */
+export function EventForm({ ctx, initial }: { ctx: PostContext; initial?: EditableEvent }) {
   const tr = (key: MessageKey) => t(ctx.locale, key);
-  const [kind, setKind] = useState<Kind>("quiz");
-  const [title, setTitle] = useState("");
-  const [courseId, setCourseId] = useState("");
-  const [labGroupId, setLabGroupId] = useState("");
-  const [date, setDate] = useState(ctx.today);
-  const [inClass, setInClass] = useState(true);
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
-  const [roomId, setRoomId] = useState("");
-  const [syllabus, setSyllabus] = useState("");
-  const [note, setNote] = useState("");
+  const [kind, setKind] = useState<Kind>(initial?.kind ?? "quiz");
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [courseId, setCourseId] = useState(initial?.course_id ?? "");
+  const [labGroupId, setLabGroupId] = useState(initial?.lab_group_id ?? "");
+  const [date, setDate] = useState(initial?.date ?? ctx.today);
+  const [inClass, setInClass] = useState(initial?.in_class_time ?? true);
+  const [start, setStart] = useState(initial?.start_time?.slice(0, 5) ?? "");
+  const [end, setEnd] = useState(initial?.end_time?.slice(0, 5) ?? "");
+  const [roomId, setRoomId] = useState(initial?.room_id ?? "");
+  const [syllabus, setSyllabus] = useState(initial?.syllabus ?? "");
+  const [note, setNote] = useState(initial?.note ?? "");
 
   const groups = ctx.local.labGroupsOf(ctx.sectionId);
   const courses = coursesOfSection(ctx.local, ctx.sectionId, ctx.today);
   const slots = [...(ctx.local.data?.timeSlots ?? [])].sort((a, b) => a.position - b.position);
 
   async function submit() {
-    if (date < ctx.today) return ctx.fail("date");
+    // An edit may keep its date even when that day has passed.
+    if (date < ctx.today && date !== initial?.date) return ctx.fail("date");
     const parsed = academicEventForm.safeParse({
       section_id: ctx.sectionId,
       kind,
@@ -45,9 +61,13 @@ export function EventForm({ ctx }: { ctx: PostContext }) {
     });
     if (!parsed.success) return ctx.fail(parsed.error.issues[0]?.message ?? "generic");
     const ok = await ctx.send(() =>
-      supabase.from("academic_events").insert({ ...parsed.data, created_by: ctx.userId }),
+      initial
+        ? oneRow(
+            supabase.from("academic_events").update(parsed.data).eq("id", initial.id).select("id"),
+          )
+        : supabase.from("academic_events").insert({ ...parsed.data, created_by: ctx.userId }),
     );
-    if (ok) {
+    if (ok && !initial) {
       setTitle("");
       setSyllabus("");
       setNote("");
@@ -165,7 +185,9 @@ export function EventForm({ ctx }: { ctx: PostContext }) {
       </Field>
       <Button
         label={
-          ctx.online ? tr(ctx.saving ? "post.saving" : "post.submit") : tr("sync.needsInternet")
+          ctx.online
+            ? tr(ctx.saving ? "post.saving" : initial ? "post.save" : "post.submit")
+            : tr("sync.needsInternet")
         }
         disabled={!ctx.online || ctx.saving}
         onPress={() => void submit()}

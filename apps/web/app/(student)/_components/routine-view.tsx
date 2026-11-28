@@ -9,7 +9,7 @@
  */
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   addDays,
   changedSlotIds,
@@ -56,6 +56,7 @@ export function RoutineView() {
   const now = useNow();
   const today = localIsoDate(now);
   const [date, setDate] = useState(params.get("date") || today);
+  const touch = useRef<{ x: number; y: number } | null>(null);
   const [mode, setMode] = useState<Mode>(params.get("view") === "weekly" ? "weekly" : "daily");
 
   const week = setting("week");
@@ -176,21 +177,39 @@ export function RoutineView() {
       );
     }
     return day ? (
-      <DayView
-        day={day}
-        names={n}
-        locale={locale}
-        tr={tr}
-        changed={changed}
-        live={live}
-        isToday={date === today}
-        colorMap={colorMap}
-        sectionId={own.sectionId}
-        courseOfSlot={(id) => local.data?.slots.find((s) => s.id === id)?.course_id ?? null}
-        onOpen={(entry) => setOpen({ entry, date })}
-        onTeacher={(id) => router.push(`/teacher/${id}`)}
-        onRoom={(id) => router.push(`/room/${id}?date=${date}`)}
-      />
+      // RT-10: swipe left / right between days on a touch screen, as on the phone.
+      <div
+        className="touch-pan-y"
+        onTouchStart={(e) => {
+          const t = e.touches[0];
+          touch.current = t ? { x: t.clientX, y: t.clientY } : null;
+        }}
+        onTouchEnd={(e) => {
+          const start = touch.current;
+          const t = e.changedTouches[0];
+          touch.current = null;
+          if (!start || !t) return;
+          const dx = t.clientX - start.x;
+          if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(t.clientY - start.y)) return;
+          setDate(addDays(date, dx < 0 ? 1 : -1));
+        }}
+      >
+        <DayView
+          day={day}
+          names={n}
+          locale={locale}
+          tr={tr}
+          changed={changed}
+          live={live}
+          isToday={date === today}
+          colorMap={colorMap}
+          sectionId={own.sectionId}
+          courseOfSlot={(id) => local.data?.slots.find((s) => s.id === id)?.course_id ?? null}
+          onOpen={(entry) => setOpen({ entry, date })}
+          onTeacher={(id) => router.push(`/teacher/${id}`)}
+          onRoom={(id) => router.push(`/room/${id}?date=${date}`)}
+        />
+      </div>
     ) : null;
   };
 
@@ -239,30 +258,17 @@ export function RoutineView() {
         onChange={setMode}
       />
 
-      <div className="flex items-center gap-2">
-        <IconButton
-          icon="back"
-          label={tr("post.weekPrev")}
-          onClick={() => setDate(addDays(date, -7))}
-        />
-        <div className="min-w-0 flex-1">
-          <DateStrip
-            days={dates.map((d) => ({
-              key: d,
-              day: localDigits(Number(d.slice(8)), locale),
-              weekday: tr(`dayShort.${dayIndexOfDate(d)}` as MessageKey).toUpperCase(),
-              label: dateLine(d, locale, dayNames),
-            }))}
-            selected={date}
-            onSelect={setDate}
-          />
-        </div>
-        <IconButton
-          icon="chevronRight"
-          label={tr("post.weekNext")}
-          onClick={() => setDate(addDays(date, 7))}
-        />
-      </div>
+      {/* Same as the phone: the week's days only; swipe the day to move on. */}
+      <DateStrip
+        days={dates.map((d) => ({
+          key: d,
+          day: localDigits(Number(d.slice(8)), locale),
+          weekday: tr(`dayShort.${dayIndexOfDate(d)}` as MessageKey).toUpperCase(),
+          label: dateLine(d, locale, dayNames),
+        }))}
+        selected={date}
+        onSelect={setDate}
+      />
 
       {showing ? (
         <div className="flex flex-col gap-1">

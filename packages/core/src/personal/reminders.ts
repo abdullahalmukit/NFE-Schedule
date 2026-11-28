@@ -4,7 +4,7 @@
  * holidays and exam weeks are followed; cancelled classes are left out.
  */
 import { formatTime, localDigits } from "../format/time";
-import { fill, t, type Locale } from "../i18n";
+import { fill, t, type Locale, type MessageKey } from "../i18n";
 import { routineFor, type RoutineData, type RoutineEntry, type Student } from "../routine/compute";
 import { addDays } from "../routine/home";
 import type { Names } from "../routine/local";
@@ -71,6 +71,9 @@ export interface Reminder {
   id: string;
   at: Date;
   title: string;
+  /** Short line next to the app name (Android) / under the title (iOS): "09:50 – 11:20". */
+  subtitle: string;
+  /** One fact per line (time, room, teacher, course), so the expanded notification reads like a card. */
   body: string;
   /** The class date; tapping the reminder opens that day's routine. */
   date: string;
@@ -107,17 +110,106 @@ export function upcomingReminders(opts: {
         course: classLabel(c.entry, opts.names),
         min: localDigits(opts.minutes, opts.locale),
       }),
-      body: [
-        formatTime(c.entry.start, "file", opts.locale),
-        opts.names.room(c.entry.roomId),
-        opts.names.teacherInitial(c.entry.facultyId),
-      ]
-        .filter(Boolean)
-        .join(" · "),
+      subtitle: timeRange(c.entry, opts.locale),
+      body: reminderBody(c.entry, opts.names, opts.locale),
       date: c.date,
     });
   }
   return out;
+}
+
+/**
+ * One class for the phone's own class notification (Android): a card
+ * `remindAt` before the start ("upcoming", with a countdown), the same card
+ * live with a progress bar while the class runs, gone at the end.
+ */
+export interface ClassAlert {
+  /** Stable per class and date: `<entry key>@<date>`. */
+  id: string;
+  /** Course code and title. */
+  course: string;
+  /** "01:00 – 02:30 · Room 712B · TBH": what fits on one line under the title. */
+  meta: string;
+  startMs: number;
+  endMs: number;
+  /** When the "upcoming" card appears; null = only the live card. */
+  remindMs: number | null;
+  /** The class date; tapping opens that day's routine. */
+  date: string;
+}
+
+/**
+ * Classes in the next `days` days that have not ended at `now`, with the
+ * reminder time `minutes` before each start (0 = no upcoming card).
+ */
+export function classAlerts(opts: {
+  data: RoutineData;
+  student: Student;
+  names: Names;
+  now: Date;
+  today: string;
+  minutes: number;
+  locale: Locale;
+  days?: number;
+  utcOffsetMinutes?: number;
+}): ClassAlert[] {
+  const offset = opts.utcOffsetMinutes ?? DEPARTMENT_UTC_OFFSET;
+  const out: ClassAlert[] = [];
+  for (const c of classesBetween(opts.data, opts.student, opts.today, opts.days ?? 7)) {
+    const startMs = classInstant(c.date, c.entry.start, offset).getTime();
+    const endMs = classInstant(c.date, c.entry.end, offset).getTime();
+    if (endMs <= opts.now.getTime() || endMs <= startMs) continue;
+    const room = opts.names.room(c.entry.roomId);
+    out.push({
+      id: c.id,
+      course: classLabel(c.entry, opts.names),
+      meta: [
+        timeRange(c.entry, opts.locale),
+        room ? fill(t(opts.locale, "rem.alert.room"), { v: room }) : "",
+        opts.names.teacherInitial(c.entry.facultyId),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      startMs,
+      endMs,
+      remindMs: opts.minutes > 0 ? startMs - opts.minutes * 60_000 : null,
+      date: c.date,
+    });
+  }
+  return out;
+}
+
+function timeRange(entry: RoutineEntry, locale: Locale): string {
+  return `${formatTime(entry.start, "file", locale)} – ${formatTime(entry.end, "file", locale)}`;
+}
+
+/** Time, room, teacher and course on their own lines; empty facts are left out. */
+function reminderBody(entry: RoutineEntry, names: Names, locale: Locale): string {
+  const line = (key: MessageKey, v: string) => (v ? fill(t(locale, key), { v }) : "");
+  const initial = names.teacherInitial(entry.facultyId);
+  const fullName = names.teacher(entry.facultyId)?.full_name;
+  const teacher = [initial, typeof fullName === "string" ? fullName : ""]
+    .filter(Boolean)
+    .join(" · ");
+  const type = names.course(entry.courseId)?.type;
+  const typeKey = `course.type.${String(type)}`;
+  const course = [
+    names.courseCode(entry.courseId),
+    typeof type === "string" && type ? t(locale, typeKey as MessageKey) : "",
+    entry.labGroupId
+      ? fill(t(locale, "onb.labShort"), { g: names.labGroup(entry.labGroupId) })
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return [
+    line("rem.line.time", timeRange(entry, locale)),
+    line("rem.line.room", names.room(entry.roomId)),
+    line("rem.line.teacher", teacher),
+    line("rem.line.course", course),
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 function classLabel(entry: RoutineEntry, names: Names): string {

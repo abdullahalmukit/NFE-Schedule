@@ -1,3 +1,4 @@
+import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
 /** One id per deployment: the page and `/api/version` compare it (UPD-4). */
@@ -18,4 +19,18 @@ const config: NextConfig = {
   },
 };
 
-export default config;
+// Source maps go to Sentry only when Vercel has SENTRY_AUTH_TOKEN, SENTRY_ORG
+// and SENTRY_PROJECT; otherwise the build stays as it is (errors are still
+// reported, with minified stack traces).
+const uploadSourceMaps = Boolean(
+  process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT,
+);
+
+export default uploadSourceMaps
+  ? withSentryConfig(config, {
+      org: process.env.SENTRY_ORG,
+      project: process.env.SENTRY_PROJECT,
+      authToken: process.env.SENTRY_AUTH_TOKEN,
+      silent: true,
+    })
+  : config;
