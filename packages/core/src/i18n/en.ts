@@ -1242,6 +1242,10 @@ export const en = {
   "rt.movedAway": "{course} moved to {when}",
   "rt.now": "Now · {m} left",
   "rt.next": "Starts in {m}",
+  "rt.ongoing": "Ongoing",
+  "rt.ended": "Ended",
+  "rt.passed": "{m} passed",
+  "rt.left": "{m} left",
   "rt.teacherA11y": "Teacher {x}",
   "rt.roomA11y": "Room {x}",
   "rt.weekEmpty": "No classes this week",
@@ -1509,6 +1513,10 @@ export const en = {
   "rel.err.generic": "Could not save. Check the fields and try again.",
   // reminders-calendar: class reminders (NT-4), calendar export (ME-4)
   "rem.title": "{course} in {min} min",
+  "rem.line.time": "🕒 {v}",
+  "rem.line.room": "📍 Room {v}",
+  "rem.line.teacher": "👤 {v}",
+  "rem.line.course": "📘 {v}",
   "rem.channel": "Class reminders",
   "rem.off": "Off",
   "rem.minutes": "{n} min",
@@ -1537,6 +1545,7 @@ export const en = {
   "ics.roomChanged": "Room changed",
   "card.quick_access": "Quick access",
   "home.upcomingClass": "Upcoming class",
+  "home.ongoingClass": "Ongoing class",
   "home.batchSection": "Batch {b} · Section {s}",
   "home.lab": "Lab {g}",
   "notif.tabMine": "Notifications",
@@ -1646,7 +1655,8 @@ export const en = {
   "rep.err.off": "Reporting is switched off right now.",
   "rep.err.generic": "Could not send the report. Try again.",
   "arp.title": "Reports",
-  "arp.help": "Wrong information reported by students. Fix the class in the routine or with a class change, then mark the report fixed.",
+  "arp.help":
+    "Wrong information reported by students. Fix the class in the routine or with a class change, then mark the report fixed.",
   "arp.tab.open": "Open",
   "arp.tab.fixed": "Fixed",
   "arp.tab.dismissed": "Dismissed",
@@ -1666,14 +1676,16 @@ export const en = {
   "arp.done.dismissed": "Report dismissed.",
   "arp.done.open": "Report opened again.",
   "arp.err.generic": "Could not change the report. Try again.",
-  "arp.off": "Students cannot report right now (Settings → Help and reporting, or the feature switch).",
+  "arp.off":
+    "Students cannot report right now (Settings → Help and reporting, or the feature switch).",
   // pilot-readiness: last-resort error page (web global error)
   "crash.title": "Something went wrong",
   "crash.body": "The page stopped because of an error. It has been reported. Please reload.",
   "crash.reload": "Reload",
   // A-13 Users (ADM-USR-1, AUTH-8)
   "usr.title": "Users",
-  "usr.help": "Everyone who signed in. Approve new accounts here when automatic registration is off.",
+  "usr.help":
+    "Everyone who signed in. Approve new accounts here when automatic registration is off.",
   "usr.tab.pending": "Pending",
   "usr.tab.active": "Active",
   "usr.tab.alumni": "Alumni",

@@ -319,22 +319,35 @@ export function weekClassesOf(
 
 // ---------------------------------------------------------------- live state (RT-6)
 
-export type LiveState = { kind: "now"; minutesLeft: number } | { kind: "next"; minutesTo: number };
+export type LiveState =
+  | { kind: "now"; minutesLeft: number; minutesPassed: number; total: number }
+  | { kind: "next"; minutesTo: number }
+  | { kind: "ended" };
 
 /**
- * On today's list: the running class shows the minutes left; the first class
- * still to come shows a countdown. Cancelled classes get no state.
+ * On today's list: the running class shows how far it has gone; the first
+ * class still to come shows a countdown; classes already over are "ended"
+ * while the day still has classes to go, and once the last class is over no
+ * class carries a state. Cancelled classes get no state.
  */
 export function liveStates(entries: readonly RoutineEntry[], now: string): Map<string, LiveState> {
   const m = toMinutes(now);
   const out = new Map<string, LiveState>();
+  const held = entries.filter((e) => e.status !== "cancelled");
+  if (!held.some((e) => toMinutes(e.end) > m)) return out;
   let nextSet = false;
-  for (const e of entries) {
-    if (e.status === "cancelled") continue;
+  for (const e of held) {
     const start = toMinutes(e.start);
     const end = toMinutes(e.end);
-    if (start <= m && m < end) out.set(e.key, { kind: "now", minutesLeft: end - m });
-    else if (start > m && !nextSet) {
+    if (end <= m) out.set(e.key, { kind: "ended" });
+    else if (start <= m)
+      out.set(e.key, {
+        kind: "now",
+        minutesLeft: end - m,
+        minutesPassed: m - start,
+        total: end - start,
+      });
+    else if (!nextSet) {
       out.set(e.key, { kind: "next", minutesTo: start - m });
       nextSet = true;
     }

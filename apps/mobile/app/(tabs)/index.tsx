@@ -7,6 +7,7 @@ import {
   colorSequence,
   dayIndexOfDate,
   fill,
+  formatDuration,
   formatTime,
   homeCardOrder,
   homeView,
@@ -15,6 +16,7 @@ import {
   localIsoDate,
   localTime,
   t,
+  toMinutes,
   versionBanner,
   type AcademicEventRow,
   type MessageKey,
@@ -148,10 +150,24 @@ export default function HomeScreen() {
           : tr(`home.when.${n.when}` as MessageKey);
       const course = names.course(n.entry.courseId);
       const type = str(course?.type);
+      // A running class: "Ongoing" with time passed and left (moves on with `now`).
+      const start = toMinutes(n.entry.start);
+      const end = toMinutes(n.entry.end);
+      const at = toMinutes(localTime(now));
+      const running = n.when === "now" && start <= at && at < end;
       return (
         <NextClassCard
           key="next_class"
-          caption={`${tr("home.upcomingClass")} · ${when}`}
+          caption={running ? tr("home.ongoingClass") : `${tr("home.upcomingClass")} · ${when}`}
+          progress={
+            running
+              ? {
+                  value: (at - start) / (end - start),
+                  passed: fill(tr("rt.passed"), { m: formatDuration(at - start, locale) }),
+                  left: fill(tr("rt.left"), { m: formatDuration(end - at, locale) }),
+                }
+              : undefined
+          }
           title={courseTitle(n.entry.courseId)}
           subtitle={[
             str(course?.code),

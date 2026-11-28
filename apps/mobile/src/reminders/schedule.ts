@@ -118,7 +118,12 @@ async function schedule(): Promise<void> {
   for (const r of reminders) {
     await Notifications.scheduleNotificationAsync({
       identifier: r.id,
-      content: { title: r.title, body: r.body, data: { reminder: true, date: r.date } },
+      content: {
+        title: r.title,
+        subtitle: r.subtitle,
+        body: r.body,
+        data: { reminder: true, date: r.date },
+      },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: r.at,

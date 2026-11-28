@@ -57,7 +57,7 @@ export default function RoutineTab() {
   const sync = useSync();
   const setting = useSettings();
   const local = useRoutineData();
-  const now = useNow();
+  const now = useNow(15_000);
   const locale = auth.locale;
   const tr = (key: MessageKey) => t(locale, key);
   const params = useLocalSearchParams<{

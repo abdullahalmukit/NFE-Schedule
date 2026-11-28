@@ -134,7 +134,11 @@ describe("upcoming reminders (NT-4)", () => {
       date: WED,
     });
     expect(r[0]!.id.startsWith("reminder:")).toBe(true);
-    expect(r[0]!.body).toContain("08:20");
+    expect(r[0]!.subtitle).toBe("08:20 – 09:50");
+    const lines = r[0]!.body.split("\n");
+    expect(lines[0]).toBe("🕒 08:20 – 09:50");
+    expect(lines.some((l) => l.startsWith("📍 Room "))).toBe(true);
+    expect(lines.some((l) => l.startsWith("📘 0531-1104"))).toBe(true);
   });
   it("skips reminders already past and does nothing when off", () => {
     const now = new Date("2026-11-25T03:00:00Z");
@@ -165,7 +169,7 @@ describe("upcoming reminders (NT-4)", () => {
       now: new Date("2026-11-25T00:00:00Z"),
       minutes: 10,
     });
-    expect(r.map((x) => x.body.slice(0, 5))).toEqual(["02:40"]);
+    expect(r.map((x) => x.subtitle.slice(0, 5))).toEqual(["02:40"]);
   });
   it("writes Bangla texts", () => {
     const r = upcomingReminders({
