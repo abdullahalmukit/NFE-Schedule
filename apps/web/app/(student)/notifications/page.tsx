@@ -8,12 +8,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   departmentNotices,
+  fullNotificationBody,
   formatClock,
   formatDay,
   laterIso,
   noticeUnread,
   notificationTarget,
   renderNotification,
+  splitLinks,
   visibleNotices,
   type InboxTab,
   type NoticeRow,
@@ -52,7 +54,9 @@ function Row(p: {
   time: string;
   pinned?: string;
   first: boolean;
-  onClick?: () => void;
+  expanded: boolean;
+  onClick: () => void;
+  open?: { label: string; onClick: () => void };
 }) {
   const inner = (
     <>
@@ -66,13 +70,53 @@ function Row(p: {
         ) : null}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className={cx("line-clamp-2 font-body text-body", p.unread && "font-bold")}>
+        <span
+          className={cx(
+            "font-body text-body",
+            !p.expanded && "line-clamp-2",
+            p.unread && "font-bold",
+          )}
+        >
           {p.title}
         </span>
         {p.body ? (
-          <span className="line-clamp-3 font-body text-small whitespace-pre-line text-text-muted">
-            {p.body}
+          <span
+            className={cx(
+              "font-body text-small break-words whitespace-pre-line text-text-muted",
+              !p.expanded && "line-clamp-3",
+            )}
+          >
+            {p.expanded
+              ? splitLinks(p.body).map((part, i) =>
+                  part.url ? (
+                    <a
+                      key={i}
+                      href={part.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-accent underline"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {part.text}
+                    </a>
+                  ) : (
+                    part.text
+                  ),
+                )
+              : p.body}
           </span>
+        ) : null}
+        {p.expanded && p.open ? (
+          <button
+            type="button"
+            className="self-start font-body text-small font-semibold text-accent"
+            onClick={(e) => {
+              e.stopPropagation();
+              p.open!.onClick();
+            }}
+          >
+            {p.open.label}
+          </button>
         ) : null}
         <span className="flex items-center gap-2 font-body text-caption text-text-faint">
           {p.time}
@@ -82,12 +126,23 @@ function Row(p: {
     </>
   );
   const cls = cx("flex w-full gap-3 py-3 text-left", !p.first && "border-t border-border");
-  return p.onClick ? (
-    <button type="button" onClick={p.onClick} className={cx(cls, "hover:opacity-80")}>
+  // A div, not a button: the expanded text holds links and its own button.
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      aria-expanded={p.expanded}
+      onClick={p.onClick}
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          p.onClick();
+        }
+      }}
+      className={cx(cls, "cursor-pointer hover:opacity-90")}
+    >
       {inner}
-    </button>
-  ) : (
-    <div className={cls}>{inner}</div>
+    </div>
   );
 }
 
@@ -99,6 +154,8 @@ export default function NotificationsPage() {
   const local = useRoutineData();
   const templates = setting("notifications.templates");
   const [tab, setTab] = useState<InboxTab>("mine");
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const toggle = (id: string) => setExpanded((cur) => (cur === id ? null : id));
 
   // Department notices: read and cleared moments kept in this browser.
   const who = userId ?? "guest";
@@ -112,8 +169,13 @@ export default function NotificationsPage() {
   }, [readKey, clearKey]);
 
   const rows = useMemo(
-    () => n.list.map((item) => ({ item, text: renderNotification(item, locale, templates) })),
-    [n.list, locale, templates],
+    () =>
+      n.list.map((item) => {
+        const text = renderNotification(item, locale, templates);
+        const notices = local.notices as unknown as NoticeRow[];
+        return { item, text: { ...text, body: fullNotificationBody(item, text.body, notices) } };
+      }),
+    [n.list, locale, templates, local.notices],
   );
   const notices = useMemo(
     () =>
@@ -217,9 +279,14 @@ export default function NotificationsPage() {
                     title={text.title}
                     body={text.body || undefined}
                     time={when(item.created_at, locale)}
+                    expanded={expanded === item.id}
                     onClick={() => {
-                      void n.markRead([item.id]);
-                      router.push(ROUTES[notificationTarget(item)]);
+                      toggle(item.id);
+                      if (!n.isRead(item)) void n.markRead([item.id]);
+                    }}
+                    open={{
+                      label: tr("notif.open"),
+                      onClick: () => router.push(ROUTES[notificationTarget(item)]),
                     }}
                   />
                 ))}
@@ -241,6 +308,8 @@ export default function NotificationsPage() {
               body={x.body}
               time={when(x.published_at, locale)}
               pinned={x.pinned ? tr("notif.pinned") : undefined}
+              expanded={expanded === x.id}
+              onClick={() => toggle(x.id)}
             />
           ))}
         </Card>

@@ -1557,6 +1557,7 @@ export const bn: Record<MessageKey, string> = {
   "notif.clearConfirm": "এই ডিভাইস থেকে সব নোটিফিকেশন মুছবেন?",
   "notif.cleared": "মুছে ফেলা হয়েছে। নতুন নোটিফিকেশন এখানে আসবে।",
   "notif.deptEmpty": "এখন ডিপার্টমেন্টের কোনো নোটিশ নেই।",
+  "notif.open": "খুলুন",
   "notif.pinned": "পিন করা",
   "rt.sync": "রুটিন সিঙ্ক করুন",
   "rt.offDayTitle": "আজকে আপনার কোনো ক্লাস নেই।",

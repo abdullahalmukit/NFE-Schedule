@@ -1575,6 +1575,7 @@ export const en = {
   "notif.clearConfirm": "Clear all notifications from this device?",
   "notif.cleared": "Cleared. New notifications will appear here.",
   "notif.deptEmpty": "No department notices right now.",
+  "notif.open": "Open",
   "notif.pinned": "Pinned",
   "rt.sync": "Sync routine",
   "rt.offDayTitle": "You have no classes today.",

@@ -1,14 +1,16 @@
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Alert, Linking, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   departmentNotices,
+  fullNotificationBody,
   formatClock,
   formatDay,
   laterIso,
   noticeUnread,
   renderNotification,
+  splitLinks,
   t,
   visibleNotices,
   type InboxTab,
@@ -49,13 +51,16 @@ function Row(p: {
   time: string;
   pinned?: string;
   first: boolean;
-  onPress?: () => void;
+  expanded: boolean;
+  onPress: () => void;
+  open?: { label: string; onPress: () => void };
 }) {
   const theme = useTheme();
+  const lines = p.expanded ? undefined : 3;
   return (
     <Pressable
-      accessibilityRole={p.onPress ? "button" : undefined}
-      disabled={!p.onPress}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: p.expanded }}
       onPress={p.onPress}
       style={({ pressed }) => ({
         flexDirection: "row",
@@ -96,12 +101,39 @@ function Row(p: {
         ) : null}
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text variant={p.unread ? "bodyBold" : "body"} numberOfLines={2}>
+        <Text variant={p.unread ? "bodyBold" : "body"} numberOfLines={p.expanded ? undefined : 2}>
           {p.title}
         </Text>
         {p.body ? (
-          <Text variant="small" color="textMuted" numberOfLines={3}>
-            {p.body}
+          <Text variant="small" color="textMuted" numberOfLines={lines}>
+            {p.expanded
+              ? splitLinks(p.body).map((part, i) =>
+                  part.url ? (
+                    <Text
+                      key={i}
+                      variant="small"
+                      color="accent"
+                      accessibilityRole="link"
+                      style={{ textDecorationLine: "underline" }}
+                      onPress={() => void Linking.openURL(part.url!)}
+                    >
+                      {part.text}
+                    </Text>
+                  ) : (
+                    part.text
+                  ),
+                )
+              : p.body}
+          </Text>
+        ) : null}
+        {p.expanded && p.open ? (
+          <Text
+            variant="smallStrong"
+            color="accent"
+            accessibilityRole="button"
+            onPress={p.open.onPress}
+          >
+            {p.open.label}
           </Text>
         ) : null}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -130,6 +162,8 @@ export default function NotificationsScreen() {
   const tr = (key: MessageKey) => t(locale, key);
   const templates = setting("notifications.templates");
   const [tab, setTab] = useState<InboxTab>("mine");
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const toggle = (id: string) => setExpanded((cur) => (cur === id ? null : id));
 
   // Department notices: read and cleared moments kept on the phone.
   const who = session?.user.id ?? "guest";
@@ -143,8 +177,13 @@ export default function NotificationsScreen() {
   }, [readKey, clearKey]);
 
   const rows = useMemo(
-    () => n.list.map((item) => ({ item, text: renderNotification(item, locale, templates) })),
-    [n.list, locale, templates],
+    () =>
+      n.list.map((item) => {
+        const text = renderNotification(item, locale, templates);
+        const notices = local.notices as unknown as NoticeRow[];
+        return { item, text: { ...text, body: fullNotificationBody(item, text.body, notices) } };
+      }),
+    [n.list, locale, templates, local.notices],
   );
   const notices = useMemo(
     () =>
@@ -291,7 +330,12 @@ export default function NotificationsScreen() {
                   title={text.title}
                   body={text.body || undefined}
                   time={when(item.created_at, locale)}
-                  onPress={() => n.open(item)}
+                  expanded={expanded === item.id}
+                  onPress={() => {
+                    toggle(item.id);
+                    if (!n.isRead(item)) void n.markRead([item.id]);
+                  }}
+                  open={{ label: tr("notif.open"), onPress: () => n.open(item) }}
                 />
               ))}
             </Card>
@@ -311,6 +355,8 @@ export default function NotificationsScreen() {
               body={x.body}
               time={when(x.published_at, locale)}
               pinned={x.pinned ? tr("notif.pinned") : undefined}
+              expanded={expanded === x.id}
+              onPress={() => toggle(x.id)}
             />
           ))}
         </Card>

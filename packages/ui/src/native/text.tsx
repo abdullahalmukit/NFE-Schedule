@@ -58,6 +58,9 @@ export interface TextProps {
   strikeThrough?: boolean;
   /** Announce as a heading to screen readers. */
   header?: boolean;
+  /** Makes the text tappable (a link or an inline action). */
+  onPress?: () => void;
+  accessibilityRole?: "link" | "button";
 }
 
 /** Text with the type scale of DESIGN_SYSTEM §3; switches to Hind Siliguri in Bangla. */
@@ -70,6 +73,8 @@ export function Text({
   style,
   strikeThrough,
   header,
+  onPress,
+  accessibilityRole,
 }: TextProps) {
   const { theme, locale } = useUi();
   const v = VARIANTS[variant];
@@ -79,7 +84,8 @@ export function Text({
   return (
     <RNText
       numberOfLines={numberOfLines}
-      accessibilityRole={header ? "header" : undefined}
+      accessibilityRole={header ? "header" : accessibilityRole}
+      onPress={onPress}
       maxFontSizeMultiplier={1.3}
       style={[
         {
