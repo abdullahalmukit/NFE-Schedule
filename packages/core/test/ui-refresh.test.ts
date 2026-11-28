@@ -3,6 +3,7 @@ import {
   afterCleared,
   classParts,
   crDirectory,
+  crDirectoryByBatch,
   departmentNotices,
   DEVELOPER,
   filterCrDirectory,
@@ -104,6 +105,23 @@ describe("CR directory", () => {
     expect(filterCrDirectory(groups, "62").map((g) => g.label)).toEqual(["62-A"]);
     expect(filterCrDirectory(groups, "raf")[0]!.crs.map((c) => c.full_name)).toEqual(["Rafi"]);
     expect(filterCrDirectory(groups, "")).toHaveLength(2);
+  });
+
+  it("groups the list by batch, then section", () => {
+    const groups = crDirectory(
+      [cr("c", "u4", "Mim"), cr("b", "u2", "Zed"), cr("a", "u1", "Rafi")],
+      "s1",
+      label,
+    );
+    const batchOf: Record<string, string> = { a: "b61", b: "b61", c: "b62" };
+    const byBatch = crDirectoryByBatch(
+      groups,
+      (id) => batchOf[id] ?? null,
+      (id) => id.slice(1),
+    );
+    expect(byBatch.map((b) => b.label)).toEqual(["61", "62"]);
+    expect(byBatch[0]!.sections.map((s) => s.label)).toEqual(["61-A", "61-B"]);
+    expect(byBatch[1]!.sections[0]!.crs[0]!.full_name).toBe("Mim");
   });
 });
 

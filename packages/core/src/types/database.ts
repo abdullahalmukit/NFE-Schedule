@@ -940,6 +940,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          email: string | null
           message: string | null
           phone: string | null
           review_note: string | null
@@ -953,6 +954,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          email?: string | null
           message?: string | null
           phone?: string | null
           review_note?: string | null
@@ -966,6 +968,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          email?: string | null
           message?: string | null
           phone?: string | null
           review_note?: string | null
@@ -2251,6 +2254,7 @@ export type Database = {
     Views: {
       faculty_directory: {
         Row: {
+          account_photo: string | null
           consultation_hours: string | null
           deleted_at: string | null
           department: string | null
@@ -2287,7 +2291,9 @@ export type Database = {
       }
       section_crs: {
         Row: {
+          avatar_url: string | null
           deleted_at: string | null
+          email: string | null
           full_name: string | null
           phone: string | null
           section_id: string | null
@@ -2320,7 +2326,7 @@ export type Database = {
       admin_area_names: { Args: never; Returns: string[] }
       admin_dashboard: { Args: never; Returns: Json }
       apply_for_cr: {
-        Args: { p_message?: string; p_phone?: string; p_section: string }
+        Args: { p_email?: string; p_message?: string; p_phone?: string; p_section: string }
         Returns: string
       }
       apply_master_import: {

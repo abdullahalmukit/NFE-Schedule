@@ -39,22 +39,30 @@ describe("switches (CR-6)", () => {
 });
 
 describe("apply form (N-7)", () => {
-  it("trims, cleans the phone and checks the message rule", () => {
+  const contact = { phone: " 01711-000 000 ", email: " CR@Example.com " };
+  it("trims, cleans the phone, lower-cases the email and checks the message rule", () => {
+    expect(crApplyForm(false).parse({ section_id: U, message: " ", ...contact })).toEqual({
+      section_id: U,
+      message: null,
+      phone: "01711000000",
+      email: "cr@example.com",
+    });
     expect(
-      crApplyForm(false).parse({ section_id: U, message: " ", phone: " 01711-000 000 " }),
-    ).toEqual({ section_id: U, message: null, phone: "01711000000" });
-    expect(crApplyForm(false).parse({ section_id: U, message: "Hi", phone: "" }).phone).toBeNull();
-    expect(
-      crApplyForm(true).safeParse({ section_id: U, message: "", phone: "" }).error?.issues[0]
+      crApplyForm(true).safeParse({ section_id: U, message: "", ...contact }).error?.issues[0]
         ?.message,
     ).toBe("message");
     expect(
-      crApplyForm(false).safeParse({ section_id: U, message: "", phone: "call me" }).error
-        ?.issues[0]?.message,
-    ).toBe("phone");
-    expect(
-      crApplyForm(false).safeParse({ section_id: U, message: "x".repeat(501), phone: "" }).success,
+      crApplyForm(false).safeParse({ section_id: U, message: "x".repeat(501), ...contact }).success,
     ).toBe(false);
+  });
+  it("needs a phone and an email (CR list profile)", () => {
+    const code = (v: Record<string, string>) =>
+      crApplyForm(false).safeParse({ section_id: U, message: "", ...contact, ...v }).error
+        ?.issues[0]?.message;
+    expect(code({ phone: "" })).toBe("phone");
+    expect(code({ phone: "call me" })).toBe("phone");
+    expect(code({ email: "" })).toBe("email");
+    expect(code({ email: "not-an-email" })).toBe("email");
   });
   it("maps server hints to message codes", () => {
     expect(crApplyError("ownSection")).toBe("ownSection");

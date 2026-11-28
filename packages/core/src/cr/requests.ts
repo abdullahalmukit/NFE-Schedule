@@ -35,11 +35,17 @@ export function crApplyRules(
 }
 
 const uuid = z.string().uuid();
+/** Required (CR-1): a CR's phone and email show in the CR list profile. */
 const phone = z
   .string()
   .trim()
-  .refine((v) => v === "" || /^\+?[0-9][0-9 -]{5,18}[0-9]$/.test(v), "phone")
-  .transform((v) => v.replace(/[ -]/g, "") || null);
+  .refine((v) => /^\+?[0-9][0-9 -]{5,18}[0-9]$/.test(v), "phone")
+  .transform((v) => v.replace(/[ -]/g, ""));
+const email = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .refine((v) => v.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v), "email");
 
 /** N-7 apply form; `requireMessage` from `cr.policy`. Error messages are codes. */
 export function crApplyForm(requireMessage: boolean) {
@@ -52,6 +58,7 @@ export function crApplyForm(requireMessage: boolean) {
       .refine((v) => !requireMessage || v.length > 0, "message")
       .transform((v) => v || null),
     phone,
+    email,
   });
 }
 
@@ -64,6 +71,8 @@ export const CR_APPLY_HINTS = [
   "long",
   "already",
   "pending",
+  "phone",
+  "email",
 ] as const;
 export function crApplyError(hint: string | null | undefined): string {
   return (CR_APPLY_HINTS as readonly string[]).includes(hint ?? "") ? hint! : "generic";
