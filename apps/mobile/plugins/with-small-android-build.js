@@ -6,12 +6,18 @@
 // - R8 shrinks the Java/Kotlin code. (Resource shrinking stays off: it can drop
 //   the images React Native loads by name from the JS bundle.)
 // - GIF support is not used by the app.
+// - Native libraries are stored compressed in the APK ("legacy packaging"):
+//   a much smaller download; Android unpacks them once at install, so the app
+//   runs the same (it only takes a little more space after install).
+// Unused native modules (reanimated, worklets, gesture handler) are kept out
+// by react-native.config.js.
 const { withGradleProperties } = require("expo/config-plugins");
 
 const PROPERTIES = {
   reactNativeArchitectures: "armeabi-v7a,arm64-v8a",
   "android.enableMinifyInReleaseBuilds": "true",
   "expo.gif.enabled": "false",
+  "expo.useLegacyPackaging": "true",
 };
 
 module.exports = function withSmallAndroidBuild(config) {
