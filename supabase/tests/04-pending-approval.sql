@@ -47,7 +47,8 @@ begin
   perform pg_temp.ok('review_signup makes it active', (select status from profiles where id = u) = 'active');
 
   perform pg_temp.login(u);
-  select count(*) into n from notices;
+  -- Only this check's notice: the live database has real notices too.
+  select count(*) into n from notices where title = 'Test notice' and author_id = admin;
   perform pg_temp.logout();
   perform pg_temp.ok('approved: can read notices', n = 1, format('visible=%s', n));
 end $$;

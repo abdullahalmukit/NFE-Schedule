@@ -138,7 +138,7 @@ export default async function CrRequestsPage({ searchParams }: { searchParams: P
     const { data: requests } = await supabase
       .from("cr_requests")
       .select(
-        "id, section_id, message, phone, status, review_note, reviewed_at, created_at, profiles!cr_requests_user_id_fkey(full_name, email, section_id)",
+        "id, section_id, message, phone, email, status, review_note, reviewed_at, created_at, profiles!cr_requests_user_id_fkey(full_name, email, section_id)",
       )
       .eq("status", tab)
       .order("created_at", { ascending: tab === "pending" })
@@ -178,9 +178,14 @@ export default async function CrRequestsPage({ searchParams }: { searchParams: P
               {r.message ? (
                 <p className="whitespace-pre-line font-body text-small text-text">{r.message}</p>
               ) : null}
-              {r.phone ? (
+              {r.phone || r.email ? (
                 <p className="font-body text-caption text-text-muted">
-                  {fill(tr("acr.phone"), { phone: r.phone })}
+                  {[
+                    r.phone ? fill(tr("acr.phone"), { phone: r.phone }) : null,
+                    r.email ? fill(tr("acr.contactEmail"), { email: r.email }) : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </p>
               ) : null}
               {tab === "pending" ? (

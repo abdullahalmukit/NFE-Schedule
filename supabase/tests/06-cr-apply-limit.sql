@@ -10,7 +10,7 @@ begin
 
   perform pg_temp.login(s);
   begin
-    req := public.apply_for_cr(pg_temp.id('sec_b'), 'I can help', '01700000000');
+    req := public.apply_for_cr(pg_temp.id('sec_b'), 'I can help', '01700000000', 'applicant@example.test');
   exception when others then err := sqlerrm;
   end;
   perform pg_temp.logout();

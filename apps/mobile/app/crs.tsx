@@ -4,6 +4,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   crDirectory,
+  crDirectoryByBatch,
   filterCrDirectory,
   fill,
   localDigits,
@@ -23,7 +24,7 @@ import {
   TextField,
   useTheme,
 } from "@nfe/ui/native";
-import { CrContactSheet } from "../src/academics/cr-contact-sheet";
+import { CrProfileSheet } from "../src/academics/cr-profile-sheet";
 import { useAuth } from "../src/auth/auth-provider";
 import { useRoutineData } from "../src/routine/use-routine-data";
 import { useSettings } from "../src/settings/use-settings";
@@ -31,30 +32,32 @@ import { useSettings } from "../src/settings/use-settings";
 const GRADIENTS: GradientName[] = ["ocean", "sunset", "forest", "berry", "amber"];
 
 /**
- * Menu → All CRs: every section's CRs, open to every user (no section limit),
- * with search. The viewer's own section comes first; its CRs open Contact
- * (call, SMS, WhatsApp) when the CR gave a phone (AC-3).
+ * Menu → All CRs (N-19): every section's CRs, open to every user, with search,
+ * by batch and then section (the viewer's own section is marked). Tapping a CR
+ * opens their profile: photo, section, Call / SMS / WhatsApp and Email.
  */
 export default function CrsScreen() {
-  const { locale } = useAuth();
+  const { locale, stage } = useAuth();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const local = useRoutineData();
   const setting = useSettings();
   const tr = (key: MessageKey) => t(locale, key);
   const [query, setQuery] = useState("");
-  const [contact, setContact] = useState<SectionCrRow[] | null>(null);
+  const [open, setOpen] = useState<{ cr: SectionCrRow; section: string } | null>(null);
   const anySemester = !setting("cr.policy").expire_with_semester;
   const semesterId = local.data?.semesterId ?? null;
   const ownSection = local.own?.sectionId ?? null;
 
-  const groups = useMemo(() => {
-    const all = crDirectory(local.sectionCrs, semesterId, local.names.section, anySemester);
-    return [...all].sort(
-      (a, b) => Number(b.sectionId === ownSection) - Number(a.sectionId === ownSection),
-    );
-  }, [local.sectionCrs, semesterId, local.names, anySemester, ownSection]);
-  const shown = filterCrDirectory(groups, query);
+  const groups = useMemo(
+    () => crDirectory(local.sectionCrs, semesterId, local.names.section, anySemester),
+    [local.sectionCrs, semesterId, local.names, anySemester],
+  );
+  const shown = crDirectoryByBatch(
+    filterCrDirectory(groups, query),
+    local.names.batchOfSection,
+    local.names.batch,
+  );
 
   return (
     <>
@@ -84,6 +87,11 @@ export default function CrsScreen() {
         </View>
 
         {groups.length ? (
+          <Text variant="small" color="textMuted">
+            {tr("crl.tap")}
+          </Text>
+        ) : null}
+        {groups.length ? (
           <TextField
             value={query}
             onChangeText={setQuery}
@@ -101,81 +109,78 @@ export default function CrsScreen() {
             <Text color="textMuted">{tr("crl.noMatch")}</Text>
           </Card>
         ) : (
-          shown.map((g, gi) => {
-            const mine = g.sectionId === ownSection;
-            const hasPhone = g.crs.some((c) => c.phone);
-            return (
-              <Card
-                key={g.sectionId}
-                style={mine ? { borderWidth: 2, borderColor: theme.color.accent } : undefined}
-              >
-                <View
-                  style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 }}
-                >
-                  <GradientView
-                    colors={gradientStops(GRADIENTS[gi % GRADIENTS.length]!)}
-                    style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 }}
+          shown.map((batch) => (
+            <View key={batch.batchId || "none"} style={{ gap: 10 }}>
+              <Text variant="caption" color="textMuted" header>
+                {fill(tr("crl.batch"), { b: batch.label }).toUpperCase()}
+              </Text>
+              {batch.sections.map((g, gi) => {
+                const mine = g.sectionId === ownSection;
+                return (
+                  <Card
+                    key={g.sectionId}
+                    style={mine ? { borderWidth: 2, borderColor: theme.color.accent } : undefined}
                   >
-                    <Text variant="smallStrong" rawColor={ON_GRADIENT}>
-                      {fill(tr("crl.section"), { s: g.label })}
-                    </Text>
-                  </GradientView>
-                  {mine ? (
-                    <Text variant="caption" color="accent">
-                      {tr("crl.yours")}
-                    </Text>
-                  ) : null}
-                </View>
-                {g.crs.map((c) => (
-                  <View
-                    key={c.user_id}
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: 12,
-                      paddingVertical: 6,
-                    }}
-                  >
-                    <Avatar size={34} label={c.full_name ?? ""} />
-                    <Text variant="bodyStrong" numberOfLines={1} style={{ flex: 1 }}>
-                      {c.full_name || "—"}
-                    </Text>
-                  </View>
-                ))}
-                {hasPhone ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => setContact(g.crs)}
-                    style={({ pressed }) => ({
-                      alignSelf: "flex-start",
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: 6,
-                      marginTop: 8,
-                      height: 36,
-                      paddingHorizontal: 14,
-                      borderRadius: 999,
-                      backgroundColor: theme.color.accent,
-                      opacity: pressed ? 0.85 : 1,
-                    })}
-                  >
-                    <Icon name="phone" size={15} color={theme.color.onAccent} />
-                    <Text variant="smallStrong" color="onAccent">
-                      {tr("ac.contact")}
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </Card>
-            );
-          })
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 8,
+                        marginBottom: 4,
+                      }}
+                    >
+                      <GradientView
+                        colors={gradientStops(GRADIENTS[gi % GRADIENTS.length]!)}
+                        style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 }}
+                      >
+                        <Text variant="smallStrong" rawColor={ON_GRADIENT}>
+                          {fill(tr("crl.section"), { s: g.label })}
+                        </Text>
+                      </GradientView>
+                      {mine ? (
+                        <Text variant="caption" color="accent">
+                          {tr("crl.yours")}
+                        </Text>
+                      ) : null}
+                    </View>
+                    {g.crs.map((c) => (
+                      <Pressable
+                        key={c.user_id}
+                        accessibilityRole="button"
+                        onPress={() => setOpen({ cr: c, section: g.label })}
+                        style={({ pressed }) => ({
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: 12,
+                          paddingVertical: 8,
+                          opacity: pressed ? 0.7 : 1,
+                        })}
+                      >
+                        <Avatar
+                          size={38}
+                          imageUrl={c.avatar_url ?? undefined}
+                          label={c.full_name ?? ""}
+                        />
+                        <Text variant="bodyStrong" numberOfLines={1} style={{ flex: 1 }}>
+                          {c.full_name || "—"}
+                        </Text>
+                        <Icon name="chevronRight" size={18} color={theme.color.textMuted} />
+                      </Pressable>
+                    ))}
+                  </Card>
+                );
+              })}
+            </View>
+          ))
         )}
       </ScrollView>
 
-      <CrContactSheet
-        crs={contact ?? []}
-        visible={Boolean(contact)}
+      <CrProfileSheet
+        cr={open?.cr ?? null}
+        sectionLabel={open?.section ?? ""}
+        signedIn={stage === "ready"}
         locale={locale}
-        onClose={() => setContact(null)}
+        onClose={() => setOpen(null)}
       />
     </>
   );

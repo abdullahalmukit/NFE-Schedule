@@ -1,8 +1,9 @@
 "use client";
 /**
  * N-7 Apply as CR (CR-1, CR-6), as on the phone: batch → section (own section
- * first; any section when allowed), that section's CRs and the limit, message
- * and phone, then "My requests" with status and Withdraw. Online only; the
+ * first; any section when allowed), that section's CRs and the limit, message,
+ * phone and email (both required: they show in the CR list profile), then
+ * "My requests" with status and Withdraw. Online only; the
  * server (`apply_for_cr`) applies the same rules.
  */
 import { useRouter } from "next/navigation";
@@ -60,6 +61,9 @@ export default function ApplyCrPage() {
   const [sectionId, setSectionId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [phone, setPhone] = useState("");
+  // null = the account email (the profile arrives after the first render).
+  const [typedEmail, setTypedEmail] = useState<string | null>(null);
+  const email = typedEmail ?? profile?.email ?? "";
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [mine, setMine] = useState<MyRequest[] | null>(null);
@@ -119,11 +123,11 @@ export default function ApplyCrPage() {
       section_id: target,
       message,
       phone,
+      email,
     });
     if (!parsed.success) {
-      // Form codes: "phone" is checked here only; the rest match the server hints.
-      const code = parsed.error.issues[0]?.message;
-      const key = code === "phone" ? "phone" : crApplyError(code);
+      // Form codes match the server hints.
+      const key = crApplyError(parsed.error.issues[0]?.message);
       return setNotice({ ok: false, text: tr(`cra.err.${key}` as MessageKey) });
     }
     setSaving(true);
@@ -131,7 +135,8 @@ export default function ApplyCrPage() {
     const { error } = await createClient().rpc("apply_for_cr", {
       p_section: parsed.data.section_id,
       p_message: parsed.data.message ?? undefined,
-      p_phone: parsed.data.phone ?? undefined,
+      p_phone: parsed.data.phone,
+      p_email: parsed.data.email,
     });
     setSaving(false);
     if (error) {
@@ -235,6 +240,9 @@ export default function ApplyCrPage() {
         </Field>
         <Field label={tr("cra.phone")}>
           <TextField value={phone} onChange={setPhone} label={tr("cra.phone")} type="tel" />
+        </Field>
+        <Field label={tr("cra.email")}>
+          <TextField value={email} onChange={setTypedEmail} label={tr("cra.email")} type="email" />
           <p className="font-body text-caption text-text-muted">{tr("cra.phoneHelp")}</p>
         </Field>
 

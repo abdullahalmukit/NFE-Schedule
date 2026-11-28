@@ -131,8 +131,11 @@ export interface SectionCrRow {
   semester_id: string;
   user_id: string;
   full_name: string | null;
-  /** The phone from the CR's application; only filled for the section's members (AC-3 Contact). */
+  /** Phone and email from the CR's application; filled for signed-in members (CR list profile). */
   phone?: string | null;
+  email?: string | null;
+  /** Photo of the CR's account (Google), for signed-in members. */
+  avatar_url?: string | null;
   deleted_at?: string | null;
 }
 

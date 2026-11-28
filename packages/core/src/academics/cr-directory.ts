@@ -49,3 +49,36 @@ export function filterCrDirectory<T extends SectionCrRow>(
     return crs.length ? [{ ...g, crs }] : [];
   });
 }
+
+export interface CrBatch<T extends SectionCrRow> {
+  /** Batch id; "" when the section's batch is unknown. */
+  batchId: string;
+  /** "61" */
+  label: string;
+  sections: CrGroup<T>[];
+}
+
+/**
+ * The CR list by batch, then section (N-19): batches by code (numeric), each
+ * with its sections A–Z. Search first with `filterCrDirectory`, then group.
+ */
+export function crDirectoryByBatch<T extends SectionCrRow>(
+  groups: readonly CrGroup<T>[],
+  batchOfSection: (sectionId: string) => string | null,
+  batchLabel: (batchId: string) => string,
+): CrBatch<T>[] {
+  const byBatch = new Map<string, CrGroup<T>[]>();
+  for (const g of groups) {
+    const id = batchOfSection(g.sectionId) ?? "";
+    byBatch.set(id, [...(byBatch.get(id) ?? []), g]);
+  }
+  return [...byBatch.entries()]
+    .map(([batchId, sections]) => ({
+      batchId,
+      label: (batchId && batchLabel(batchId)) || "—",
+      sections: [...sections].sort((a, b) =>
+        a.label.localeCompare(b.label, undefined, { numeric: true }),
+      ),
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+}

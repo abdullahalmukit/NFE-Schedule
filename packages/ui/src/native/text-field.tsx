@@ -55,6 +55,9 @@ export function TextField({
         placeholder={placeholder}
         placeholderTextColor={t.color.textFaint}
         keyboardType={keyboardType}
+        // An email address is typed as it is.
+        autoCapitalize={keyboardType === "email-address" ? "none" : undefined}
+        autoCorrect={keyboardType === "email-address" ? false : undefined}
         multiline={multiline}
         maxLength={maxLength}
         textAlignVertical={multiline ? "top" : "center"}

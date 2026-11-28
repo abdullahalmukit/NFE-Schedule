@@ -53,7 +53,8 @@ const TONE = {
 
 /**
  * N-7 Apply as CR (CR-1, CR-6): batch → section (own section first; any
- * section when allowed), that section's CRs and the limit, message and phone,
+ * section when allowed), that section's CRs and the limit, message, phone and
+ * email (both required: they show in the CR list profile),
  * then "My requests" with status and Withdraw. Online only; the server
  * (`apply_for_cr`) applies the same rules.
  */
@@ -76,6 +77,8 @@ export default function ApplyCrScreen() {
   const [sectionId, setSectionId] = useState<string | null>(profile?.section_id ?? null);
   const [message, setMessage] = useState("");
   const [phone, setPhone] = useState("");
+  // Prefilled with the account email; the student may give another one.
+  const [email, setEmail] = useState(profile?.email ?? "");
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [mine, setMine] = useState<MyRequest[] | null>(null);
@@ -130,11 +133,11 @@ export default function ApplyCrScreen() {
       section_id: target,
       message,
       phone,
+      email,
     });
     if (!parsed.success) {
-      // Form codes: "phone" is checked here only; the rest match the server hints.
-      const code = parsed.error.issues[0]?.message;
-      const key = code === "phone" ? "phone" : crApplyError(code);
+      // Form codes match the server hints.
+      const key = crApplyError(parsed.error.issues[0]?.message);
       return setNotice({ ok: false, text: tr(`cra.err.${key}` as MessageKey) });
     }
     setSaving(true);
@@ -142,7 +145,8 @@ export default function ApplyCrScreen() {
     const { error } = await supabase.rpc("apply_for_cr", {
       p_section: parsed.data.section_id,
       p_message: parsed.data.message ?? undefined,
-      p_phone: parsed.data.phone ?? undefined,
+      p_phone: parsed.data.phone,
+      p_email: parsed.data.email,
     });
     setSaving(false);
     if (error) {
@@ -261,6 +265,15 @@ export default function ApplyCrScreen() {
             label={tr("cra.phone")}
             keyboardType="phone-pad"
             maxLength={20}
+          />
+        </Field>
+        <Field label={tr("cra.email")}>
+          <TextField
+            value={email}
+            onChangeText={setEmail}
+            label={tr("cra.email")}
+            keyboardType="email-address"
+            maxLength={254}
           />
           <Text variant="caption" color="textMuted">
             {tr("cra.phoneHelp")}
