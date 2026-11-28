@@ -99,7 +99,9 @@ export async function updateUser(
     .from("profiles")
     .update({
       account_type: v.account_type,
-      batch_id: batchId,
+      // A student without a section keeps their batch (signed up before their
+      // section was known); teachers and staff have none.
+      ...(v.section_id || v.account_type !== "student" ? { batch_id: batchId } : {}),
       section_id: v.section_id,
       lab_group_id: v.lab_group_id,
       faculty_id: v.faculty_id,
