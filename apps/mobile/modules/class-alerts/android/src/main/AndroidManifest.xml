@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  <!-- Exact alarms where Android allows them (granted on Android 12; on newer
+       versions only when the user turns it on). Otherwise alarms may run late. -->
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
   <application>
     <!-- Alarm for the next change (upcoming card, class start, progress, class end). -->

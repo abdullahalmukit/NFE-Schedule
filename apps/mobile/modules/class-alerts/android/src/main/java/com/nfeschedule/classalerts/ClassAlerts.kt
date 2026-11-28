@@ -213,8 +213,10 @@ object ClassAlerts {
       .setContentIntent(openIntent(context, item, key))
       .setDeleteIntent(dismissIntent(context, key))
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      // Gone at the end even if the alarm comes late.
-      b.setTimeoutAfter(maxOf(1L, (if (live) item.endMs else item.startMs + TICK_MS) - now))
+      // Gone at the class end even if an alarm comes late. The upcoming card
+      // stays until then too: Android may delay the start alarm by minutes, and
+      // the next refresh swaps it for the live card.
+      b.setTimeoutAfter(maxOf(1L, item.endMs - now))
     }
     return b.build()
   }

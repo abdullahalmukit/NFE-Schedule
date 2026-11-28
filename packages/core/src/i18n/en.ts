@@ -1736,6 +1736,7 @@ export const en = {
   "usr.lab": "Lab group",
   "usr.faculty": "Faculty record",
   "usr.noneOption": "—",
+  "usr.archived": "{name} (archived)",
   "usr.linked": "Linked: {initial}",
   "usr.editHelp":
     "Students keep a section and lab group; teachers need their faculty record (their own classes then show); staff has neither. The change reaches the person's phone on the next sync.",

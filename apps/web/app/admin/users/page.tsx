@@ -43,22 +43,23 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const [{ data: users }, { data: sections }, { data: labs }, { data: faculty }] =
     await Promise.all([
       query,
-      supabase
-        .from("sections")
-        .select("id, name, batches(code)")
-        .eq("status", "active")
-        .is("deleted_at", null),
-      supabase
-        .from("lab_groups")
-        .select("id, name, section_id")
-        .eq("status", "active")
-        .is("deleted_at", null),
-      supabase
-        .from("faculty")
-        .select("id, initial, full_name")
-        .is("deleted_at", null)
-        .order("initial"),
+      // Archived rows too: an account may still point at one (kept below).
+      supabase.from("sections").select("id, name, status, deleted_at, batches(code)"),
+      supabase.from("lab_groups").select("id, name, section_id, status, deleted_at"),
+      supabase.from("faculty").select("id, initial, full_name, deleted_at").order("initial"),
     ]);
+
+  // Options: active records plus any archived one a listed account still uses,
+  // so saving the form never drops a value the admin did not change.
+  const used = new Set(
+    (users ?? []).flatMap((u) => [u.section_id, u.lab_group_id, u.faculty_id].filter(Boolean)),
+  );
+  const keep = (x: { id: string; status?: string; deleted_at: string | null }) =>
+    (!x.deleted_at && (x.status ?? "active") === "active") || used.has(x.id);
+  const archived = (x: { status?: string; deleted_at: string | null }, label: string) =>
+    !x.deleted_at && (x.status ?? "active") === "active"
+      ? label
+      : fill(tr("usr.archived"), { name: label });
 
   const sectionLabel = (x: { name: string; batches: { code: string } | null }) =>
     `${x.batches?.code ?? ""}-${x.name}`;
@@ -66,21 +67,26 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const sectionOptions = [
     none,
     ...(sections ?? [])
-      .map((x) => ({ value: x.id, label: sectionLabel(x) }))
+      .filter(keep)
+      .map((x) => ({ value: x.id, label: archived(x, sectionLabel(x)) }))
       .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true })),
   ];
   const sectionName = new Map(sectionOptions.map((o) => [o.value, o.label]));
   const labOptions = [
     none,
     ...(labs ?? [])
-      .map((x) => ({ value: x.id, label: `${sectionName.get(x.section_id) ?? ""} · ${x.name}` }))
+      .filter(keep)
+      .map((x) => ({
+        value: x.id,
+        label: archived(x, `${sectionName.get(x.section_id) ?? ""} · ${x.name}`),
+      }))
       .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true })),
   ];
   const facultyOptions = [
     none,
-    ...(faculty ?? []).map((x) => ({
+    ...(faculty ?? []).filter(keep).map((x) => ({
       value: x.id,
-      label: x.full_name ? `${x.initial} — ${x.full_name}` : x.initial,
+      label: archived(x, x.full_name ? `${x.initial} — ${x.full_name}` : x.initial),
     })),
   ];
   const typeOptions = (["student", "faculty", "staff"] as const).map((t) => ({
