@@ -14,7 +14,12 @@ import {
 import { TextField } from "@nfe/ui/web";
 import { createClient } from "@/lib/supabase/client";
 import type { PostContext } from "./context";
-import { Chips, DatePicker, Field, RoomPicker, SubmitButton, TimeFields } from "./pickers";
+import { Chips } from "./chips";
+import { DatePicker } from "./date-picker";
+import { Field } from "./field";
+import { RoomPicker } from "./room-picker";
+import { SubmitButton } from "./submit-button";
+import { TimeFields } from "./time-fields";
 
 const ACTION_LABEL: Record<ExceptionType, MessageKey> = {
   cancelled: "post.cancel",

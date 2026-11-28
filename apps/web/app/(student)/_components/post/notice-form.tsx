@@ -11,7 +11,10 @@ import {
 import { TextField } from "@nfe/ui/web";
 import { createClient } from "@/lib/supabase/client";
 import type { PostContext } from "./context";
-import { Chips, Field, SubmitButton, TextArea } from "./pickers";
+import { Chips } from "./chips";
+import { Field } from "./field";
+import { SubmitButton } from "./submit-button";
+import { TextArea } from "./text-area";
 
 type Target = "section" | "lab_group" | "course";
 

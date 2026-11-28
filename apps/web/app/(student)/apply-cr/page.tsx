@@ -27,7 +27,9 @@ import { Button, Card, IconButton, InfoBanner, Pill, TextField } from "@nfe/ui/w
 import { useStudent } from "@/lib/offline/student-context";
 import { useMe, useRoutineData, useSettings, useTables } from "@/lib/offline/use-local";
 import { createClient } from "@/lib/supabase/client";
-import { Chips, Field, TextArea } from "../_components/post/pickers";
+import { Chips } from "../_components/post/chips";
+import { Field } from "../_components/post/field";
+import { TextArea } from "../_components/post/text-area";
 
 interface MyRequest {
   id: string;
