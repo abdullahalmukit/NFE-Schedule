@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
+  classAlerts,
   classInstant,
   classesBetween,
   daysBetween,
@@ -179,6 +180,30 @@ describe("upcoming reminders (NT-4)", () => {
       minutes: 15,
     });
     expect(r[0]!.title).toContain("১৫");
+  });
+});
+
+describe("class notification (live progress)", () => {
+  const base = { data, student: a1, names, today: WED, locale: "en" as const };
+  it("lists classes not yet ended, with the upcoming time and one meta line", () => {
+    // 08:40 Dhaka: the 08:20 lab is running, the later class is ahead.
+    const now = new Date("2026-11-25T02:40:00Z");
+    const r = classAlerts({ ...base, now, minutes: 30, days: 1 });
+    expect(r).toHaveLength(2);
+    expect(r[0]).toMatchObject({
+      course: "0531-1104 Food Chemistry, Lab",
+      startMs: Date.parse("2026-11-25T02:20:00Z"),
+      endMs: Date.parse("2026-11-25T03:50:00Z"),
+      remindMs: Date.parse("2026-11-25T01:50:00Z"),
+      date: WED,
+    });
+    expect(r[0]!.meta.startsWith("08:20 – 09:50 · Room ")).toBe(true);
+    expect(r[0]!.id).not.toContain("reminder:");
+  });
+  it("keeps the live card when the upcoming card is off", () => {
+    const r = classAlerts({ ...base, now: new Date("2026-11-25T00:00:00Z"), minutes: 0, days: 1 });
+    expect(r.length).toBeGreaterThan(0);
+    expect(r.every((x) => x.remindMs === null)).toBe(true);
   });
 });
 

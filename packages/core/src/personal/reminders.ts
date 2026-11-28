@@ -118,6 +118,67 @@ export function upcomingReminders(opts: {
   return out;
 }
 
+/**
+ * One class for the phone's own class notification (Android): a card
+ * `remindAt` before the start ("upcoming", with a countdown), the same card
+ * live with a progress bar while the class runs, gone at the end.
+ */
+export interface ClassAlert {
+  /** Stable per class and date: `<entry key>@<date>`. */
+  id: string;
+  /** Course code and title. */
+  course: string;
+  /** "01:00 – 02:30 · Room 712B · TBH": what fits on one line under the title. */
+  meta: string;
+  startMs: number;
+  endMs: number;
+  /** When the "upcoming" card appears; null = only the live card. */
+  remindMs: number | null;
+  /** The class date; tapping opens that day's routine. */
+  date: string;
+}
+
+/**
+ * Classes in the next `days` days that have not ended at `now`, with the
+ * reminder time `minutes` before each start (0 = no upcoming card).
+ */
+export function classAlerts(opts: {
+  data: RoutineData;
+  student: Student;
+  names: Names;
+  now: Date;
+  today: string;
+  minutes: number;
+  locale: Locale;
+  days?: number;
+  utcOffsetMinutes?: number;
+}): ClassAlert[] {
+  const offset = opts.utcOffsetMinutes ?? DEPARTMENT_UTC_OFFSET;
+  const out: ClassAlert[] = [];
+  for (const c of classesBetween(opts.data, opts.student, opts.today, opts.days ?? 7)) {
+    const startMs = classInstant(c.date, c.entry.start, offset).getTime();
+    const endMs = classInstant(c.date, c.entry.end, offset).getTime();
+    if (endMs <= opts.now.getTime() || endMs <= startMs) continue;
+    const room = opts.names.room(c.entry.roomId);
+    out.push({
+      id: c.id,
+      course: classLabel(c.entry, opts.names),
+      meta: [
+        timeRange(c.entry, opts.locale),
+        room ? fill(t(opts.locale, "rem.alert.room"), { v: room }) : "",
+        opts.names.teacherInitial(c.entry.facultyId),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      startMs,
+      endMs,
+      remindMs: opts.minutes > 0 ? startMs - opts.minutes * 60_000 : null,
+      date: c.date,
+    });
+  }
+  return out;
+}
+
 function timeRange(entry: RoutineEntry, locale: Locale): string {
   return `${formatTime(entry.start, "file", locale)} – ${formatTime(entry.end, "file", locale)}`;
 }
