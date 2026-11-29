@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Class notification card (live progress / upcoming), shown inside the
-  system's decorated notification (app icon, name and time come from Android).
+  system's decorated notification: Android's header shows the NFE mark, the
+  app name and the time; the card shows the state and countdown, the course,
+  its details (code, teacher, room) and the progress bar.
   Only views RemoteViews allows: LinearLayout, TextView, ImageView,
   ProgressBar, Chronometer. Label and dot exist twice (live / upcoming) so the
   colours come from resources and follow the system's dark mode.
@@ -83,12 +85,21 @@
       android:maxLines="1"
       android:textSize="16sp" />
 
+  <TextView
+      android:id="@+id/class_alert_meta"
+      style="@android:style/TextAppearance.Material.Notification"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="2dp"
+      android:ellipsize="end"
+      android:maxLines="1" />
+
   <ProgressBar
       android:id="@+id/class_alert_progress"
       style="@android:style/Widget.ProgressBar.Horizontal"
       android:layout_width="match_parent"
       android:layout_height="6dp"
-      android:layout_marginTop="10dp"
+      android:layout_marginTop="8dp"
       android:max="1000"
       android:progressDrawable="@drawable/class_alert_progress" />
 </LinearLayout>

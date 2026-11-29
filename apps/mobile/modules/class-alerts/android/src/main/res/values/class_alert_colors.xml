@@ -6,4 +6,6 @@
   <color name="class_alert_chip">#2A66A8</color>
   <color name="class_alert_on_chip">#FFFFFF</color>
   <color name="class_alert_track">#33808080</color>
+  <!-- Header icon circle: brand.leaf -->
+  <color name="class_alert_brand">#2FA35A</color>
 </resources>

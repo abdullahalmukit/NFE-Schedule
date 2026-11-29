@@ -185,7 +185,6 @@ object ClassAlerts {
     val live = state == State.LIVE
     val small = views(context, R.layout.class_alert_small, item, live, labels, now)
     val big = views(context, R.layout.class_alert_big, item, live, labels, now)
-    big.setTextViewText(R.id.class_alert_meta, item.meta)
 
     val b =
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -196,14 +195,16 @@ object ClassAlerts {
           if (live) Notification.PRIORITY_LOW else Notification.PRIORITY_HIGH,
         )
       }
+    // Android draws the header: the NFE mark and the app name. The state label
+    // ("Class in progress" / "Upcoming") is shown once, inside the card.
     b.setSmallIcon(R.drawable.class_alert_icon)
+      .setColor(context.getColor(R.color.class_alert_brand))
       .setStyle(Notification.DecoratedCustomViewStyle())
       .setCustomContentView(small)
       .setCustomBigContentView(big)
       // Plain texts for the lock screen, watches and screen readers.
       .setContentTitle(item.course)
       .setContentText(item.meta)
-      .setSubText(if (live) labels.live else labels.soon)
       .setWhen(if (live) item.startMs else item.remindMs ?: now)
       .setShowWhen(true)
       .setOnlyAlertOnce(true)
@@ -218,7 +219,9 @@ object ClassAlerts {
       // the next refresh swaps it for the live card.
       b.setTimeoutAfter(maxOf(1L, item.endMs - now))
     }
-    return b.build()
+    // "Clear all" leaves the card; a swipe on the card itself still removes
+    // it (Android 14+), and the delete intent remembers that.
+    return b.build().apply { flags = flags or Notification.FLAG_NO_CLEAR }
   }
 
   private fun views(
@@ -238,6 +241,8 @@ object ClassAlerts {
     v.setTextViewText(R.id.class_alert_label_live, labels.live)
     v.setTextViewText(R.id.class_alert_label_soon, labels.soon)
     v.setTextViewText(R.id.class_alert_title, item.course)
+    v.setTextViewText(R.id.class_alert_meta, item.meta)
+    show(R.id.class_alert_meta, item.meta.isNotBlank())
 
     // Countdown to the end (live) or the start (upcoming), kept by the system.
     val target = if (live) item.endMs else item.startMs
