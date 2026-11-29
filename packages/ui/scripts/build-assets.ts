@@ -7,11 +7,13 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { LOGO_SVG } from "../src/logo";
+import { LOGO_MARK_SVG, LOGO_MONO_SVG, LOGO_SVG, logoSvg } from "../src/logo";
 import { tokens } from "../src/tokens";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const ink = tokens.brand.ink;
+/** Square corners for opaque icons (the launcher or OS rounds them). */
+const FULL = logoSvg(0);
 
 function write(path: string, data: string | Buffer) {
   const full = root + path;
@@ -25,9 +27,15 @@ function write(path: string, data: string | Buffer) {
  * fills the rest (and the logo's rounded corners) for icons that may not be
  * transparent. Ink on Ink keeps the design identical.
  */
-async function png(path: string, size: number, fill: number, background?: string) {
+async function png(
+  path: string,
+  size: number,
+  fill: number,
+  background?: string,
+  svg: string = LOGO_SVG,
+) {
   const inner = Math.round(size * fill);
-  const logo = await sharp(Buffer.from(LOGO_SVG), { density: 72 * (inner / 100) * 2 })
+  const logo = await sharp(Buffer.from(svg), { density: 72 * (inner / 100) * 2 })
     .resize(inner, inner)
     .png()
     .toBuffer();
@@ -51,16 +59,21 @@ write("packages/ui/assets/logo.svg", LOGO_SVG);
 write("apps/web/app/icon.svg", LOGO_SVG);
 
 // Mobile (apps/mobile/app.config.ts). Store icons must be opaque: Ink behind the corners.
-await png("apps/mobile/assets/icon.png", 1024, 1, ink);
-// Adaptive icon: foreground inside the 66 % safe zone; background colour Ink in app.config.ts.
-await png("apps/mobile/assets/adaptive-icon.png", 1024, 0.62);
-// Splash: the logo on Ink (background colour in app.config.ts).
-await png("apps/mobile/assets/splash-icon.png", 512, 1);
+await png("apps/mobile/assets/icon.png", 1024, 1, ink, FULL);
+// Adaptive icon: the mark alone inside the 66 % safe zone; background colour Ink in app.config.ts.
+await png("apps/mobile/assets/adaptive-icon.png", 1024, 0.4, undefined, LOGO_MARK_SVG);
+// Splash: the mark on Ink (background colour in app.config.ts); Android shows it in a circle.
+await png("apps/mobile/assets/splash-icon.png", 512, 0.56, undefined, LOGO_MARK_SVG);
+// Push notification icon (expo-notifications): white mark on transparent.
+await png("apps/mobile/assets/notification-icon.png", 96, 0.8, undefined, LOGO_MONO_SVG);
 
 // Web (Next.js file conventions + PWA icons).
 await png("apps/web/public/icons/favicon-32.png", 32, 1);
-await png("apps/web/app/apple-icon.png", 180, 1, ink);
-await png("apps/web/public/icons/icon-192.png", 192, 1);
-await png("apps/web/public/icons/icon-512.png", 512, 1);
-// Maskable: full bleed Ink, logo inside the 80 % safe circle.
-await png("apps/web/public/icons/maskable-512.png", 512, 0.7, ink);
+await png("apps/web/app/apple-icon.png", 180, 1, ink, FULL);
+// Home screen icons are full bleed Ink: no transparent corners for a launcher to fill white.
+await png("apps/web/public/icons/icon-192.png", 192, 1, ink, FULL);
+await png("apps/web/public/icons/icon-512.png", 512, 1, ink, FULL);
+// Web Push badge (status bar): white mark on transparent.
+await png("apps/web/public/icons/badge-96.png", 96, 0.8, undefined, LOGO_MONO_SVG);
+// Maskable: full bleed Ink, the mark inside the 80 % safe circle.
+await png("apps/web/public/icons/maskable-512.png", 512, 0.44, ink, LOGO_MARK_SVG);

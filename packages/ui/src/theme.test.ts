@@ -104,8 +104,8 @@ describe("generated files", () => {
       "utf8",
     );
     expect(file).toBe(LOGO_SVG);
-    // Ink rounded square + three squares + leaf.
-    expect(LOGO_SVG.match(/<rect/g)?.length).toBe(4);
+    // Ink rounded square + its soft light + three squares + leaf.
+    expect(LOGO_SVG.match(/<rect/g)?.length).toBe(5);
     expect(LOGO_SVG.match(/<path/g)?.length).toBe(1);
   });
 });

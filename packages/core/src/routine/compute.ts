@@ -92,6 +92,8 @@ export interface TeacherView {
   batchOfSection: Readonly<Record<string, string>>;
   /** Sections and courses the teacher has in the semester (exams and deadlines on Home). */
   taught: readonly { sectionId: string; courseId: string }[];
+  /** Lab groups the teacher takes (lab group posts that name no course). */
+  labGroups?: readonly string[];
 }
 
 export interface RoutineData {

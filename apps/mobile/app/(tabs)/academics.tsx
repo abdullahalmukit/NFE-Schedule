@@ -27,6 +27,7 @@ import {
   Text,
   UnderlineTabs,
   useTheme,
+  SkeletonCards,
 } from "@nfe/ui/native";
 import { useAuth } from "../../src/auth/auth-provider";
 import { EventRow } from "../../src/home/event-row";
@@ -66,7 +67,7 @@ export default function AcademicsTab() {
   const [open, setOpen] = useState<string | null>(null);
 
   const semesterId = str(local.semester?.id);
-  // FAC-3: a teacher sees exams, deadlines and notices of the sections they have.
+  // FAC-3: a teacher sees exams, deadlines and notices about their own courses.
   const student = own
     ? { ...own, batchId: own.batchId ?? n.batchOfSection(own.sectionId) }
     : local.teaching;
@@ -180,7 +181,7 @@ export default function AcademicsTab() {
   };
 
   const body = () => {
-    if (!local.loaded) return null;
+    if (!local.loaded) return <SkeletonCards />;
     if (auth.stage !== "ready") {
       return (
         <Card>

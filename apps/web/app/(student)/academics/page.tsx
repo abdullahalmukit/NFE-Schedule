@@ -55,7 +55,7 @@ export default function AcademicsPage() {
   const semesterId = str(local.semester?.id);
 
   const student = useMemo(
-    // FAC-3: a teacher sees exams, deadlines and notices of the sections they have.
+    // FAC-3: a teacher sees exams, deadlines and notices about their own courses.
     () =>
       own ? { ...own, batchId: own.batchId ?? n.batchOfSection(own.sectionId) } : local.teaching,
     [own, n, local.teaching],

@@ -28,6 +28,7 @@ import {
   SegmentedControl,
   Text,
   useTheme,
+  SkeletonCards,
 } from "@nfe/ui/native";
 import { gradientStops, ON_GRADIENT } from "@nfe/ui";
 import { useAuth } from "../../src/auth/auth-provider";
@@ -177,7 +178,7 @@ export default function RoutineTab() {
       : "";
 
   const body = () => {
-    if (!local.loaded) return null;
+    if (!local.loaded) return <SkeletonCards />;
     if (!viewing) {
       return (
         <Card>

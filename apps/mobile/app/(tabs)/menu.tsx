@@ -153,7 +153,7 @@ export default function MenuTab() {
           tone="accent"
           title={tr("me.calendar")}
           subtitle={tr("ics.export")}
-          onPress={() => router.push("/settings")}
+          onPress={() => router.push("/settings?section=calendar")}
           last={!canApply && !myCrSections.length}
         />
         {canApply ? (
@@ -199,7 +199,7 @@ export default function MenuTab() {
               ? fill(tr("rem.minutes"), { n: localDigits(reminders.minutes, locale) })
               : tr("rem.off")
           }
-          onPress={() => router.push("/settings")}
+          onPress={() => router.push("/settings?section=reminders")}
         />
         <SettingsRow
           icon="settings"
@@ -213,13 +213,13 @@ export default function MenuTab() {
           tone="info"
           title={tr("me.language")}
           subtitle={tr(locale === "bn" ? "st.lang.bn" : "st.lang.en")}
-          onPress={() => router.push("/settings")}
+          onPress={() => router.push("/settings?section=language")}
         />
         <SettingsRow
           icon="sparkles"
           tone="purple"
           title={tr("me.theme")}
-          onPress={() => router.push("/settings")}
+          onPress={() => router.push("/settings?section=theme")}
           last
         />
       </SettingsGroup>
@@ -243,7 +243,7 @@ export default function MenuTab() {
           icon="info"
           tone="neutral"
           title={tr("me.about")}
-          onPress={() => router.push("/settings")}
+          onPress={() => router.push("/settings?section=about")}
           last
         />
       </SettingsGroup>

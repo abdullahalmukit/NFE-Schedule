@@ -25,7 +25,7 @@ export function ProfileCard({ name, imageUrl, lines, action, children }: Profile
         className="pointer-events-none absolute -top-12 -right-10 h-36 w-36 rounded-full bg-white/10"
       />
       <div className="relative flex items-center gap-3.5">
-        <span className="rounded-full border-2 border-white/70">
+        <span className="inline-flex shrink-0 rounded-full border-2 border-white/70">
           <Avatar size={60} imageUrl={imageUrl} label={name} />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">

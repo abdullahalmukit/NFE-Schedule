@@ -226,8 +226,10 @@ export function buildRoutineLocal(
           .map((v) => v.id),
       );
       const taught = new Map<string, { sectionId: string; courseId: string }>();
+      const labGroups = new Set<string>();
       for (const s of data.slots) {
         if (s.faculty_id !== facultyId || !published.has(s.version_id)) continue;
+        if (s.lab_group_id) labGroups.add(s.lab_group_id);
         taught.set(`${s.section_id}|${s.course_id}`, {
           sectionId: s.section_id,
           courseId: s.course_id,
@@ -243,6 +245,7 @@ export function buildRoutineLocal(
             [...sections.values()].map((x) => [str(x.id), str(x.batch_id)]),
           ),
           taught: [...taught.values()],
+          labGroups: [...labGroups],
         },
       };
     }

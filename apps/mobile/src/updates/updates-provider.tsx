@@ -21,7 +21,7 @@ import { useSync } from "../sync/sync-provider";
 import { BlockingUpdate } from "./blocking-update";
 import { OtaBanner } from "./ota-banner";
 import { useOta } from "./ota";
-import { runningBuild, useReleaseCheck } from "./releases";
+import { buildInstalledAt, runningBuild, useReleaseCheck } from "./releases";
 import { UpdateSheet } from "./update-sheet";
 
 interface UpdatesContextValue {
@@ -60,6 +60,7 @@ export function UpdatesProvider({ children }: { children: ReactNode }) {
         platform: runningBuild.platform,
         channel: runningBuild.channel,
         runningCode: runningBuild.code,
+        installedAt: await buildInstalledAt(),
       });
       if (found.kind === "available") return setManual(found.release);
       if (found.kind === "required") return; // the blocking screen is already up

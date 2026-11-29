@@ -205,14 +205,15 @@ describe("teacher routine (FAC-3)", () => {
         ...over,
       }) as AcademicEventRow;
     expect(eventForStudent(ev({}), teacher)).toBe(true);
-    expect(eventForStudent(ev({ course_id: null }), teacher)).toBe(true);
+    // Naming no course: for the section's students, not every teacher.
+    expect(eventForStudent(ev({ course_id: null }), teacher)).toBe(false);
     expect(eventForStudent(ev({ course_id: "OTHER" }), teacher)).toBe(false);
     expect(eventForStudent(ev({ section_id: "999-Z" }), teacher)).toBe(false);
   });
 });
 
 describe("teacher notices (FAC-3)", () => {
-  it("shows department notices and those of the batches and sections taught", () => {
+  it("shows department notices and notices about the courses taught", () => {
     const sec = wedSlots[0]!.section_id;
     const notice = (id: string, over: Partial<NoticeRow>): NoticeRow => ({
       id,
@@ -237,11 +238,17 @@ describe("teacher notices (FAC-3)", () => {
         notice("section", { scope: "section", section_id: sec }),
         notice("lab", { scope: "lab_group", section_id: sec, lab_group_id: `${sec}/A1` }),
         notice("otherSection", { scope: "section", section_id: "999-Z" }),
+        notice("ownCourse", {
+          scope: "course",
+          section_id: sec,
+          course_id: wedSlots[0]!.course_id,
+        }),
+        notice("otherCourse", { scope: "course", section_id: sec, course_id: "OTHER" }),
       ],
       teacher,
       "2026-11-25T00:00:00Z",
     );
-    expect(list.map((x) => x.id).sort()).toEqual(["batch", "dept", "lab", "section"]);
+    expect(list.map((x) => x.id).sort()).toEqual(["dept", "ownCourse"]);
   });
 });
 

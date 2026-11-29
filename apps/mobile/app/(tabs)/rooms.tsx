@@ -28,6 +28,7 @@ import {
   Text,
   TextField,
   useTheme,
+  SkeletonCards,
 } from "@nfe/ui/native";
 import { useAuth } from "../../src/auth/auth-provider";
 import { useNow } from "../../src/lib/use-now";
@@ -138,7 +139,7 @@ export default function RoomsTab() {
       : null;
 
   const body = () => {
-    if (!local.loaded) return null;
+    if (!local.loaded) return <SkeletonCards />;
     if (blocked) {
       return (
         <Card>
