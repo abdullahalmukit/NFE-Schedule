@@ -67,6 +67,26 @@ describe("notices (NT-1)", () => {
       new Set(["pinned", "dept", "batch", "sec", "lab", "course", "retake"]),
     );
   });
+
+  it("shows a teacher only notices about their own courses and lab groups", () => {
+    const teacher: Student = {
+      batchId: null,
+      sectionId: "",
+      labGroupId: null,
+      teacher: {
+        facultyId: "F",
+        batchOfSection: { "263-A": "b263" },
+        taught: [{ sectionId: "263-A", courseId: "C1" }],
+        labGroups: ["263-A/A2"],
+      },
+    };
+    const extra = [
+      n({ id: "otherCourse", scope: "course", course_id: "C2" }),
+      n({ id: "labOwnCourse", scope: "lab_group", lab_group_id: "263-A/A1", course_id: "C1" }),
+    ];
+    const ids = noticesFor([...rows, ...extra], teacher, NOW).map((x) => x.id);
+    expect(new Set(ids)).toEqual(new Set(["dept", "course", "otherLab", "labOwnCourse"]));
+  });
 });
 
 describe("academics lists (AC-1)", () => {

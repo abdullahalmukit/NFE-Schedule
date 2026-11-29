@@ -40,16 +40,13 @@ export function noticesFor<T extends NoticeRow>(
 ): T[] {
   const extra = student.extra ?? [];
   const teacher = student.teacher;
-  const taughtSections = new Set(teacher?.taught.map((x) => x.sectionId));
-  const taughtBatches = new Set(
-    [...taughtSections].map((id) => teacher?.batchOfSection[id]).filter(Boolean),
-  );
   const mine = (n: T) => {
     if (teacher) {
-      // FAC-3: department notices and those of the batches and sections the teacher has.
+      // FAC-3: department notices, notices about a course the teacher has in
+      // that section, and lab group notices naming no course for a lab group
+      // they take. Same rule as SQL `event_recipients`.
       if (n.scope === "department") return true;
-      if (n.scope === "batch") return n.batch_id !== null && taughtBatches.has(n.batch_id);
-      return n.section_id !== null && taughtSections.has(n.section_id);
+      return teacherPost(teacher, n.section_id, n.lab_group_id, n.course_id);
     }
     switch (n.scope) {
       case "department":
@@ -83,13 +80,26 @@ export function noticesFor<T extends NoticeRow>(
 export const QUIZ_LAB_KINDS: readonly EventKind[] = ["quiz", "lab_exam", "presentation"];
 export const MID_FINAL_KINDS: readonly EventKind[] = ["mid", "final"];
 
-export function eventForStudent(e: AcademicEventRow, s: Student): boolean {
-  if (s.teacher) {
-    // FAC-3: exams and deadlines of the teacher's own courses in their sections.
-    return s.teacher.taught.some(
-      (t) => t.sectionId === e.section_id && (!e.course_id || e.course_id === t.courseId),
-    );
+/**
+ * FAC-3: a post a teacher sees and is notified of (SQL `event_recipients`):
+ * about a course they have in that section, or, naming no course, posted to a
+ * lab group they take. Posts about other courses and section posts naming no
+ * course are for the students.
+ */
+export function teacherPost(
+  teacher: NonNullable<Student["teacher"]>,
+  sectionId: string | null,
+  labGroupId: string | null,
+  courseId: string | null,
+): boolean {
+  if (courseId) {
+    return teacher.taught.some((t) => t.sectionId === sectionId && t.courseId === courseId);
   }
+  return labGroupId !== null && (teacher.labGroups ?? []).includes(labGroupId);
+}
+
+export function eventForStudent(e: AcademicEventRow, s: Student): boolean {
+  if (s.teacher) return teacherPost(s.teacher, e.section_id, e.lab_group_id, e.course_id);
   if (e.section_id === s.sectionId) return !e.lab_group_id || e.lab_group_id === s.labGroupId;
   return (s.extra ?? []).some(
     (x) =>

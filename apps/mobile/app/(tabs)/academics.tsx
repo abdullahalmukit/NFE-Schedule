@@ -67,7 +67,7 @@ export default function AcademicsTab() {
   const [open, setOpen] = useState<string | null>(null);
 
   const semesterId = str(local.semester?.id);
-  // FAC-3: a teacher sees exams, deadlines and notices of the sections they have.
+  // FAC-3: a teacher sees exams, deadlines and notices about their own courses.
   const student = own
     ? { ...own, batchId: own.batchId ?? n.batchOfSection(own.sectionId) }
     : local.teaching;
