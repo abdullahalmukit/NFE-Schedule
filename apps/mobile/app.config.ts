@@ -44,8 +44,12 @@ const config: ExpoConfig = {
     "expo-sqlite",
     "expo-task-manager",
     "expo-background-task",
-    // Push notifications (push-notifications, NT-2).
-    "expo-notifications",
+    // Push notifications (push-notifications, NT-2): the NFE mark as the
+    // notification icon, in the brand colour.
+    [
+      "expo-notifications",
+      { icon: "./assets/notification-icon.png", color: tokens.brand.leaf },
+    ] as [string, Record<string, string>],
     // Over-the-air updates (app-updates, UPD-1).
     "expo-updates",
     // Calendar export (.ics) through the share sheet (reminders-calendar, ME-4).
