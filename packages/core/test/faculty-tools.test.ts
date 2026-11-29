@@ -238,7 +238,11 @@ describe("teacher notices (FAC-3)", () => {
         notice("section", { scope: "section", section_id: sec }),
         notice("lab", { scope: "lab_group", section_id: sec, lab_group_id: `${sec}/A1` }),
         notice("otherSection", { scope: "section", section_id: "999-Z" }),
-        notice("ownCourse", { scope: "course", section_id: sec, course_id: wedSlots[0]!.course_id }),
+        notice("ownCourse", {
+          scope: "course",
+          section_id: sec,
+          course_id: wedSlots[0]!.course_id,
+        }),
         notice("otherCourse", { scope: "course", section_id: sec, course_id: "OTHER" }),
       ],
       teacher,
