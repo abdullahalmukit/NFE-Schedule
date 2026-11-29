@@ -74,6 +74,22 @@ describe("checkRelease", () => {
   it("never blocks an unknown build number", () => {
     expect(check(0).kind).toBe("none");
   });
+  it("says nothing once installed after the release was published", () => {
+    const at = "2026-11-20T10:00:00Z";
+    const dated = [rel({ version_code: 9, min_supported_code: 9, published_at: at })];
+    const run = (installedAt: number | null) =>
+      checkRelease({
+        releases: dated,
+        platform: "android",
+        channel: "preview",
+        runningCode: 1,
+        installedAt,
+      }).kind;
+    expect(run(Date.parse(at) - 1)).toBe("required");
+    expect(run(Date.parse(at) + 60_000)).toBe("none");
+    expect(run(null)).toBe("required");
+    expect(check(1).kind).toBe("required"); // no install time: unchanged
+  });
   it("says nothing without releases", () => {
     expect(
       checkRelease({ releases: [], platform: "android", channel: "preview", runningCode: 1 }).kind,

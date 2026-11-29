@@ -71,9 +71,18 @@ export function checkRelease<R extends ReleaseRow>(opts: {
   channel: string;
   runningCode: number;
   dismissedCode?: number | null;
+  /**
+   * When this build was installed or last updated on the phone (ms). A build
+   * installed after the release was published is that release (or newer), so
+   * it never sees the sheet or the blocking screen again, even when the
+   * version code typed for the release does not match the APK.
+   */
+  installedAt?: number | null;
 }): ReleaseCheck<R> {
   const release = newestRelease(opts.releases, opts.platform, opts.channel);
   if (!release || opts.runningCode <= 0) return { kind: "none" };
+  const published = release.published_at ? Date.parse(release.published_at) : Number.NaN;
+  if (opts.installedAt != null && opts.installedAt >= published) return { kind: "none" };
   if (opts.runningCode < release.min_supported_code) return { kind: "required", release };
   if (opts.runningCode >= release.version_code) return { kind: "none" };
   if (opts.dismissedCode != null && opts.dismissedCode >= release.version_code) {

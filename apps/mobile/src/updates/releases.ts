@@ -30,6 +30,21 @@ export const runningBuild = {
   channel: releaseChannel(Updates.channel),
 };
 
+/**
+ * When this build was installed or last updated (Android): a build installed
+ * after a release was published is that release, whatever code was typed for it.
+ */
+let installedAt: Promise<number | null> | null = null;
+export function buildInstalledAt(): Promise<number | null> {
+  installedAt ??=
+    Platform.OS === "android"
+      ? Application.getLastUpdateTimeAsync()
+          .then((d) => d.getTime())
+          .catch(() => null)
+      : Promise.resolve(null);
+  return installedAt;
+}
+
 /** Local day ("YYYY-MM-DD"): a dismissed sheet comes back the next day. */
 function today(): string {
   const d = new Date();
@@ -54,12 +69,14 @@ export interface ReleaseState {
 export function useReleaseCheck(): ReleaseState {
   const local = useTables(["app_releases"]);
   const [dismissed, setDismissed] = useState<number | null>(null);
+  const [installed, setInstalled] = useState<number | null>(null);
 
   useEffect(() => {
     void kvGet(DISMISSED).then((raw) => {
       const [day, code] = (raw ?? "").split("|");
       if (day === today()) setDismissed(Number(code) || null);
     });
+    void buildInstalledAt().then(setInstalled);
   }, []);
 
   const releases = useMemo(() => (local?.app_releases ?? []) as unknown as ReleaseRow[], [local]);
@@ -68,6 +85,7 @@ export function useReleaseCheck(): ReleaseState {
     platform: runningBuild.platform,
     channel: runningBuild.channel,
     runningCode: runningBuild.code,
+    installedAt: installed,
   };
   const latest = checkRelease(base);
   const check = checkRelease({ ...base, dismissedCode: dismissed });
