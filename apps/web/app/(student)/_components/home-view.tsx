@@ -45,6 +45,7 @@ import { useStudent } from "@/lib/offline/student-context";
 import { useMe, useRoutineData, useSettings } from "@/lib/offline/use-local";
 import { useNow } from "@/lib/offline/use-now";
 import { FreshnessLabel } from "./freshness-label";
+import { InstallCard } from "./install-card";
 import { QuickAccess } from "./quick-access";
 
 /** Closed version banner (RT-8), kept in this browser. */
@@ -280,8 +281,11 @@ export function HomeView() {
   return (
     <>
       <div className="flex items-center gap-3">
-        <span className="shrink-0 rounded-full p-[2px]" style={{ background: gradientBg("hero") }}>
-          <span className="block rounded-full bg-bg p-[2px]">
+        <span
+          className="inline-flex shrink-0 rounded-full p-[2px]"
+          style={{ background: gradientBg("hero") }}
+        >
+          <span className="flex rounded-full bg-bg p-[2px]">
             <Avatar size={40} imageUrl={me?.avatar_url ?? undefined} label={name} />
           </span>
         </span>
@@ -355,6 +359,9 @@ export function HomeView() {
       ) : null}
 
       {homeCardOrder(setting("home.cards")).map((card) => cards[card]?.())}
+
+      {/* Install / turn on notifications; hidden once both are done. */}
+      {stage === "ready" ? <InstallCard /> : null}
 
       {stage === "guest" ? (
         <div className="flex flex-col gap-3">
