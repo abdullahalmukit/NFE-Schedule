@@ -31,6 +31,7 @@ export * from "./segmented-control";
 export * from "./select-button";
 export * from "./settings-group";
 export * from "./settings-row";
+export * from "./skeleton";
 export * from "./teacher-header";
 export * from "./teaches-you-card";
 export * from "./text";

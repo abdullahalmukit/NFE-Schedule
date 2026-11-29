@@ -27,6 +27,7 @@ import {
   Text,
   UnderlineTabs,
   useTheme,
+  SkeletonCards,
 } from "@nfe/ui/native";
 import { useAuth } from "../../src/auth/auth-provider";
 import { EventRow } from "../../src/home/event-row";
@@ -180,7 +181,7 @@ export default function AcademicsTab() {
   };
 
   const body = () => {
-    if (!local.loaded) return null;
+    if (!local.loaded) return <SkeletonCards />;
     if (auth.stage !== "ready") {
       return (
         <Card>

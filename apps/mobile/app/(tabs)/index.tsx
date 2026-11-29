@@ -33,6 +33,7 @@ import {
   NextClassCard,
   Rise,
   SectionHeader,
+  SkeletonCards,
   Text,
   useTheme,
 } from "@nfe/ui/native";
@@ -379,6 +380,8 @@ export default function HomeScreen() {
           onPress={() => router.push("/choose-class")}
         />
       ) : null}
+
+      {!local.loaded && auth.stage !== "guest" ? <SkeletonCards hero /> : null}
 
       {homeCardOrder(setting("home.cards")).map((card, i) => {
         const node = cards[card]?.();
