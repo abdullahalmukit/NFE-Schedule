@@ -2,7 +2,8 @@
 /**
  * N-14 Settings on the web (ME-7, ME-8): theme, language, install and
  * notifications, reminders note and calendar export (NT-4, ME-4), offline
- * data (size and "Re-download"), version, account.
+ * data (size and "Re-download"), version, account. From the Menu each part
+ * (theme, language, calendar, about) opens alone with its own title.
  */
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -32,6 +33,15 @@ function Caption({ children }: { children: string }) {
   );
 }
 
+/** One part of Settings, opened on its own from the Menu (`/settings?section=theme`). */
+const SECTIONS = {
+  theme: "me.theme",
+  language: "me.language",
+  calendar: "me.calendar",
+  about: "me.about",
+} as const satisfies Record<string, MessageKey>;
+type Section = keyof typeof SECTIONS;
+
 export default function SettingsPage() {
   const { tr, locale, stage, online, refresh } = useStudent();
   const router = useRouter();
@@ -40,6 +50,14 @@ export default function SettingsPage() {
   const [bytes, setBytes] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [langError, setLangError] = useState(false);
+  // Read from the address after load (no Suspense boundary needed for useSearchParams).
+  const [only, setOnly] = useState<Section | null | undefined>(undefined);
+  useEffect(() => {
+    const s = new URLSearchParams(window.location.search).get("section");
+    setOnly(s && s in SECTIONS ? (s as Section) : null);
+  }, []);
+  /** Everything without `?section`, else only that part. */
+  const show = (s: Section | "install" | "data" | "account") => only !== undefined && (only === null || only === s);
 
   const measure = useCallback(() => void localDataBytes().then(setBytes), []);
   useEffect(() => {
@@ -76,94 +94,104 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title={tr("st.title")} />
+      <PageHeader title={tr(only ? SECTIONS[only] : "st.title")} />
 
-      <section className="flex flex-col gap-2">
-        <Caption>{tr("st.theme")}</Caption>
-        <div className="flex gap-2">
-          {THEMES.map((t) => (
-            <ChoiceChip
-              key={t}
-              wide
-              label={tr(`st.theme.${t}` as MessageKey)}
-              selected={theme === t}
-              onClick={() => pickTheme(t)}
-            />
-          ))}
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-2">
-        <Caption>{tr("st.language")}</Caption>
-        <div className="flex gap-2">
-          {LOCALES.map((l) => (
-            <ChoiceChip
-              key={l}
-              wide
-              label={tr(`st.lang.${l}` as MessageKey)}
-              selected={locale === l}
-              onClick={() => void pickLocale(l)}
-            />
-          ))}
-        </div>
-        {langError ? (
-          <p className="font-body text-small text-danger">{tr("st.langError")}</p>
-        ) : null}
-      </section>
-
-      <InstallCard />
-
-      <CalendarExportCard />
-
-      <section className="flex flex-col gap-2">
-        <Caption>{tr("st.data")}</Caption>
-        <Card>
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-0.5">
-              <p className="font-body text-body font-semibold">
-                {bytes === null
-                  ? "…"
-                  : fill(tr("st.dataSizeWeb"), { size: formatSize(bytes, locale) })}
-              </p>
-              <FreshnessLabel />
-            </div>
-            <Button
-              label={busy ? tr("st.redownloading") : tr("st.redownload")}
-              variant="secondary"
-              disabled={busy || !online}
-              onClick={() => void redownload()}
-            />
+      {show("theme") ? (
+        <section className="flex flex-col gap-2">
+          <Caption>{tr("st.theme")}</Caption>
+          <div className="flex gap-2">
+            {THEMES.map((t) => (
+              <ChoiceChip
+                key={t}
+                wide
+                label={tr(`st.theme.${t}` as MessageKey)}
+                selected={theme === t}
+                onClick={() => pickTheme(t)}
+              />
+            ))}
           </div>
-        </Card>
-      </section>
+        </section>
+      ) : null}
 
-      <section className="flex flex-col gap-2">
-        <Caption>{tr("st.about")}</Caption>
-        <p className="font-body text-body text-text-muted">
-          {fill(tr("st.version"), { v: BUILD_ID.slice(0, 12) })}
-        </p>
-      </section>
+      {show("language") ? (
+        <section className="flex flex-col gap-2">
+          <Caption>{tr("st.language")}</Caption>
+          <div className="flex gap-2">
+            {LOCALES.map((l) => (
+              <ChoiceChip
+                key={l}
+                wide
+                label={tr(`st.lang.${l}` as MessageKey)}
+                selected={locale === l}
+                onClick={() => void pickLocale(l)}
+              />
+            ))}
+          </div>
+          {langError ? (
+            <p className="font-body text-small text-danger">{tr("st.langError")}</p>
+          ) : null}
+        </section>
+      ) : null}
 
-      <section className="flex flex-col gap-3">
-        <Caption>{tr("st.account")}</Caption>
-        {stage === "guest" ? (
-          <a
-            href="/sign-in"
-            className="inline-flex h-14 w-full items-center justify-center rounded-button bg-accent px-5 font-body text-body font-semibold text-on-accent"
-          >
-            {tr("home.signIn")}
-          </a>
-        ) : (
-          <>
-            <p className="font-body text-small text-text-muted">
-              {fill(tr("home.signedInAs"), { email: me?.email ?? "" })}
-            </p>
-            <form action={signOut}>
-              <Button label={tr("auth.signOut")} variant="secondary" type="submit" />
-            </form>
-          </>
-        )}
-      </section>
+      {show("install") ? <InstallCard /> : null}
+
+      {show("calendar") ? <CalendarExportCard /> : null}
+
+      {show("data") ? (
+        <section className="flex flex-col gap-2">
+          <Caption>{tr("st.data")}</Caption>
+          <Card>
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-0.5">
+                <p className="font-body text-body font-semibold">
+                  {bytes === null
+                    ? "…"
+                    : fill(tr("st.dataSizeWeb"), { size: formatSize(bytes, locale) })}
+                </p>
+                <FreshnessLabel />
+              </div>
+              <Button
+                label={busy ? tr("st.redownloading") : tr("st.redownload")}
+                variant="secondary"
+                disabled={busy || !online}
+                onClick={() => void redownload()}
+              />
+            </div>
+          </Card>
+        </section>
+      ) : null}
+
+      {show("about") ? (
+        <section className="flex flex-col gap-2">
+          <Caption>{tr("st.about")}</Caption>
+          <p className="font-body text-body text-text-muted">
+            {fill(tr("st.version"), { v: BUILD_ID.slice(0, 12) })}
+          </p>
+        </section>
+      ) : null}
+
+      {show("account") ? (
+        <section className="flex flex-col gap-3">
+          <Caption>{tr("st.account")}</Caption>
+          {stage === "guest" ? (
+            <a
+              href="/sign-in"
+              className="inline-flex h-14 w-full items-center justify-center rounded-button bg-accent px-5 font-body text-body font-semibold text-on-accent"
+            >
+              {tr("home.signIn")}
+            </a>
+          ) : (
+            <>
+              <p className="font-body text-small text-text-muted">
+                {fill(tr("home.signedInAs"), { email: me?.email ?? "" })}
+              </p>
+              <form action={signOut}>
+                <Button label={tr("auth.signOut")} variant="secondary" type="submit" />
+              </form>
+            </>
+          )}
+        </section>
+      ) : null}
     </>
   );
 }

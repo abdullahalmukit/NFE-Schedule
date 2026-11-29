@@ -129,7 +129,7 @@ export default function MenuPage() {
           tone="accent"
           title={tr("me.calendar")}
           subtitle={tr("ics.export")}
-          onClick={() => router.push("/settings")}
+          onClick={() => router.push("/settings?section=calendar")}
         />
         {canApply ? (
           <SettingsRow
@@ -176,13 +176,13 @@ export default function MenuPage() {
           tone="info"
           title={tr("me.language")}
           subtitle={tr(locale === "bn" ? "st.lang.bn" : "st.lang.en")}
-          onClick={() => router.push("/settings")}
+          onClick={() => router.push("/settings?section=language")}
         />
         <SettingsRow
           icon="sparkles"
           tone="purple"
           title={tr("me.theme")}
-          onClick={() => router.push("/settings")}
+          onClick={() => router.push("/settings?section=theme")}
         />
       </SettingsGroup>
 
@@ -205,7 +205,7 @@ export default function MenuPage() {
           icon="info"
           tone="neutral"
           title={tr("me.about")}
-          onClick={() => router.push("/settings")}
+          onClick={() => router.push("/settings?section=about")}
         />
       </SettingsGroup>
 
