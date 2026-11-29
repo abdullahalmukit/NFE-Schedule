@@ -75,5 +75,8 @@ await png("apps/web/public/icons/icon-192.png", 192, 1, ink, FULL);
 await png("apps/web/public/icons/icon-512.png", 512, 1, ink, FULL);
 // Web Push badge (status bar): white mark on transparent.
 await png("apps/web/public/icons/badge-96.png", 96, 0.8, undefined, LOGO_MONO_SVG);
-// Maskable: full bleed Ink, the mark inside the 80 % safe circle.
-await png("apps/web/public/icons/maskable-512.png", 512, 0.44, ink, LOGO_MARK_SVG);
+// Maskable: full bleed Ink, the mark the same size as in the logo (54 %), which
+// keeps it inside the 80 % safe circle. Launchers crop these to their shape,
+// so no white rim appears around the icon.
+await png("apps/web/public/icons/maskable-192.png", 192, 0.54, ink, LOGO_MARK_SVG);
+await png("apps/web/public/icons/maskable-512.png", 512, 0.54, ink, LOGO_MARK_SVG);
