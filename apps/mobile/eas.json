@@ -18,8 +18,15 @@
     },
     "production": {
       "channel": "production",
+      "environment": "production",
+      "env": { "EXPO_PUBLIC_RELEASE_CHANNEL": "production" },
       "autoIncrement": true,
       "android": { "buildType": "app-bundle" }
+    },
+    "production-apk": {
+      "extends": "production",
+      "channel": "production",
+      "android": { "buildType": "apk" }
     }
   },
   "submit": {
