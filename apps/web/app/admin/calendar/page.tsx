@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   covers,
+  departmentToday,
   hasArea,
   monthGrid,
   monthRange,
@@ -24,7 +25,7 @@ const tone: Record<(typeof TYPES)[number], PillProps["tone"]> = {
 };
 
 function today(): { year: number; month: number; iso: string } {
-  const iso = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
+  const iso = departmentToday();
   return { year: Number(iso.slice(0, 4)), month: Number(iso.slice(5, 7)), iso };
 }
 

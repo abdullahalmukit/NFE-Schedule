@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  departmentToday,
   fill,
   formatRange,
   hasArea,
@@ -50,7 +51,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     ? (sp.tab as ReportStatus)
     : "open";
   const supabase = await createClient();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = departmentToday();
 
   const [{ data: reports }, { data: supportRow }, { data: flags }] = await Promise.all([
     supabase

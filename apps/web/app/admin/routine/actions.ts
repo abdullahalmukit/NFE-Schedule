@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { fill } from "@nfe/core";
+import { departmentToday, fill } from "@nfe/core";
 import { getAdminContext } from "@/lib/admin";
 import { clashReport } from "@/lib/routine-editor";
 import { uuid } from "@/lib/master-data";
@@ -62,7 +62,7 @@ export async function publishVersion(
   });
   if (!parsed.success) return { ok: false, message: tr("rtp.err.input") };
   const { id, effective_from, notify, summary, graduate, anyway } = parsed.data;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = departmentToday();
   if (effective_from < today) return { ok: false, message: tr("rtp.err.past") };
 
   const supabase = await createClient();

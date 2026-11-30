@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import {
   adminNoticeForm,
+  departmentToday,
   fill,
   type AdminNoticeInput,
   type Json,
@@ -28,11 +29,6 @@ const FIELDS = [
   "expires_on",
 ] as const;
 
-/** Today in Dhaka ("YYYY-MM-DD"), the admin panel's time zone. */
-function todayDhaka(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
-}
-
 /**
  * A-11 (ADM-NT-1): post a department, batch, section, lab-group or course
  * notice. RLS checks the notices area; the insert trigger notifies the scope.
@@ -52,7 +48,8 @@ export async function createNotice(
   }
   const { expires_on, show_in, ...v } = parsed.data;
   if (show_in === "notification") return sendNotificationOnly(v, user.id, tr);
-  if (expires_on && expires_on < todayDhaka()) return { ok: false, message: tr("ant.err.date") };
+  if (expires_on && expires_on < departmentToday())
+    return { ok: false, message: tr("ant.err.date") };
 
   const supabase = await createClient();
   let sectionId = v.section_id;

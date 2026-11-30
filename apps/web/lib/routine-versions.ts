@@ -1,5 +1,5 @@
 import "server-only";
-import { fill, type MessageKey, type VersionClass } from "@nfe/core";
+import { departmentToday, fill, type MessageKey, type VersionClass } from "@nfe/core";
 import { diffRoutines, type Change } from "@nfe/parser";
 import type { AppState } from "./app-state";
 import type { createClient } from "./supabase/server";
@@ -45,7 +45,7 @@ export async function loadVersion(supabase: Supabase, id: string): Promise<Versi
 export async function versionInEffect(
   supabase: Supabase,
   semesterId: string,
-  date: string = new Date().toISOString().slice(0, 10),
+  date: string = departmentToday(),
 ): Promise<VersionRow | null> {
   const today = date;
   const { data } = await supabase

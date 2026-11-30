@@ -1,6 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { dayIndexOfDate, EXCEPTION_TYPES, fill, hasArea, type MessageKey } from "@nfe/core";
+import {
+  dayIndexOfDate,
+  departmentToday,
+  EXCEPTION_TYPES,
+  fill,
+  hasArea,
+  type MessageKey,
+} from "@nfe/core";
 import { Card, Panel, Pill } from "@nfe/ui/web";
 import { formatDate, getAdminContext } from "@/lib/admin";
 import { loadSlots, loadVersionClasses, versionInEffect } from "@/lib/routine-versions";
@@ -33,7 +40,7 @@ export default async function ExceptionsPage({ searchParams }: { searchParams: P
     );
   }
   const sp = await searchParams;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = departmentToday();
   const supabase = await createClient();
   const { data: semester } = await supabase
     .from("semesters")
