@@ -67,7 +67,9 @@ export function GoogleButton(p: {
     };
   }, [clientId, locale, domain]);
 
-  return <div ref={box} className="flex min-h-11 w-full justify-center" />;
+  // Google's button is an iframe with a light page: under the dark theme the
+  // browser paints its transparent corners white unless the box is light too.
+  return <div ref={box} className="flex min-h-11 w-full justify-center [color-scheme:light]" />;
 }
 
 const SCRIPT_SRC = "https://accounts.google.com/gsi/client";
