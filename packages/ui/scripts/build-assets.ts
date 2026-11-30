@@ -14,6 +14,7 @@ import {
   logoSvg,
   WEB_LOGO_MONO_SVG,
   WEB_LOGO_SVG,
+  WEB_ICON_SCALE,
   webLogoSvg,
 } from "../src/logo";
 import { tokens } from "../src/tokens";
@@ -22,8 +23,8 @@ const root = fileURLToPath(new URL("../../../", import.meta.url));
 const ink = tokens.brand.ink;
 /** Square corners for opaque icons (the launcher or OS rounds them). */
 const FULL = logoSvg(0);
-/** The web logo full bleed: exactly design file NFE_Schedule_Logo.svg. */
-const WEB_FULL = webLogoSvg(0);
+/** Home screen icons: design file NFE_Schedule_Logo.svg full bleed, the mark zoomed in. */
+const WEB_ICON = webLogoSvg(0, WEB_ICON_SCALE);
 
 /** Width of an SVG view box (the render density follows it). */
 function boxOf(svg: string): number {
@@ -85,10 +86,10 @@ await png("apps/mobile/assets/notification-icon.png", 96, 0.8, undefined, LOGO_M
 
 // Web (Next.js file conventions + PWA icons): the web logo.
 await png("apps/web/public/icons/favicon-32.png", 32, 1, undefined, WEB_LOGO_SVG);
-await png("apps/web/app/apple-icon.png", 180, 1, ink, WEB_FULL);
+await png("apps/web/app/apple-icon.png", 180, 1, ink, WEB_ICON);
 // Home screen icons (manifest purpose "any maskable"): full bleed Ink, the mark
 // inside the 80 % safe circle, so launchers crop them to their shape without a white rim.
-await png("apps/web/public/icons/icon-192.png", 192, 1, ink, WEB_FULL);
-await png("apps/web/public/icons/icon-512.png", 512, 1, ink, WEB_FULL);
+await png("apps/web/public/icons/icon-192.png", 192, 1, ink, WEB_ICON);
+await png("apps/web/public/icons/icon-512.png", 512, 1, ink, WEB_ICON);
 // Web Push badge (status bar): white mark on transparent.
 await png("apps/web/public/icons/badge-96.png", 96, 0.8, undefined, WEB_LOGO_MONO_SVG);

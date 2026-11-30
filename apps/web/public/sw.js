@@ -2,7 +2,8 @@
  * Service worker of the student web app (SYNC-5, UPD-4, NT-2).
  * - Keeps the app shell so the student pages open offline: page loads go to
  *   the network first and fall back to the saved copy; built files
- *   (/_next/static), icons and the manifest come from the cache first.
+ *   (/_next/static) and icons come from the cache first; the manifest from
+ *   the network first.
  * - Data never goes through here: it lives in IndexedDB (lib/offline).
  * - A new deployment registers this file with a new `?v=`; the new worker
  *   waits until the user taps "Reload" (message SKIP_WAITING), so nothing is
@@ -54,11 +55,12 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(networkFirst(req));
     return;
   }
-  if (
-    url.pathname.startsWith("/_next/static/") ||
-    url.pathname.startsWith("/icons/") ||
-    url.pathname === "/manifest.webmanifest"
-  ) {
+  // The manifest from the network first: an install must see the newest icons.
+  if (url.pathname === "/manifest.webmanifest") {
+    event.respondWith(networkFirst(req));
+    return;
+  }
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
     event.respondWith(cacheFirst(req));
   }
 });

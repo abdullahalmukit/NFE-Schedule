@@ -103,14 +103,29 @@ function webMarkShapes(square: string, leaf: string): string {
   ].join("");
 }
 
-const WEB_TRANSFORM = `translate(${WEB_BOX / 2} ${WEB_BOX / 2}) scale(${WEB_SCALE}) translate(-${WEB_BOX / 2} -${WEB_BOX / 2})`;
+const webTransform = (scale: number) =>
+  `translate(${WEB_BOX / 2} ${WEB_BOX / 2}) scale(${scale}) translate(-${WEB_BOX / 2} -${WEB_BOX / 2})`;
 
-/** The web logo; `corner` 0 = full bleed, exactly the file (home screen icons). */
-export function webLogoSvg(corner: number = WEB_CORNER): string {
+/** Width of the mark (three squares and the leaf) in the file, before the scale. */
+const WEB_MARK = 2 * WEB_CELL + WEB_GAP;
+
+/**
+ * Home screen icons: the same logo zoomed in, the mark 56 % of the icon
+ * instead of 42 % (Android launchers draw a web shortcut smaller on a white
+ * plate; a bigger mark reads like the phone app). 56 % keeps the leaf tip
+ * inside the 80 % safe circle of a maskable icon.
+ */
+export const WEB_ICON_SCALE = (0.56 * WEB_BOX) / WEB_MARK;
+
+/**
+ * The web logo; `corner` 0 = full bleed (exactly the file at the default
+ * scale); `scale` zooms the mark around the centre (home screen icons).
+ */
+export function webLogoSvg(corner: number = WEB_CORNER, scale: number = WEB_SCALE): string {
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WEB_BOX} ${WEB_BOX}">`,
     `<rect width="${WEB_BOX}" height="${WEB_BOX}" rx="${corner}" fill="${tokens.brand.ink}"/>`,
-    `<g transform="${WEB_TRANSFORM}">`,
+    `<g transform="${webTransform(scale)}">`,
     webMarkShapes(tokens.brand.ground, tokens.brand.leafLight),
     `</g>`,
     `</svg>`,
@@ -120,7 +135,6 @@ export function webLogoSvg(corner: number = WEB_CORNER): string {
 export const WEB_LOGO_SVG = webLogoSvg();
 
 /** The web mark in one colour, filling its box (Web Push badge: white on transparent). */
-const WEB_MARK = 2 * WEB_CELL + WEB_GAP;
 export const WEB_LOGO_MONO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${WEB_ORIGIN} ${WEB_ORIGIN} ${WEB_MARK} ${WEB_MARK}">${webMarkShapes(tokens.brand.ground, tokens.brand.ground)}</svg>`;
 
 /** `url(...)` value for CSS (the web's default logo in theme.css). */
