@@ -34,7 +34,8 @@ import { useSettings } from "../../src/settings/use-settings";
  * Quick access, then every entry grouped — Academic (extra courses N-10,
  * change class, calendar, Apply as CR, My CR sections), Preferences
  * (notifications, reminders, settings N-14, language, theme), More (all CRs,
- * search, about & updates) — and About us (developer) at the bottom.
+ * search, about & updates), Sign out (signed in only) — and About us
+ * (developer) at the bottom.
  */
 export default function MenuTab() {
   const auth = useAuth();
@@ -247,6 +248,19 @@ export default function MenuTab() {
           last
         />
       </SettingsGroup>
+
+      {profile ? (
+        <SettingsGroup title={tr("st.account").toUpperCase()}>
+          <SettingsRow
+            icon="logOut"
+            tone="danger"
+            title={tr("auth.signOut")}
+            subtitle={profile.email}
+            onPress={() => void auth.signOut()}
+            last
+          />
+        </SettingsGroup>
+      ) : null}
 
       <DeveloperCard locale={locale} />
     </ScrollView>
