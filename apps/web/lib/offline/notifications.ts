@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import { afterCleared, unreadCount } from "@nfe/core";
 import { createClient } from "../supabase/client";
 import { kvGet, kvSet } from "./db";
+import { onChange } from "./events";
 import { useStudent } from "./student-context";
 
 export interface NotificationItem {
@@ -73,6 +74,18 @@ export function useNotifications() {
       await refresh();
     })();
   }, [listKey, readsKey, clearedKey, refresh]);
+
+  // A push (or a sync that pulled new posts) may bring new notifications: fetch them again.
+  useEffect(
+    () =>
+      onChange((tables) => {
+        if (
+          tables.some((t) => t === "notifications" || t === "notices" || t === "class_exceptions")
+        )
+          void refresh();
+      }),
+    [refresh],
+  );
 
   const markRead = useCallback(
     async (ids: string[]) => {

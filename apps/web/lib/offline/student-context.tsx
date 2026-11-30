@@ -40,6 +40,9 @@ interface StudentContextValue {
   refresh: () => Promise<SyncOutcome | null>;
 }
 
+/** Sync interval while the page is open and shown (a push syncs at once). */
+const OPEN_SYNC_MS = 5 * 60 * 1000;
+
 const StudentContext = createContext<StudentContextValue | null>(null);
 
 export function StudentProvider(p: {
@@ -96,12 +99,27 @@ export function StudentProvider(p: {
     const changed = onChange(() => void updateFreshness());
     // The "5 min ago" label moves on by itself.
     const tick = setInterval(() => void updateFreshness(), 60_000);
+    // An open page stays current: a sync every few minutes while it is shown.
+    const poll = setInterval(() => {
+      if (document.visibilityState === "visible" && navigator.onLine) void run("foreground");
+    }, OPEN_SYNC_MS);
+    // A Web Push arrived (sw.js): a class change or notice is new, so sync now
+    // and reload the notification list instead of waiting for the next poll.
+    const sw = "serviceWorker" in navigator ? navigator.serviceWorker : null;
+    const pushed = (e: MessageEvent) => {
+      if ((e.data as { type?: string } | null)?.type !== "PUSH") return;
+      emitChange(["notifications"]);
+      void run("push");
+    };
+    sw?.addEventListener("message", pushed);
     return () => {
       document.removeEventListener("visibilitychange", visible);
       window.removeEventListener("online", up);
       window.removeEventListener("offline", down);
+      sw?.removeEventListener("message", pushed);
       changed();
       clearInterval(tick);
+      clearInterval(poll);
     };
   }, [run, updateFreshness]);
 

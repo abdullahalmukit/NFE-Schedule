@@ -105,14 +105,23 @@ self.addEventListener("push", (event) => {
   } catch {
     payload = { ...payload, body: event.data ? event.data.text() : "" };
   }
+  const data = payload.data || {};
   event.waitUntil(
-    self.registration.showNotification(payload.title, {
-      body: payload.body,
-      icon: "/icons/icon-192.png",
-      // Android shows the badge as a white silhouette: the mark alone.
-      badge: "/icons/badge-96.png",
-      data: payload.data || {},
-    }),
+    Promise.all([
+      self.registration.showNotification(payload.title, {
+        body: payload.body,
+        icon: "/icons/icon-192.png",
+        // Android shows the badge as a white silhouette: the mark alone.
+        badge: "/icons/badge-96.png",
+        // Same post again (edited, re-sent) replaces its notification instead of stacking.
+        tag: data.event_id ? String(data.event_id) : undefined,
+        data,
+      }),
+      // Open pages sync at once (student-context), so the change shows without a reload.
+      self.clients
+        .matchAll({ type: "window", includeUncontrolled: true })
+        .then((list) => list.forEach((c) => c.postMessage({ type: "PUSH", kind: data.kind }))),
+    ]),
   );
 });
 
