@@ -13,14 +13,17 @@ import {
   dateLine,
   dayIndexOfDate,
   fill,
+  formatDuration,
   formatTime,
   homeCardOrder,
   homeView,
+  liveStates,
   sectionColorMap,
   localDigits,
   localIsoDate,
   localTime,
   str,
+  toMinutes,
   versionBanner,
   type AcademicEventRow,
   type MessageKey,
@@ -191,10 +194,25 @@ export function HomeView() {
           : tr(`home.when.${n.when}` as MessageKey);
       const course = names.course(n.entry.courseId);
       const type = str(course?.type);
+      // A running class: "Ongoing" with time passed and left (moves on with `now`).
+      const start = toMinutes(n.entry.start);
+      const end = toMinutes(n.entry.end);
+      const at = toMinutes(localTime(now));
+      const running = n.when === "now" && start <= at && at < end;
       return (
         <NextClassCard
           key="next_class"
-          caption={`${tr("home.upcomingClass")} · ${when}`}
+          caption={running ? tr("home.ongoingClass") : `${tr("home.upcomingClass")} · ${when}`}
+          progress={
+            running
+              ? {
+                  value: (at - start) / (end - start),
+                  passed: fill(tr("rt.passed"), { m: formatDuration(at - start, locale) }),
+                  left: fill(tr("rt.left"), { m: formatDuration(end - at, locale) }),
+                }
+              : undefined
+          }
+          onClick={() => router.push(`/routine?date=${n.date}`)}
           title={names.courseTitle(n.entry.courseId)}
           subtitle={[
             str(course?.code),
@@ -217,6 +235,8 @@ export function HomeView() {
         list.entries.map((e) => names.courseCode(e.courseId)),
         local.data ? sectionColorMap(local.data.slots, own, names.courseCode) : undefined,
       );
+      // The list is today: running and finished classes are marked, like the Routine tab.
+      const live = list.date === today ? liveStates(list.entries, localTime(now)) : new Map();
       return (
         <section key="today" className="flex flex-col gap-3">
           <SectionHeader
@@ -232,6 +252,21 @@ export function HomeView() {
                   title={names.courseTitle(e.courseId)}
                   meta={entryMeta(e)}
                   colorIndex={colors[i] ?? 0}
+                  live={
+                    live.get(e.key)?.kind === "now"
+                      ? "ongoing"
+                      : live.get(e.key)?.kind === "ended"
+                        ? "ended"
+                        : undefined
+                  }
+                  liveLabel={
+                    live.get(e.key)?.kind === "now"
+                      ? tr("rt.ongoing")
+                      : live.get(e.key)?.kind === "ended"
+                        ? tr("rt.ended")
+                        : undefined
+                  }
+                  onClick={() => router.push(`/routine?date=${list.date}`)}
                 />
               </div>
             ))}

@@ -65,8 +65,6 @@ export function DayView(p: DayViewProps) {
   const status = (e: RoutineEntry) => {
     const parts: string[] = [];
     const l = p.live.get(e.key);
-    if (l?.kind === "now")
-      parts.push(fill(tr("rt.now"), { m: formatDuration(l.minutesLeft, locale) }));
     if (l?.kind === "next")
       parts.push(fill(tr("rt.next"), { m: formatDuration(l.minutesTo, locale) }));
     if (e.status === "cancelled") parts.push(tr("home.cancelled"));
@@ -110,6 +108,7 @@ export function DayView(p: DayViewProps) {
         const type = String(n.course(e.courseId)?.type ?? "");
         const teacher = n.teacherInitial(e.facultyId);
         const room = n.room(e.roomId);
+        const l = p.live.get(e.key);
         return (
           <Fragment key={e.key}>
             {gap ? (
@@ -134,6 +133,25 @@ export function DayView(p: DayViewProps) {
               colorIndex={colors[idx] ?? 0}
               status={status(e)}
               cancelled={e.status === "cancelled"}
+              live={l?.kind === "now" ? "ongoing" : l?.kind === "ended" ? "ended" : undefined}
+              liveLabel={
+                l?.kind === "now"
+                  ? tr("rt.ongoing")
+                  : l?.kind === "ended"
+                    ? tr("rt.ended")
+                    : undefined
+              }
+              progress={
+                l?.kind === "now"
+                  ? {
+                      value: l.minutesPassed / l.total,
+                      passed: fill(tr("rt.passed"), {
+                        m: formatDuration(l.minutesPassed, locale),
+                      }),
+                      left: fill(tr("rt.left"), { m: formatDuration(l.minutesLeft, locale) }),
+                    }
+                  : undefined
+              }
               onClick={() => p.onOpen(e)}
               onTeacher={e.facultyId ? () => p.onTeacher(e.facultyId!) : undefined}
               onRoom={e.roomId ? () => p.onRoom(e.roomId!) : undefined}
