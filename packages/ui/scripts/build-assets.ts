@@ -86,12 +86,9 @@ await png("apps/mobile/assets/notification-icon.png", 96, 0.8, undefined, LOGO_M
 // Web (Next.js file conventions + PWA icons): the web logo.
 await png("apps/web/public/icons/favicon-32.png", 32, 1, undefined, WEB_LOGO_SVG);
 await png("apps/web/app/apple-icon.png", 180, 1, ink, WEB_FULL);
-// Home screen icons are full bleed Ink: no transparent corners for a launcher to fill white.
+// Home screen icons (manifest purpose "any maskable"): full bleed Ink, the mark
+// inside the 80 % safe circle, so launchers crop them to their shape without a white rim.
 await png("apps/web/public/icons/icon-192.png", 192, 1, ink, WEB_FULL);
 await png("apps/web/public/icons/icon-512.png", 512, 1, ink, WEB_FULL);
 // Web Push badge (status bar): white mark on transparent.
 await png("apps/web/public/icons/badge-96.png", 96, 0.8, undefined, WEB_LOGO_MONO_SVG);
-// Maskable: the same full bleed logo; its mark (42 %) sits inside the 80 % safe
-// circle, so launchers crop it to their shape without a white rim.
-await png("apps/web/public/icons/maskable-192.png", 192, 1, ink, WEB_FULL);
-await png("apps/web/public/icons/maskable-512.png", 512, 1, ink, WEB_FULL);
