@@ -12,6 +12,7 @@ export const bn: Record<MessageKey, string> = {
   "auth.title": "সাইন ইন",
   "auth.intro": "বিভাগের অফিসিয়াল ফাইল থেকে আপনার নিজের ক্লাস রুটিন, ওয়েবে আর ফোনে।",
   "auth.google": "Google দিয়ে চালিয়ে যান",
+  "auth.googleOther": "Google বাটন কাজ না করলে অন্যভাবে সাইন ইন করুন",
   "auth.domainHint": "আপনার {domains} ইমেইল ব্যবহার করুন",
   "auth.firstTime": "প্রথমবার সাইন ইন করলেই অ্যাকাউন্ট তৈরি হয়ে যাবে।",
   "auth.or": "অথবা",

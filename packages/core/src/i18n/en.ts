@@ -11,6 +11,7 @@ export const en = {
   "auth.intro":
     "Your personal class routine from the department's official file, on the web and on your phone.",
   "auth.google": "Continue with Google",
+  "auth.googleOther": "Google button not working? Sign in another way",
   "auth.domainHint": "Use your {domains} email",
   "auth.firstTime": "Your first sign-in creates your account.",
   "auth.or": "or",

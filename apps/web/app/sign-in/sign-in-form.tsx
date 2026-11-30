@@ -7,6 +7,10 @@ import { Button, InfoBanner, Logo, SegmentedControl, TextField } from "@nfe/ui/w
 import { saveLocale } from "@/lib/locale";
 import { createClient } from "@/lib/supabase/client";
 import { continueAsGuest } from "../actions";
+import { GoogleButton } from "./google-button";
+
+/** Web client of Google Cloud (the phone's `webClientId`); empty = redirect sign-in only. */
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
 
 export interface SignInFormProps {
   locale: Locale;
@@ -32,6 +36,10 @@ export function SignInForm(p: SignInFormProps) {
   const [step, setStep] = useState<EmailStep>("closed");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
+  // Google's button; off without a client id or when Google's script fails to load.
+  const [googleButton, setGoogleButton] = useState(GOOGLE_CLIENT_ID !== "");
+  const onlyDomain =
+    p.hint && !p.hint.includes("/") ? (p.hint.match(/@([^\s]+)/)?.[1] ?? null) : null;
 
   function explain(message: string | undefined) {
     if (typeof navigator !== "undefined" && !navigator.onLine) return tr("auth.errorOffline");
@@ -48,10 +56,24 @@ export function SignInForm(p: SignInFormProps) {
     });
   }
 
+  /** Google's button gave an ID token: the same sign-in as the phone app. */
+  function signInWithIdToken(token: string, nonce: string) {
+    setError(null);
+    startBusy(async () => {
+      const { error: err } = await createClient().auth.signInWithIdToken({
+        provider: "google",
+        token,
+        nonce,
+      });
+      if (err) setError(explain(err.message));
+      else router.replace("/auth/next");
+    });
+  }
+
+  /** Redirect sign-in through Supabase (fallback; Google then names the Supabase address). */
   function signInWithGoogle() {
     setError(null);
     startBusy(async () => {
-      const onlyDomain = p.hint && !p.hint.includes("/") ? p.hint.match(/@([^\s]+)/)?.[1] : null;
       const { error: err } = await createClient().auth.signInWithOAuth({
         provider: "google",
         options: {
@@ -128,7 +150,27 @@ export function SignInForm(p: SignInFormProps) {
       <div className="flex flex-col gap-3">
         {p.google ? (
           <>
-            <Button label={tr("auth.google")} onClick={signInWithGoogle} disabled={busy} />
+            {googleButton ? (
+              <>
+                <GoogleButton
+                  clientId={GOOGLE_CLIENT_ID}
+                  locale={p.locale}
+                  domain={onlyDomain}
+                  onCredential={signInWithIdToken}
+                  onUnavailable={() => setGoogleButton(false)}
+                />
+                <button
+                  type="button"
+                  className="self-center font-body text-small font-semibold text-accent disabled:opacity-50"
+                  onClick={signInWithGoogle}
+                  disabled={busy}
+                >
+                  {tr("auth.googleOther")}
+                </button>
+              </>
+            ) : (
+              <Button label={tr("auth.google")} onClick={signInWithGoogle} disabled={busy} />
+            )}
             <p className="text-center font-body text-small text-text-muted">
               {p.hint ? `${p.hint} · ` : ""}
               {tr("auth.firstTime")}
