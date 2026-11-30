@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { classExceptionForm, dayIndexOfDate } from "@nfe/core";
+import { classExceptionForm, dayIndexOfDate, departmentToday } from "@nfe/core";
 import { getAdminContext } from "@/lib/admin";
 import { formValues } from "@/lib/master-data";
 import { createClient } from "@/lib/supabase/server";
@@ -39,7 +39,7 @@ export async function createException(
     return { ok: false, message: tr(key in ERR ? ERR[key as keyof typeof ERR] : "rex.err.form") };
   }
   const v = parsed.data;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = departmentToday();
   if (v.date < today || (v.new_date && v.new_date < today)) {
     return { ok: false, message: tr("rtp.err.past") };
   }

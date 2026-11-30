@@ -10,6 +10,7 @@ import {
 } from "../src/routine/compute";
 import {
   addDays,
+  departmentToday,
   homeView,
   localIsoDate,
   localTime,
@@ -206,5 +207,12 @@ describe("local dates", () => {
     expect(localIsoDate(d)).toBe("2026-11-21");
     expect(localTime(d)).toBe("00:30");
     expect(addDays("2026-11-30", 2)).toBe("2026-12-02");
+  });
+
+  it("gives the Dhaka date on a UTC server", () => {
+    // 00:30 in Dhaka on 1 Dec is 18:30 UTC on 30 Nov.
+    expect(departmentToday(new Date("2026-11-30T18:30:00Z"))).toBe("2026-12-01");
+    expect(departmentToday(new Date("2026-11-30T17:59:00Z"))).toBe("2026-11-30");
+    expect(departmentToday(new Date("2026-12-31T18:00:00Z"))).toBe("2027-01-01");
   });
 });

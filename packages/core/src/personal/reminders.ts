@@ -6,7 +6,7 @@
 import { formatTime, localDigits } from "../format/time";
 import { fill, t, type Locale, type MessageKey } from "../i18n";
 import { routineFor, type RoutineData, type RoutineEntry, type Student } from "../routine/compute";
-import { addDays } from "../routine/home";
+import { addDays, DEPARTMENT_UTC_OFFSET } from "../routine/home";
 import type { Names } from "../routine/local";
 import type { SettingValue } from "../settings/schema";
 
@@ -62,9 +62,6 @@ export function classInstant(date: string, time: string, utcOffsetMinutes: numbe
   const [h, min] = time.split(":").map(Number);
   return new Date(Date.UTC(y!, m! - 1, d!, h!, min!) - utcOffsetMinutes * 60_000);
 }
-
-/** Bangladesh Standard Time (UTC+6, no daylight saving): the department's clock. */
-export const DEPARTMENT_UTC_OFFSET = 6 * 60;
 
 export interface Reminder {
   /** Notification identifier: `reminder:<class>@<date>`. */

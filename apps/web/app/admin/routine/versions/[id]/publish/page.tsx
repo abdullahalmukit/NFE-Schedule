@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { fill, hasArea, sectionKey } from "@nfe/core";
+import { departmentToday, fill, hasArea, sectionKey } from "@nfe/core";
 import { Card, Panel, StatCard } from "@nfe/ui/web";
 import { getAdminContext } from "@/lib/admin";
 import { clashReport } from "@/lib/routine-editor";
@@ -56,7 +56,7 @@ export default async function PublishPage({ params }: { params: Promise<{ id: st
   const clashes = clashReport(plan.after, slots, tr).messages;
   const count = (k: string) => plan.changes.filter((c) => c.kind === k).length;
   const sections = new Set(plan.changes.map((c) => sectionKey((c.after ?? c.before)!))).size;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = departmentToday();
   const summary = plan.base
     ? fill(tr("rtp.summaryDefault"), { n: plan.changes.length })
     : tr("rtp.summaryFirst");
