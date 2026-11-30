@@ -33,6 +33,8 @@ export interface AcademicEventRow {
   end_time: string | null;
   in_class_time: boolean;
   room_id: string | null;
+  /** The author's account. */
+  created_by?: string | null;
   deleted_at?: string | null;
 }
 

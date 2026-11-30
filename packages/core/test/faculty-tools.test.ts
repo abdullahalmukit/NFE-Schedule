@@ -210,6 +210,15 @@ describe("teacher routine (FAC-3)", () => {
     expect(eventForStudent(ev({ course_id: "OTHER" }), teacher)).toBe(false);
     expect(eventForStudent(ev({ section_id: "999-Z" }), teacher)).toBe(false);
   });
+
+  it("always shows the teacher's own exams", () => {
+    const me: Student = { ...teacher, teacher: { ...teacher.teacher!, userId: "u-teacher" } };
+    const ev = { section_id: "999-Z", course_id: null, lab_group_id: null } as AcademicEventRow;
+    expect(eventForStudent({ ...ev, created_by: "u-teacher" }, me)).toBe(true);
+    expect(eventForStudent({ ...ev, created_by: "someone" }, me)).toBe(false);
+    // No account id known: no post counts as their own.
+    expect(eventForStudent({ ...ev, created_by: null }, teacher)).toBe(false);
+  });
 });
 
 describe("teacher notices (FAC-3)", () => {
@@ -249,6 +258,29 @@ describe("teacher notices (FAC-3)", () => {
       "2026-11-25T00:00:00Z",
     );
     expect(list.map((x) => x.id).sort()).toEqual(["dept", "ownCourse"]);
+  });
+
+  it("always shows the teacher's own notices", () => {
+    const me: Student = { ...teacher, teacher: { ...teacher.teacher!, userId: "u-teacher" } };
+    const sec = wedSlots[0]!.section_id;
+    const row = (id: string, author: string | null): NoticeRow => ({
+      id,
+      title: id,
+      body: "",
+      scope: "section",
+      batch_id: null,
+      section_id: sec,
+      lab_group_id: null,
+      course_id: null,
+      pinned: false,
+      author_role: "faculty",
+      author_id: author,
+      published_at: "2026-11-20T00:00:00Z",
+      expires_at: null,
+    });
+    const rows = [row("mine", "u-teacher"), row("cr", "u-cr")];
+    expect(noticesFor(rows, me, "2026-11-25T00:00:00Z").map((x) => x.id)).toEqual(["mine"]);
+    expect(noticesFor(rows, teacher, "2026-11-25T00:00:00Z")).toEqual([]);
   });
 });
 

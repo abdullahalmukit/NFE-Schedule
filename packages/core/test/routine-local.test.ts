@@ -53,6 +53,24 @@ describe("buildRoutineLocal", () => {
     expect(local.own).toMatchObject({ sectionId: "s", labGroupId: "g" });
     expect(local.labGroupsOf("s")).toEqual([{ id: "g", name: "A1" }]);
   });
+
+  it("gives a faculty account its teaching view with its account id", () => {
+    const t = empty();
+    t.semesters = [{ id: "sem", name: "Fall 2026", is_active: true }];
+    const local = buildRoutineLocal(t, {
+      ...ctx,
+      profile: {
+        id: "u-teacher",
+        batch_id: null,
+        section_id: null,
+        lab_group_id: null,
+        account_type: "faculty",
+        faculty_id: "f1",
+      },
+    });
+    expect(local.own).toBeNull();
+    expect(local.teaching?.teacher).toMatchObject({ facultyId: "f1", userId: "u-teacher" });
+  });
 });
 
 describe("date lines", () => {

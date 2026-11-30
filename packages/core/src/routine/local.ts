@@ -124,6 +124,8 @@ export interface RoutineLocalContext {
   homeName: string;
   /** The signed-in user's class, or null (guest, not chosen, faculty). */
   profile: {
+    /** The account id; a teacher always sees their own posts. */
+    id?: string | null;
     batch_id: string | null;
     section_id: string | null;
     lab_group_id: string | null;
@@ -246,6 +248,7 @@ export function buildRoutineLocal(
           ),
           taught: [...taught.values()],
           labGroups: [...labGroups],
+          userId: profile?.id ?? null,
         },
       };
     }

@@ -55,6 +55,7 @@ export function useSettings(): ReadSetting {
 }
 
 export interface MeRow {
+  id: string;
   full_name: string | null;
   email: string;
   account_type: string;
