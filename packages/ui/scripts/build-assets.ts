@@ -23,9 +23,7 @@ const root = fileURLToPath(new URL("../../../", import.meta.url));
 const ink = tokens.brand.ink;
 /** Square corners for opaque icons (the launcher or OS rounds them). */
 const FULL = logoSvg(0);
-/** The web logo full bleed: exactly design file NFE_Schedule_Logo.svg. */
-const WEB_FULL = webLogoSvg(0);
-/** Home screen icons: full bleed with the mark zoomed in. */
+/** Home screen icons: design file NFE_Schedule_Logo.svg full bleed, the mark zoomed in. */
 const WEB_ICON = webLogoSvg(0, WEB_ICON_SCALE);
 
 /** Width of an SVG view box (the render density follows it). */
