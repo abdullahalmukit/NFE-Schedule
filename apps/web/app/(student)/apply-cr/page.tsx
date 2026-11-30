@@ -169,6 +169,13 @@ export default function ApplyCrPage() {
         </Card>
       );
     }
+    if (profile?.account_type !== "student") {
+      return (
+        <Card>
+          <p className="font-body text-body text-text-muted">{tr("cra.studentsOnly")}</p>
+        </Card>
+      );
+    }
     if (!rules || !rules.open) {
       return (
         <Card>

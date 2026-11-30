@@ -67,6 +67,7 @@ describe("apply form (N-7)", () => {
   it("maps server hints to message codes", () => {
     expect(crApplyError("ownSection")).toBe("ownSection");
     expect(crApplyError("pending")).toBe("pending");
+    expect(crApplyError("student")).toBe("student");
     expect(crApplyError("weird")).toBe("generic");
     expect(crApplyError(null)).toBe("generic");
   });
