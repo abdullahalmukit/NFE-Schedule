@@ -25,6 +25,7 @@ import Megaphone from "lucide-react-native/icons/megaphone";
 import Menu from "lucide-react-native/icons/menu";
 import Phone from "lucide-react-native/icons/phone";
 import LayoutGrid from "lucide-react-native/icons/layout-grid";
+import LogOut from "lucide-react-native/icons/log-out";
 import Plus from "lucide-react-native/icons/plus";
 import RefreshCw from "lucide-react-native/icons/refresh-cw";
 import Search from "lucide-react-native/icons/search";
@@ -68,6 +69,7 @@ const icons: Record<Exclude<IconName, BrandIconName>, LucideIcon> = {
   globe: Globe,
   trash: Trash2,
   checkAll: CheckCheck,
+  logOut: LogOut,
   coffee: Coffee,
   sparkles: Sparkles,
   megaphone: Megaphone,
