@@ -44,7 +44,11 @@ export default function AcademicsPage() {
   const me = useMe();
   const policy = setting("cr.policy");
   const anySemester = !policy.expire_with_semester;
-  const canApply = crApplyRules(policy, featureOn(local.flags, "cr_apply")) !== null;
+  // Only students apply for CR access; teachers never see the link.
+  const canApply =
+    stage === "ready" &&
+    me?.account_type === "student" &&
+    crApplyRules(policy, featureOn(local.flags, "cr_apply")) !== null;
   const [contactOpen, setContactOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("exams");
   const [filter, setFilter] = useState<ExamFilter>("quizLab");

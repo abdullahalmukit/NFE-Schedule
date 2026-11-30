@@ -55,7 +55,11 @@ export default function AcademicsTab() {
   const local = useRoutineData();
   const policy = setting("cr.policy");
   const anySemester = !policy.expire_with_semester;
-  const canApply = crApplyRules(policy, featureOn(local.flags, "cr_apply")) !== null;
+  // Only students apply for CR access; teachers never see the link.
+  const canApply =
+    auth.stage === "ready" &&
+    auth.profile?.account_type === "student" &&
+    crApplyRules(policy, featureOn(local.flags, "cr_apply")) !== null;
   const [contactOpen, setContactOpen] = useState(false);
   const locale = auth.locale;
   const tr = (key: MessageKey) => t(locale, key);

@@ -177,6 +177,13 @@ export default function ApplyCrScreen() {
         </Card>
       );
     }
+    if (profile?.account_type !== "student") {
+      return (
+        <Card>
+          <Text color="textMuted">{tr("cra.studentsOnly")}</Text>
+        </Card>
+      );
+    }
     if (!rules || !rules.open) {
       return (
         <Card>
