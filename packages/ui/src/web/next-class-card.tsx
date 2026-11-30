@@ -1,5 +1,7 @@
 import type { IconName } from "../icon-names";
+import { LiveDot } from "./class-card";
 import { Icon } from "./icon";
+import { ProgressBar } from "./progress-bar";
 import { gradientBg } from "./tone";
 
 export interface NextClassCardProps {
@@ -12,6 +14,8 @@ export interface NextClassCardProps {
   time: string;
   initial: string;
   room: string;
+  /** The class is running: a live dot on the caption and time passed / left under the facts. */
+  progress?: { value: number; passed: string; left: string };
   onClick?: () => void;
 }
 
@@ -23,6 +27,7 @@ export function NextClassCard({
   time,
   initial,
   room,
+  progress,
   onClick,
 }: NextClassCardProps) {
   const facts: { icon: IconName; value: string }[] = [
@@ -42,7 +47,7 @@ export function NextClassCard({
         className="pointer-events-none absolute -top-10 -right-8 h-32 w-32 rounded-full bg-white/10"
       />
       <span className="flex items-center gap-1.5 font-body text-caption font-semibold tracking-[0.06em] uppercase opacity-90">
-        <Icon name="sparkles" size={14} />
+        {progress ? <LiveDot size={8} /> : <Icon name="sparkles" size={14} />}
         {caption}
       </span>
       <p className="mt-1.5 line-clamp-2 font-display text-title font-bold">{title}</p>
@@ -60,6 +65,20 @@ export function NextClassCard({
             </span>
           ))}
       </span>
+      {progress ? (
+        <span className="mt-3.5 flex flex-col gap-1.5">
+          <ProgressBar
+            value={progress.value}
+            color="#FFFFFF"
+            track="rgba(255,255,255,0.25)"
+            label={`${progress.passed} · ${progress.left}`}
+          />
+          <span className="flex justify-between font-body text-small">
+            <span className="opacity-85">{progress.passed}</span>
+            <span className="font-semibold">{progress.left}</span>
+          </span>
+        </span>
+      ) : null}
     </button>
   );
 }

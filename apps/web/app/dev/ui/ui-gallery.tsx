@@ -136,11 +136,21 @@ export function UiGallery({ theme }: { theme: ThemeName }) {
 
         <Block title="Home">
           <NextClassCard {...s.nextClass} />
+          <NextClassCard
+            {...s.nextClass}
+            caption="Ongoing class"
+            progress={{ value: 0.42, passed: "38 min passed", left: "52 min left" }}
+          />
           <SectionHeader title="Sunday, 8 November" actionLabel="Full week" />
           <Card padding="md">
             <div className="divide-y divide-border">
-              {s.classRows.map((r) => (
-                <ClassRow key={r.time} {...r} />
+              {s.classRows.map((r, i) => (
+                <ClassRow
+                  key={r.time}
+                  {...r}
+                  live={i === 0 ? "ended" : i === 1 ? "ongoing" : undefined}
+                  liveLabel={i === 0 ? "Ended" : i === 1 ? "Ongoing" : undefined}
+                />
               ))}
             </div>
           </Card>
@@ -152,6 +162,13 @@ export function UiGallery({ theme }: { theme: ThemeName }) {
           <SegmentedControl options={s.views} value={view} onChange={setView} label="View" />
           <DateStrip days={s.days} selected={day} onSelect={setDay} />
           <ClassCard {...s.classCards[0]!} teacherLabel="Teacher DAMR" roomLabel="Room AB-1: 206" />
+          <ClassCard {...s.classCards[0]!} live="ended" liveLabel="Ended" />
+          <ClassCard
+            {...s.classCards[1]!}
+            live="ongoing"
+            liveLabel="Ongoing"
+            progress={{ value: 0.42, passed: "38 min passed", left: "52 min left" }}
+          />
           <FreeTimeBlock {...s.freeTime} />
           <ClassCard {...s.classCards[1]!} status="Room changed → AB-1: 502" />
           <ClassCard {...s.classCards[1]!} colorIndex={3} cancelled status="Cancelled" />
