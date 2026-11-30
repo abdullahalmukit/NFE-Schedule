@@ -1,4 +1,4 @@
-import { LOGO_CSS_URL } from "./logo";
+import { WEB_LOGO_CSS_URL } from "./logo";
 import {
   courseTone,
   COURSE_TONE_COUNT,
@@ -98,9 +98,9 @@ export function buildThemeCss(): string {
     "  }",
     "}",
     "",
-    "/* The single app logo; <html style> overrides it with the admin's logo. */",
+    "/* The web logo; <html style> overrides it with the admin's logo. */",
     ":root {",
-    `  --nfe-logo-image: ${LOGO_CSS_URL};`,
+    `  --nfe-logo-image: ${WEB_LOGO_CSS_URL};`,
     "}",
     "",
     ":root,",

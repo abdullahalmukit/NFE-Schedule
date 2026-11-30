@@ -1,8 +1,9 @@
 /**
  * The one NFE Schedule logo: the app icon design from design/logo-sheet.png —
  * an Ink rounded square holding three light squares and a green leaf in a
- * 2×2 grid. Every copy (web <Logo>, mobile <Logo>, packages/ui/assets/logo.svg,
- * app icon, adaptive icon, splash, favicon, PWA icons) is built from LOGO_SVG.
+ * 2×2 grid. The phone copies (mobile <Logo>, packages/ui/assets/logo.svg, app
+ * icon, adaptive icon, splash) are built from LOGO_SVG; the web copies (web
+ * <Logo>, favicon, PWA icons, push badge) from WEB_LOGO_SVG below.
  * The admin can replace it in the apps with `branding.logo_path`.
  */
 import { tokens } from "./tokens";
@@ -66,3 +67,61 @@ export const LOGO_MONO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0
 
 /** `url(...)` value for CSS (web default logo). */
 export const LOGO_CSS_URL = `url("data:image/svg+xml,${encodeURIComponent(LOGO_SVG)}")`;
+
+// ---------------------------------------------------------------- web logo
+
+/**
+ * The web logo (Mukit's NFE_Schedule_Logo.svg, 2026-11-30): the same mark on
+ * Ink, drawn smaller with wider gaps and no light. Used by every web copy —
+ * the in-page <Logo> (theme.css), favicon, Apple touch icon, PWA icons and
+ * the Web Push badge. The phone keeps LOGO_SVG.
+ */
+const WEB_BOX = 720;
+const WEB_CELL = 160;
+const WEB_GAP = 32;
+const WEB_R = 36;
+/** Top-left of the mark and the scale the file applies around the centre. */
+const WEB_ORIGIN = 184;
+const WEB_SCALE = 0.85;
+/** Rounded corners of the in-page logo (same share as LOGO_SVG). */
+const WEB_CORNER = (CORNER / 100) * WEB_BOX;
+
+function webMarkShapes(square: string, leaf: string): string {
+  const a = WEB_ORIGIN;
+  const b = WEB_ORIGIN + WEB_CELL + WEB_GAP;
+  const leafPath = `M${b} ${a + WEB_CELL}A${WEB_CELL} ${WEB_CELL} 0 0 1 ${b + WEB_CELL} ${a}A${WEB_CELL} ${WEB_CELL} 0 0 1 ${b} ${a + WEB_CELL}Z`;
+  return [
+    ...[
+      [a, a],
+      [a, b],
+      [b, b],
+    ].map(
+      ([x, y]) =>
+        `<rect x="${x}" y="${y}" width="${WEB_CELL}" height="${WEB_CELL}" rx="${WEB_R}" fill="${square}"/>`,
+    ),
+    `<path d="${leafPath}" fill="${leaf}"/>`,
+  ].join("");
+}
+
+const WEB_TRANSFORM = `translate(${WEB_BOX / 2} ${WEB_BOX / 2}) scale(${WEB_SCALE}) translate(-${WEB_BOX / 2} -${WEB_BOX / 2})`;
+
+/** The web logo; `corner` 0 = full bleed, exactly the file (home screen icons). */
+export function webLogoSvg(corner: number = WEB_CORNER): string {
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WEB_BOX} ${WEB_BOX}">`,
+    `<rect width="${WEB_BOX}" height="${WEB_BOX}" rx="${corner}" fill="${tokens.brand.ink}"/>`,
+    `<g transform="${WEB_TRANSFORM}">`,
+    webMarkShapes(tokens.brand.ground, tokens.brand.leafLight),
+    `</g>`,
+    `</svg>`,
+  ].join("");
+}
+
+export const WEB_LOGO_SVG = webLogoSvg();
+
+/** The web mark in one colour, filling its box (Web Push badge: white on transparent). */
+const WEB_MARK = 2 * WEB_CELL + WEB_GAP;
+export const WEB_LOGO_MONO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${WEB_ORIGIN} ${WEB_ORIGIN} ${WEB_MARK} ${WEB_MARK}">${webMarkShapes(tokens.brand.ground, tokens.brand.ground)}</svg>`;
+
+/** `url(...)` value for CSS (the web's default logo in theme.css). */
+export const WEB_LOGO_CSS_URL = `url("data:image/svg+xml,${encodeURIComponent(WEB_LOGO_SVG)}")`;

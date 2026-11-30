@@ -23,6 +23,7 @@ export * from "./next-class-card";
 export * from "./panel";
 export * from "./pill";
 export * from "./profile-card";
+export * from "./progress-bar";
 export * from "./quick-grid";
 export * from "./quick-tile";
 export * from "./room-card";
