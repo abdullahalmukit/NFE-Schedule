@@ -30,8 +30,9 @@ export type ReleaseCheck<R extends ReleaseRow = ReleaseRow> =
   { kind: "none" } | { kind: "available"; release: R } | { kind: "required"; release: R };
 
 /**
- * The channel an installed build reads releases from. Store builds use
- * `production`; the pilot APK, development builds and builds without a
+ * The channel an installed build reads releases from. Builds on the EAS
+ * channel `production` (direct APK from 1.0.0, store builds) use
+ * `production`; the pilot APKs, development builds and builds without a
  * channel use `preview`.
  */
 export function releaseChannel(channel: string | null | undefined): ReleaseChannel {
