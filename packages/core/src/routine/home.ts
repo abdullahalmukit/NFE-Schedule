@@ -42,6 +42,17 @@ export function localIsoDate(d: Date): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+/** Bangladesh Standard Time (UTC+6, no daylight saving): the department's clock. */
+export const DEPARTMENT_UTC_OFFSET = 6 * 60;
+
+/**
+ * Today on the department's clock as "YYYY-MM-DD", whatever the machine's time
+ * zone (servers run in UTC, where 00:30 in Dhaka is still the day before).
+ */
+export function departmentToday(now: Date = new Date()): string {
+  return new Date(now.getTime() + DEPARTMENT_UTC_OFFSET * 60_000).toISOString().slice(0, 10);
+}
+
 /** Device-local time as "HH:MM". */
 export function localTime(d: Date): string {
   const p = (n: number) => String(n).padStart(2, "0");
