@@ -89,7 +89,7 @@ export default function MenuPage() {
       <section className="flex flex-col gap-3">
         <SectionHeader title={tr("me.quickAccess")} />
         <Card>
-          <QuickAccess />
+          <QuickAccess teacher={!!local.teaching} />
         </Card>
       </section>
 

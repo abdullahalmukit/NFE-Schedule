@@ -94,6 +94,7 @@ async function schedule(): Promise<void> {
     homeCode: home.code,
     homeName: locale === "bn" ? home.name_bn : home.name_en,
     profile: {
+      id: typeof me.id === "string" ? me.id : null,
       batch_id: typeof me.batch_id === "string" ? me.batch_id : null,
       section_id: typeof me.section_id === "string" ? me.section_id : null,
       lab_group_id: typeof me.lab_group_id === "string" ? me.lab_group_id : null,

@@ -23,6 +23,7 @@ export interface NoticeRow {
   course_id: string | null;
   pinned: boolean;
   author_role: "admin" | "cr" | "faculty";
+  author_id?: string | null;
   published_at: string;
   expires_at: string | null;
   deleted_at?: string | null;
@@ -44,8 +45,9 @@ export function noticesFor<T extends NoticeRow>(
     if (teacher) {
       // FAC-3: department notices, notices about a course the teacher has in
       // that section, and lab group notices naming no course for a lab group
-      // they take. Same rule as SQL `event_recipients`.
+      // they take. Same rule as SQL `event_recipients`; their own notices too.
       if (n.scope === "department") return true;
+      if (teacher.userId && n.author_id === teacher.userId) return true;
       return teacherPost(teacher, n.section_id, n.lab_group_id, n.course_id);
     }
     switch (n.scope) {
@@ -99,7 +101,11 @@ export function teacherPost(
 }
 
 export function eventForStudent(e: AcademicEventRow, s: Student): boolean {
-  if (s.teacher) return teacherPost(s.teacher, e.section_id, e.lab_group_id, e.course_id);
+  if (s.teacher) {
+    // The teacher's own post always shows, so they can edit or delete it.
+    if (s.teacher.userId && e.created_by === s.teacher.userId) return true;
+    return teacherPost(s.teacher, e.section_id, e.lab_group_id, e.course_id);
+  }
   if (e.section_id === s.sectionId) return !e.lab_group_id || e.lab_group_id === s.labGroupId;
   return (s.extra ?? []).some(
     (x) =>

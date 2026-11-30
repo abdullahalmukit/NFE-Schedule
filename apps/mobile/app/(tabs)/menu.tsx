@@ -113,7 +113,7 @@ export default function MenuTab() {
       <Rise delay={60} style={{ gap: 10 }}>
         <SectionHeader title={tr("me.quickAccess")} />
         <Card>
-          <QuickAccess locale={locale} />
+          <QuickAccess locale={locale} teacher={!!local.teaching} />
         </Card>
       </Rise>
 

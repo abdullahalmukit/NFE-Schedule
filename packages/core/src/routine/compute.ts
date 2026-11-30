@@ -94,6 +94,8 @@ export interface TeacherView {
   taught: readonly { sectionId: string; courseId: string }[];
   /** Lab groups the teacher takes (lab group posts that name no course). */
   labGroups?: readonly string[];
+  /** The teacher's own account: posts they wrote always show, whatever they are about. */
+  userId?: string | null;
 }
 
 export interface RoutineData {
