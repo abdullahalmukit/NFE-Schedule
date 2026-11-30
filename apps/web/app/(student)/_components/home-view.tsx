@@ -278,7 +278,7 @@ export function HomeView() {
       <section key="quick_access" className="flex flex-col gap-3">
         <SectionHeader title={tr("card.quick_access")} />
         <Card>
-          <QuickAccess />
+          <QuickAccess teacher={!!teaching} />
         </Card>
       </section>
     ),

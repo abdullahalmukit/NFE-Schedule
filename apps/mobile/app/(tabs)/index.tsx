@@ -224,7 +224,7 @@ export default function HomeScreen() {
       <View key="quick_access" style={{ gap: 10 }}>
         <SectionHeader title={tr("card.quick_access")} />
         <Card>
-          <QuickAccess locale={locale} />
+          <QuickAccess locale={locale} teacher={!!teaching} />
         </Card>
       </View>
     ),
