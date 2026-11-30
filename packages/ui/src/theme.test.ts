@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { contrastRatio, mix } from "./color";
 import { buildThemeCss } from "./css";
-import { LOGO_SVG } from "./logo";
+import { LOGO_SVG, WEB_LOGO_SVG, webLogoSvg } from "./logo";
 import {
   COURSE_TONE_COUNT,
   courseTone,
@@ -107,5 +107,31 @@ describe("generated files", () => {
     // Ink rounded square + its soft light + three squares + leaf.
     expect(LOGO_SVG.match(/<rect/g)?.length).toBe(5);
     expect(LOGO_SVG.match(/<path/g)?.length).toBe(1);
+  });
+
+  it("web icon.svg is the web logo (run: pnpm --filter @nfe/ui build:assets)", () => {
+    const file = readFileSync(
+      fileURLToPath(new URL("../../../apps/web/app/icon.svg", import.meta.url)),
+      "utf8",
+    );
+    expect(file).toBe(WEB_LOGO_SVG);
+  });
+
+  it("the full bleed web logo draws the design file's shapes", () => {
+    const svg = webLogoSvg(0);
+    expect(svg).toContain('viewBox="0 0 720 720"');
+    expect(svg).toContain('<rect width="720" height="720" rx="0" fill="#14321F"/>');
+    expect(svg).toContain('transform="translate(360 360) scale(0.85) translate(-360 -360)"');
+    for (const [x, y] of [
+      [184, 184],
+      [184, 376],
+      [376, 376],
+    ])
+      expect(svg).toContain(
+        `<rect x="${x}" y="${y}" width="160" height="160" rx="36" fill="#F3F6F1"/>`,
+      );
+    expect(svg).toContain(
+      '<path d="M376 344A160 160 0 0 1 536 184A160 160 0 0 1 376 344Z" fill="#5FD18A"/>',
+    );
   });
 });

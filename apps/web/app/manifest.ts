@@ -3,7 +3,7 @@ import { DEFAULT_LOCALE, t } from "@nfe/core";
 import { tokens } from "@nfe/ui";
 
 /** Bump when the files in public/icons change (pnpm --filter @nfe/ui build:assets). */
-const ICON_VERSION = 2;
+const ICON_VERSION = 3;
 
 /** Web app manifest (`/manifest.webmanifest`): installable PWA (SYNC-5). */
 export default function manifest(): MetadataRoute.Manifest {
