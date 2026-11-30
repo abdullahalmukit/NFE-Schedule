@@ -121,7 +121,8 @@ Manual edits (ADM-RT-5) skip steps 1–4: the editor creates a draft version cop
 ### 3.5 Sign-in (AUTH-1…3, AUTH-6, AUTH-8, AUTH-9)
 
 - **Who may register** is decided only on the server: the "Before User Created" hook (`hook_before_user_created`) applies `auth.signup` (restricted domains or any email, blocked emails; invited people always allowed). The apps read the public `auth.signup` setting just to show the right buttons, the domain hint and the admin's rejection message in Bangla or English (`packages/core/settings/auth-signup.ts`).
-- **Web:** "Continue with Google" → `signInWithOAuth` (with Google's `hd` hint when exactly one domain is allowed) → Supabase → `/auth/callback` (code exchange; a refused sign-up comes back as `?error_description=` and is shown on `/sign-in`) → `/auth/next` sends the user by account state. Email code (when `email_otp` is on): `signInWithOtp` + `verifyOtp`.
+- **Web, Google button** (when `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is set): Google's own button (Google Identity Services, `app/sign-in/google-button.tsx`) → ID token with a hashed nonce → `signInWithIdToken` (same as the phone) → `/auth/next`. Google's account chooser then names the site, not the Supabase address. Needs the site in the Web client's "Authorized JavaScript origins". A link under the button, and Google's script failing to load, fall back to the redirect sign-in below.
+- **Web, redirect** (no client id, or the fallback): "Continue with Google" → `signInWithOAuth` (with Google's `hd` hint when exactly one domain is allowed) → Supabase → `/auth/callback` (code exchange; a refused sign-up comes back as `?error_description=` and is shown on `/sign-in`) → `/auth/next` sends the user by account state. Email code (when `email_otp` is on): `signInWithOtp` + `verifyOtp`.
 - **Phone:** native Google account picker (`@react-native-google-signin/google-signin`, configured with the **Web** client ID) → ID token → `signInWithIdToken`. Needs a development or release build; Expo Go cannot load the native module. On Android no config plugin is needed; for iOS add the plugin with `iosUrlScheme` once an iOS OAuth client exists.
 - **Account state → screen** (`authStage` in `packages/core`): no session → N-1; guest → app with public data only; `pending` → N-17 (re-checks every 30 s and on focus until push arrives); `disabled` → N-17 not-active variant; `active` / `alumni` → app.
 - **Guest mode (AUTH-2):** web cookie `nfe-guest`; phone secure-store key `nfe.guest`. Row-level security, not the UI, limits what guests read.
@@ -148,6 +149,7 @@ One Supabase cloud project for the pilot (create a second "staging" project late
 | `CRON_SECRET` | Vercel | checked by `/api/cron/daily` |
 | `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` | `apps/mobile/.env`, EAS env | public |
 | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` | EAS env | Google sign-in |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Vercel | Web Google button; same value as `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`; empty = redirect sign-in |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Vercel (public key also as `NEXT_PUBLIC_VAPID_PUBLIC_KEY`), Edge Function secrets (private) | Web Push |
 | `PUSH_DISPATCH_SECRET` | Edge Function secret + Vault | trigger → function auth |
 | `EXPO_ACCESS_TOKEN` | Edge Function secret | optional, for Expo push security |
