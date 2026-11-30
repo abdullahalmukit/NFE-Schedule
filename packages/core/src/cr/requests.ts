@@ -73,6 +73,7 @@ export const CR_APPLY_HINTS = [
   "pending",
   "phone",
   "email",
+  "student",
 ] as const;
 export function crApplyError(hint: string | null | undefined): string {
   return (CR_APPLY_HINTS as readonly string[]).includes(hint ?? "") ? hint! : "generic";
