@@ -4,11 +4,13 @@
  * profile), Quick access, then every menu entry grouped — Academic (extra
  * courses, change class, calendar, My CR sections), Preferences
  * (notifications, reminders, settings, language, theme), More (all CRs,
- * about & updates) — and About us (developer) at the bottom; Apply as CR
- * when applications are open. Reminders are on the phone app.
+ * about & updates), Sign out (signed in only) — and About us (developer) at
+ * the bottom; Apply as CR when applications are open. Reminders are on the
+ * phone app.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { startTransition } from "react";
 import { classParts, crApplyRules, featureOn, fill, localDigits } from "@nfe/core";
 import {
   Card,
@@ -20,6 +22,7 @@ import {
 } from "@nfe/ui/web";
 import { useStudent } from "@/lib/offline/student-context";
 import { useMe, useRoutineData, useSettings } from "@/lib/offline/use-local";
+import { signOut } from "../../actions";
 import { DeveloperCard } from "../_components/developer-card";
 import { QuickAccess } from "../_components/quick-access";
 
@@ -208,6 +211,18 @@ export default function MenuPage() {
           onClick={() => router.push("/settings?section=about")}
         />
       </SettingsGroup>
+
+      {profile ? (
+        <SettingsGroup title={tr("st.account")}>
+          <SettingsRow
+            icon="logOut"
+            tone="danger"
+            title={tr("auth.signOut")}
+            subtitle={profile.email}
+            onClick={() => startTransition(() => signOut())}
+          />
+        </SettingsGroup>
+      ) : null}
 
       <DeveloperCard />
     </>
