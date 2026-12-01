@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { showcase as s, type ThemeName } from "@nfe/ui";
 import {
+  AdminSidebar,
   AdminTopBar,
   BottomNav,
   Button,
@@ -262,13 +263,43 @@ export function UiGallery({ theme }: { theme: ThemeName }) {
 
       <div className="mt-10 space-y-6">
         <Block title="Admin">
-          <div className="overflow-hidden rounded-card border border-border">
-            <AdminTopBar
-              appName={s.admin.appName}
-              areaLabel={s.admin.area}
-              user={s.admin.user}
-              links={s.admin.links.map((l, i) => ({ href: `#${l}`, label: l, active: i === 0 }))}
-            />
+          <div className="flex h-[420px] overflow-hidden rounded-card border border-border">
+            <div className="w-64 shrink-0 border-r border-border">
+              <AdminSidebar
+                appName={s.admin.appName}
+                areaLabel={s.admin.area}
+                groups={[
+                  {
+                    items: s.admin.links.map((l, i) => ({
+                      href: `#${l}`,
+                      label: l,
+                      icon: "grid" as const,
+                      active: i === 0,
+                    })),
+                  },
+                ]}
+              />
+            </div>
+            <div className="w-[76px] shrink-0 border-r border-border">
+              <AdminSidebar
+                appName={s.admin.appName}
+                areaLabel={s.admin.area}
+                collapsed
+                groups={[
+                  {
+                    items: s.admin.links.map((l, i) => ({
+                      href: `#${l}`,
+                      label: l,
+                      icon: "grid" as const,
+                      active: i === 0,
+                    })),
+                  },
+                ]}
+              />
+            </div>
+            <div className="min-w-0 flex-1">
+              <AdminTopBar trail={[s.admin.area, s.admin.links[0] ?? ""]} user={s.admin.user} />
+            </div>
           </div>
           <Stepper steps={s.admin.steps} current={2} />
           <div className="grid grid-cols-2 gap-3 2xl:grid-cols-4">

@@ -36,6 +36,17 @@ import Table from "lucide-react-native/icons/table";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import User from "lucide-react-native/icons/user";
 import Users from "lucide-react-native/icons/users";
+import BookOpen from "lucide-react-native/icons/book-open";
+import Layers from "lucide-react-native/icons/layers";
+import ShieldCheck from "lucide-react-native/icons/shield-check";
+import History from "lucide-react-native/icons/history";
+import Flag from "lucide-react-native/icons/flag";
+import Smartphone from "lucide-react-native/icons/smartphone";
+import PanelLeftClose from "lucide-react-native/icons/panel-left-close";
+import PanelLeftOpen from "lucide-react-native/icons/panel-left-open";
+import X from "lucide-react-native/icons/x";
+import LayoutDashboard from "lucide-react-native/icons/layout-dashboard";
+import ArrowUpRight from "lucide-react-native/icons/arrow-up-right";
 import Svg, { Path } from "react-native-svg";
 import { BRAND_ICON_PATHS, type BrandIconName } from "../brand-icons";
 import type { IconName } from "../icon-names";
@@ -76,6 +87,17 @@ const icons: Record<Exclude<IconName, BrandIconName>, LucideIcon> = {
   clock: Clock,
   settings: Settings,
   calendar: CalendarCheck,
+  book: BookOpen,
+  layers: Layers,
+  shield: ShieldCheck,
+  history: History,
+  flag: Flag,
+  smartphone: Smartphone,
+  sidebarClose: PanelLeftClose,
+  sidebarOpen: PanelLeftOpen,
+  close: X,
+  dashboard: LayoutDashboard,
+  arrowUpRight: ArrowUpRight,
 };
 
 export interface IconProps {

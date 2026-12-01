@@ -34,11 +34,11 @@ Mockups 1–8 (`design/app-screens-reference.pdf`) are fixed: build them as draw
 
 ## Admin panel (web, desktop-first, works on tablet)
 
-Top bar: "NFE Schedule **Admin**" · Routine · Courses · Faculty · Batches · Notices · Rooms · CR requests · (more ▾: Calendar, Users, Reports, App releases, Settings, Admins, Audit log) · signed-in name. Links hidden for areas the admin lacks.
+Side menu on the left (2026-12-02): "NFE Schedule **Admin**" at the top, then groups with an icon per link — Dashboard · **Routine**: Versions, Teacher and room views, Class exceptions · **Master data**: Courses, Faculty, Batches, Rooms · **People**: Users, CR requests, Admins · **Communication**: Notices, Calendar, Reports · **System**: App releases, Settings, Audit log — and at the bottom "Back to the app" and "Collapse menu" (icon rail; the choice is remembered). Links hidden for areas the admin lacks; empty groups are not shown; the current page is marked. Below 1024 px the menu is a drawer opened from the ☰ button. Top bar: where you are (group › page), signed-in name, Sign out.
 
 | # | Screen | Content |
 |---|---|---|
-| A-0 | Dashboard | Active semester and version, counts (students signed up per batch, pending CR requests, open reports), quick actions. |
+| A-0 | Dashboard | Gradient card: active semester and the routine in effect ("Open routine"). Stat cards with icons (accounts waiting, pending CR requests, open reports, active admins), each opening its page. "Needs attention": items with a count above zero that the admin may handle (accounts waiting → Users · Pending, CR requests, open reports, routine drafts and uploads to review) or "All caught up". Quick actions with icons. Students signed up per batch as bars with the total. |
 | 8 | Routine import review | As mockup, plus a Warnings panel and a "Preview changes" step before Publish. [ADM-RT-1…4] |
 | A-1 | Routine home | Versions list (status, effective date, published by), "Upload new routine", "Edit current routine" (→ A-2), compare, restore. [ADM-RT-7] |
 | A-2 | Routine editor | Batch tabs, section picker, grid days × slots, class cards; side panel form; clash list; draft banner "Version 5.1 (draft) — Preview & publish / Discard". [ADM-RT-5, ADM-RT-6] |

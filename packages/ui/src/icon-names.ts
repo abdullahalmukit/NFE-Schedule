@@ -37,6 +37,17 @@ export const ICON_NAMES = [
   "settings",
   "calendar",
   "logOut",
+  "book",
+  "layers",
+  "shield",
+  "history",
+  "flag",
+  "smartphone",
+  "sidebarClose",
+  "sidebarOpen",
+  "close",
+  "dashboard",
+  "arrowUpRight",
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

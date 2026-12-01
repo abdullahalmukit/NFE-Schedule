@@ -38,7 +38,7 @@ export function isAnyAdmin(access: AdminAccess | null): boolean {
 }
 
 export interface AdminNavItem {
-  /** Path segment under /admin ("" = dashboard). */
+  /** Path under /admin ("" = dashboard; may hold a sub-path such as "routine/views"). */
   slug: string;
   label: MessageKey;
   /** Area needed to see the link (any one of a list); null = any admin. */
@@ -46,29 +46,76 @@ export interface AdminNavItem {
   mainOnly?: boolean;
 }
 
-/** Top bar order from docs/SCREENS.md (admin panel). */
-const MAIN_LINKS: AdminNavItem[] = [
-  { slug: "routine", label: "admin.nav.routine", area: "routine" },
-  { slug: "courses", label: "admin.nav.courses", area: "courses" },
-  { slug: "faculty", label: "admin.nav.faculty", area: "faculty" },
-  { slug: "batches", label: "admin.nav.batches", area: "batches" },
-  { slug: "notices", label: "admin.nav.notices", area: "notices" },
-  { slug: "rooms", label: "admin.nav.rooms", area: "rooms" },
-  { slug: "cr-requests", label: "admin.nav.crRequests", area: "cr" },
+export type AdminNavGroupId =
+  "overview" | "routine" | "masterData" | "people" | "communication" | "system";
+
+export interface AdminNavGroup {
+  id: AdminNavGroupId;
+  /** Heading above the group in the side menu; none for the overview. */
+  label: MessageKey | null;
+  items: AdminNavItem[];
+}
+
+/** Side menu groups, in order (docs/SCREENS.md, admin panel). */
+const NAV_GROUPS: readonly AdminNavGroup[] = [
+  {
+    id: "overview",
+    label: null,
+    items: [{ slug: "", label: "admin.nav.dashboard", area: null }],
+  },
+  {
+    id: "routine",
+    label: "admin.group.routine",
+    items: [
+      { slug: "routine", label: "admin.nav.routineVersions", area: "routine" },
+      { slug: "routine/views", label: "rvw.title", area: "routine" },
+      { slug: "routine/exceptions", label: "rex.title", area: "routine" },
+    ],
+  },
+  {
+    id: "masterData",
+    label: "admin.group.masterData",
+    items: [
+      { slug: "courses", label: "admin.nav.courses", area: "courses" },
+      { slug: "faculty", label: "admin.nav.faculty", area: "faculty" },
+      { slug: "batches", label: "admin.nav.batches", area: "batches" },
+      { slug: "rooms", label: "admin.nav.rooms", area: "rooms" },
+    ],
+  },
+  {
+    id: "people",
+    label: "admin.group.people",
+    items: [
+      { slug: "users", label: "admin.nav.users", area: "users" },
+      { slug: "cr-requests", label: "admin.nav.crRequests", area: "cr" },
+      { slug: "admins", label: "admin.nav.admins", area: null, mainOnly: true },
+    ],
+  },
+  {
+    id: "communication",
+    label: "admin.group.communication",
+    items: [
+      { slug: "notices", label: "admin.nav.notices", area: "notices" },
+      { slug: "calendar", label: "admin.nav.calendar", area: "calendar" },
+      { slug: "reports", label: "admin.nav.reports", area: "reports" },
+    ],
+  },
+  {
+    id: "system",
+    label: "admin.group.system",
+    items: [
+      { slug: "releases", label: "admin.nav.releases", area: "releases" },
+      // Settings holds pages of three areas (A-16 + semesters + calendar).
+      { slug: "settings", label: "admin.nav.settings", area: ["settings", "routine", "calendar"] },
+      { slug: "audit", label: "admin.nav.audit", area: null, mainOnly: true },
+    ],
+  },
 ];
 
-const MORE_LINKS: AdminNavItem[] = [
-  { slug: "calendar", label: "admin.nav.calendar", area: "calendar" },
-  { slug: "users", label: "admin.nav.users", area: "users" },
-  { slug: "reports", label: "admin.nav.reports", area: "reports" },
-  { slug: "releases", label: "admin.nav.releases", area: "releases" },
-  // Settings holds pages of three areas (A-16 + semesters + calendar).
-  { slug: "settings", label: "admin.nav.settings", area: ["settings", "routine", "calendar"] },
-  { slug: "admins", label: "admin.nav.admins", area: null, mainOnly: true },
-  { slug: "audit", label: "admin.nav.audit", area: null, mainOnly: true },
-];
-
-export const ADMIN_NAV: readonly AdminNavItem[] = [...MAIN_LINKS, ...MORE_LINKS];
+/** Top-level admin sections (one per /admin/<section>), used by the section fallback page. */
+export const ADMIN_NAV: readonly AdminNavItem[] = NAV_GROUPS.flatMap((g) => g.items).filter(
+  (i) => i.slug !== "" && !i.slug.includes("/"),
+);
 
 export function canOpen(access: AdminAccess | null, item: AdminNavItem): boolean {
   if (!isAnyAdmin(access)) return false;
@@ -78,15 +125,15 @@ export function canOpen(access: AdminAccess | null, item: AdminNavItem): boolean
   return areas.some((a) => hasArea(access, a));
 }
 
-/** Links an admin may see; areas they lack are hidden (UI only — RLS still guards the data). */
-export function adminNav(access: AdminAccess | null): {
-  main: AdminNavItem[];
-  more: AdminNavItem[];
-} {
-  return {
-    main: MAIN_LINKS.filter((i) => canOpen(access, i)),
-    more: MORE_LINKS.filter((i) => canOpen(access, i)),
-  };
+/**
+ * Side menu for this admin: links to areas they lack are hidden and empty groups
+ * dropped (UI only — RLS still guards the data). Non-admins get nothing.
+ */
+export function adminNavGroups(access: AdminAccess | null): AdminNavGroup[] {
+  if (!isAnyAdmin(access)) return [];
+  return NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => canOpen(access, i)) })).filter(
+    (g) => g.items.length > 0,
+  );
 }
 
 export function findAdminNavItem(slug: string): AdminNavItem | undefined {
