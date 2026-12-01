@@ -64,7 +64,7 @@ Radius: chips 10, buttons 14, cards 18, sheets 26, pills full. Screen padding 16
 | Profile card | Hero gradient, photo with white ring, name, department, batch line, translucent "View profile" button. |
 | Settings list | Grouped rows with an optional tinted icon square, title, subtitle, chevron. |
 | Bottom nav | 5 tabs, icon + label, active in accent with an accent-soft pill behind the icon. |
-| Admin | Desktop layout: top bar with app name ("NFE Schedule **Admin**"), section links, user at right; stepper; stat cards; data tables with inline inputs; right column panels ("Batches in this file", "Checks"); "New" green pill, count pills in amber. |
+| Admin | Desktop layout: side menu (`AdminSidebar`: app name "NFE Schedule **Admin**", grouped links with icons, active link in accent-soft, icon rail when collapsed, drawer on small screens) and a compact top bar (`AdminTopBar`: group › page, user, Sign out); stepper; stat cards; data tables with inline inputs; right column panels ("Batches in this file", "Checks"); "New" green pill, count pills in amber. |
 
 ## 6. Course colours
 
