@@ -2,7 +2,8 @@
 /**
  * Menu → View profile: photo (from Google), name (editable, online only),
  * email, department and class; students change batch / section through the
- * usual choose-class flow.
+ * usual choose-class flow; a teacher also edits their contact details and
+ * consultation hours (FAC-3, online only).
  */
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -22,6 +23,7 @@ import { useStudent } from "@/lib/offline/student-context";
 import { useMe, useRoutineData, useSettings } from "@/lib/offline/use-local";
 import { createClient } from "@/lib/supabase/client";
 import { PageHeader } from "../_components/page-header";
+import { FacultyContactForm } from "./faculty-contact-form";
 
 export default function ProfilePage() {
   const { tr, stage, userId, online, locale } = useStudent();
@@ -143,6 +145,10 @@ export default function ProfilePage() {
           />
         ) : null}
       </section>
+
+      {me?.account_type === "faculty" && me.faculty_id ? (
+        <FacultyContactForm facultyId={me.faculty_id} />
+      ) : null}
     </>
   );
 }
