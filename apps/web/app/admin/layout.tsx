@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { adminNav } from "@nfe/core";
+import { adminNavGroups } from "@nfe/core";
 import { Card, Logo } from "@nfe/ui/web";
 import { getAdminContext } from "@/lib/admin";
-import { AdminHeader } from "./admin-header";
+import { ADMIN_NAV_COOKIE } from "@/lib/admin-nav";
+import { AdminShell } from "./admin-shell";
 
 export const metadata: Metadata = { title: "Admin · NFE Schedule" };
 
-/** Admin panel shell: desktop-first, top bar with only the areas this admin holds. */
+/** Admin panel shell: side menu with only the areas this admin holds, top bar, page. */
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const { access, tr, user } = await getAdminContext();
 
@@ -27,24 +29,31 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     );
   }
 
-  const nav = adminNav(access);
-  const toLink = (i: { slug: string; label: Parameters<typeof tr>[0] }) => ({
-    href: `/admin/${i.slug}`,
-    label: tr(i.label),
-  });
+  const groups = adminNavGroups(access).map((g) => ({
+    label: g.label ? tr(g.label) : null,
+    items: g.items.map((i) => ({ slug: i.slug, label: tr(i.label) })),
+  }));
+  const collapsed = (await cookies()).get(ADMIN_NAV_COOKIE)?.value === "rail";
 
   return (
-    <div className="min-h-screen">
-      <AdminHeader
-        appName={tr("app.name")}
-        areaLabel={tr("admin.title")}
-        links={nav.main.map(toLink)}
-        moreLinks={nav.more.map(toLink)}
-        moreLabel={tr("admin.more")}
-        user={user.fullName ?? user.email}
-        signOutLabel={tr("auth.signOut")}
-      />
-      <main className="mx-auto w-full max-w-[1280px] px-6 py-8">{children}</main>
-    </div>
+    <AdminShell
+      groups={groups}
+      user={user.fullName ?? user.email}
+      initialCollapsed={collapsed}
+      labels={{
+        appName: tr("app.name"),
+        area: tr("admin.title"),
+        nav: tr("admin.navLabel"),
+        breadcrumb: tr("admin.breadcrumb"),
+        openMenu: tr("admin.openMenu"),
+        closeMenu: tr("admin.closeMenu"),
+        collapse: tr("admin.collapseMenu"),
+        expand: tr("admin.expandMenu"),
+        backToApp: tr("admin.backToApp"),
+        signOut: tr("auth.signOut"),
+      }}
+    >
+      {children}
+    </AdminShell>
   );
 }

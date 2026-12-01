@@ -1,4 +1,5 @@
 /** Web components (React DOM + Tailwind). Import `@nfe/ui/theme.css` once in the app. */
+export * from "./admin-sidebar";
 export * from "./admin-top-bar";
 export * from "./avatar";
 export * from "./bottom-nav";
@@ -37,6 +38,6 @@ export * from "./stepper";
 export * from "./teacher-header";
 export * from "./teaches-you-card";
 export * from "./text-field";
-export { courseVars, gradientBg, TEXT_GRADIENT, toneGradient } from "./tone";
+export { courseVars, gradientBg, TEXT_GRADIENT, toneClass, toneGradient } from "./tone";
 export * from "./underline-tabs";
 export * from "./week-schedule-row";

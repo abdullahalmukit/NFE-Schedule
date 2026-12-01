@@ -17,7 +17,9 @@ export function SettingsNav({ items }: { items: { href: string; label: string }[
             aria-current={active ? "page" : undefined}
             className={cx(
               "rounded-xl px-3 py-2 font-body text-small font-semibold",
-              active ? "bg-surface text-text" : "text-text-muted hover:bg-surface hover:text-text",
+              active
+                ? "bg-accent-soft text-accent"
+                : "text-text-muted hover:bg-surface hover:text-text",
             )}
           >
             {i.label}

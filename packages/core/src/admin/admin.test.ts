@@ -1,45 +1,68 @@
 import { describe, expect, it } from "vitest";
-import { ADMIN_AREAS, adminNav, canOpen, findAdminNavItem, hasArea, settingsMenu } from "./access";
+import {
+  ADMIN_AREAS,
+  ADMIN_NAV,
+  adminNavGroups,
+  canOpen,
+  findAdminNavItem,
+  hasArea,
+  settingsMenu,
+  type AdminAccess,
+} from "./access";
 import { changedFields, showValue } from "./audit-diff";
 import { adminErrorKey } from "./errors";
 
 const slugs = (items: { slug: string }[]) => items.map((i) => i.slug);
 
 describe("admin access", () => {
-  it("main admin has every area and sees every link", () => {
+  it("main admin has every area and sees every link, grouped", () => {
     const main = { isMain: true, areas: [] };
     expect(ADMIN_AREAS.every((a) => hasArea(main, a))).toBe(true);
-    const nav = adminNav(main);
-    expect(slugs(nav.main)).toEqual([
-      "routine",
-      "courses",
-      "faculty",
-      "batches",
-      "notices",
-      "rooms",
-      "cr-requests",
-    ]);
-    expect(slugs(nav.more)).toEqual([
-      "calendar",
-      "users",
-      "reports",
-      "releases",
-      "settings",
-      "admins",
-      "audit",
+    const groups = adminNavGroups(main);
+    expect(groups.map((g) => [g.id, slugs(g.items)])).toEqual([
+      ["overview", [""]],
+      ["routine", ["routine", "routine/views", "routine/exceptions"]],
+      ["masterData", ["courses", "faculty", "batches", "rooms"]],
+      ["people", ["users", "cr-requests", "admins"]],
+      ["communication", ["notices", "calendar", "reports"]],
+      ["system", ["releases", "settings", "audit"]],
     ]);
   });
 
   it("an area admin sees only their areas, never Admins or Audit log", () => {
-    const nav = adminNav({ isMain: false, areas: ["notices", "cr"] });
-    expect(slugs(nav.main)).toEqual(["notices", "cr-requests"]);
-    expect(slugs(nav.more)).toEqual([]);
+    const groups = adminNavGroups({ isMain: false, areas: ["notices", "cr"] });
+    expect(groups.map((g) => [g.id, slugs(g.items)])).toEqual([
+      ["overview", [""]],
+      ["people", ["cr-requests"]],
+      ["communication", ["notices"]],
+    ]);
     expect(canOpen({ isMain: false, areas: ["users"] }, findAdminNavItem("audit")!)).toBe(false);
   });
 
   it("non-admins see nothing", () => {
-    expect(adminNav(null)).toEqual({ main: [], more: [] });
-    expect(adminNav({ isMain: false, areas: [] })).toEqual({ main: [], more: [] });
+    expect(adminNavGroups(null)).toEqual([]);
+    expect(adminNavGroups({ isMain: false, areas: [] })).toEqual([]);
+  });
+
+  it("lists every top-level section once for the section fallback page", () => {
+    expect(slugs([...ADMIN_NAV]).sort()).toEqual(
+      [
+        "admins",
+        "audit",
+        "batches",
+        "calendar",
+        "courses",
+        "cr-requests",
+        "faculty",
+        "notices",
+        "releases",
+        "reports",
+        "rooms",
+        "routine",
+        "settings",
+        "users",
+      ].sort(),
+    );
   });
 });
 
@@ -84,7 +107,8 @@ describe("admin errors", () => {
 });
 
 describe("settings link and menu", () => {
-  const more = (areas: string[]) => slugs(adminNav({ isMain: false, areas }).more);
+  const more = (areas: string[]) =>
+    adminNavGroups({ isMain: false, areas } satisfies AdminAccess).flatMap((g) => slugs(g.items));
   const menu = (areas: string[]) => settingsMenu({ isMain: false, areas }).map((m) => m.slug);
 
   it("shows Settings to admins of the settings, routine or calendar area", () => {
